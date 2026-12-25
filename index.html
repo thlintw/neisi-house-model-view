@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;color:#213a37;background:linear-gradient(#b7d2e2,#f7f6ef 62%);overflow:hidden}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,nav,aside,#tools,#hint,#status{position:fixed;display:flex;align-items:center;gap:5px;background:#fffef9f5;padding:6px;border-radius:15px;box-shadow:0 4px 22px #16252119}header{top:18px;left:18px;padding:12px 17px;gap:12px}strong{font-size:17px;letter-spacing:1px}small{color:#60736a;font-size:12px;letter-spacing:1px}button{font:inherit;white-space:nowrap;border:0;background:transparent;border-radius:10px;padding:10px 13px;color:inherit;cursor:pointer}button:hover{background:#ebece5}button.on{background:#205d52;color:white}nav,#hint,#status{bottom:24px;left:50%;transform:translateX(-50%);max-width:96vw;overflow:auto}#tools{right:18px;top:18px}#tools button{font-size:16px;padding:9px 12px}aside{display:none;right:18px;top:80px;width:190px;max-height:65vh;overflow:auto;padding:12px 16px}aside.show{display:block}label{display:flex;justify-content:space-between;padding:7px 0;cursor:pointer}input{accent-color:#205d52;width:17px;height:17px}#hint{bottom:92px;font-size:12px;white-space:nowrap;padding:7px 14px;color:#fff;background:#19342fc9}#status{bottom:50%;padding:16px}#status:empty{display:none}#touch{display:none}
 @media(max-width:800px){header{left:8px;top:8px;padding:10px}header small{display:none}strong{font-size:14px}#tools{right:8px;top:8px;gap:1px;padding:4px}#tools button{font-size:13px;padding:8px}nav{bottom:10px;width:max-content;display:grid;grid-template-columns:repeat(4,1fr);gap:2px}nav button{padding:8px 10px;font-size:13px}#hint{bottom:105px}aside{top:60px;right:8px}}@media(pointer:coarse){#touch{display:inline}#mouse{display:none}}
 </style>
-<canvas></canvas><header><strong>住宅模型</strong><small>V17 ／ Canvas 柔光</small></header>
+<canvas></canvas><header><strong>住宅模型</strong><small>V18 ／ Canvas 柔光</small></header>
 <div id="tools"><button id="minus" title="縮小">−</button><button id="plus" title="放大">＋</button><button id="pan">平移</button><button id="layers">圖層</button><button id="reset">重設</button></div>
 <div id="hint"><span id="mouse">左鍵旋轉　右鍵平移　滾輪縮放　雙擊聚焦</span><span id="touch">單指旋轉　雙指平移與縮放</span></div><nav></nav><aside><small>顯示項目</small><div id="list"></div><small>二樓與後段為簡化量體，尺寸以現場為準。</small></aside><div id="status">請允許 JavaScript 以開啟互動模型。</div>
 <script>
@@ -47,7 +47,7 @@ function requestDraw(){
  fast=true;clearTimeout(timer);timer=setTimeout(()=>{fast=false;draw()},160);
  if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;draw()})}
 }
-function triangle(a,b,c,col){
+let glazing=false,under;function triangle(a,b,c,col){
  let x=projected[a],y=projected[a+1],z=projected[a+2],u=projected[b],v=projected[b+1],w=projected[b+2],m=projected[c],n=projected[c+1],q=projected[c+2];
  if(z<=0||w<=0||q<=0){
  if(z<=0&&w<=0&&q<=0)return;
@@ -74,7 +74,13 @@ function triangle(a,b,c,col){
  for(let i=x0,l=j*W+x0;i<=x1;i++,l++,A+=du,B+=dv){
  if(A<-.00001||B<-.00001||A+B>1.00001)continue;
  let t=z+(w-z)*A+(q-z)*B;
- if(t>Z[l]){Z[l]=t;pixels[l]=col}
+ if(t>Z[l]){Z[l]=t;
+ if(glazing){
+ const bg=under[l]||0xfff3eee5,alpha=col===0xffe8ede8?.29:.79;
+ let out=0xff000000;
+ for(let k=0;k<24;k+=8)out|=Math.round(((bg>>>k)&255)*(1-alpha)+((col>>>k)&255)*alpha)<<k;
+ pixels[l]=out
+ }else pixels[l]=col}
  }}
 }
 
@@ -91,7 +97,7 @@ function shadowMap(){
   projected[i+1]=540+48*(points[i+1]+.72*z);
   projected[i+2]=50+z;
  }
- for(let k in meta)if(show[k]!==false&&k!=='glass'){
+ for(let k in meta)if(visible(k)&&k!=='glass'&&k!=='crystal'){
   let [a,b]=meta[k];for(let i=a;i<b;i+=4)triangle(faces[i],faces[i+1],faces[i+2],0)
  }
  sun=Z;signature=key;[W,H,Z,pixels]=save;
@@ -142,7 +148,7 @@ function fallback(){
  renderGPU=null;
  if(glCanvas)glCanvas.remove();
  C.style.opacity='1';
- $('header small').textContent='V17 ／ Canvas 柔光';
+ $('header small').textContent='V18 ／ Canvas 柔光';
  requestDraw()
 }
 async function enableThree(){
@@ -167,8 +173,23 @@ async function enableThree(){
  }}
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.BufferAttribute(xyz,3));g.setAttribute('color',new T.BufferAttribute(rgb,3));g.computeVertexNormals();
- const mesh=parts[name]=new T.Mesh(g,material);
- mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh)
+ let mat=material;
+ if(name==='oak'){
+ const uv=new Float32Array(xyz.length/3*2);
+ for(let i=0,j=0;i<xyz.length;i+=3){uv[j++]=(xyz[i]-.455)/1.31;uv[j++]=(xyz[i+2]-.19)/2.48}
+ g.setAttribute('uv',new T.BufferAttribute(uv,2));mat=material.clone();mat.map=oakTexture(T)
+ }
+ if(name==='crystal'){
+ mat=new T.MeshPhysicalMaterial({transparent:true,opacity:.34,vertexColors:true,side:T.FrontSide,depthWrite:false,roughness:.18,clearcoat:1,ior:1.51});
+ mat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ if(diffuseColor.r<0.65)diffuseColor.a=.73;
+ else {
+ float ripple=sin(vViewPosition.x*185.+sin(vViewPosition.y*65.));
+ diffuseColor.a=.23+.07*ripple;
+ }`)}
+ }
+ const mesh=parts[name]=new T.Mesh(g,mat);
+ mesh.castShadow=name!=="crystal";mesh.receiveShadow=true;scene.add(mesh)
  }
  const sky=new T.HemisphereLight(0xe6f1ff,0xffe3ca,1.36);sky.position.set(0,0,1);
  const key=new T.DirectionalLight(0xffefd6,2.15);key.position.set(-10,-11,21);key.target.position.set(0,3,0);
@@ -185,12 +206,12 @@ async function enableThree(){
  else {cam.aspect=ratio;cam.fov=360/Math.PI*Math.atan(h/(2*D))}
  camera.position.fromArray(eye);camera.up.fromArray(U);camera.lookAt(...target);camera.updateProjectionMatrix();
  const keyState=JSON.stringify(show);
- if(last!==keyState){for(let k in parts)parts[k].visible=show[k]!==false;renderer.shadowMap.needsUpdate=true;last=keyState}
+ if(last!==keyState){for(let k in parts)parts[k].visible=visible(k);renderer.shadowMap.needsUpdate=true;last=keyState}
  renderer.render(scene,camera)
  };
  glCanvas.addEventListener('webglcontextlost',fallback);
  renderGPU();C.before(glCanvas);C.style.opacity='0';
- $('header small').textContent='V17 ／ Three.js';
+ $('header small').textContent='V18 ／ Three.js';
  }catch(err){console.warn(err);fallback()}
 }
 function draw(){
@@ -209,11 +230,11 @@ function draw(){
  projected[i+2]=ortho?200-f:f>.025?1/f:Math.min(0,f)
  }
  for(let k in meta){
- if(show[k]===false||k==='glass')continue;
- let [start,end]=meta[k];
+ if(!visible(k)||k==='glass')continue;
+ glazing=k==="crystal";if(glazing)under=pixels.slice();let [start,end]=meta[k];
  for(let i=start;i<end;i+=4)triangle(faces[i],faces[i+1],faces[i+2],faces[i+3])
  }
- daylight(R,U,F,eye,s);ctx.putImageData(frame,0,0);statusBox.textContent='';
+ glazing=false;daylight(R,U,F,eye,s);ctx.putImageData(frame,0,0);statusBox.textContent='';
 }
 function decode(id){
  let text=document.getElementById(id).textContent.trim(),out=new Uint8Array(Math.floor(text.length/4)*3),pos=0;
@@ -231,13 +252,83 @@ C.ondblclick=e=>{pan(C.clientWidth/2-e.clientX,C.clientHeight/2-e.clientY);zoom(
 $('#plus').onclick=()=>zoom(.78);$('#minus').onclick=()=>zoom(1.28);$('#pan').onclick=()=>$('#pan').classList.toggle('on',drag=!drag);$('#layers').onclick=()=>$('aside').classList.toggle('show');$('#reset').onclick=()=>{drag=false;$('#pan').classList.remove('on');preset(0)};
 window.onresize=requestDraw;window.onkeydown=e=>{if(e.key=='Escape')$('aside').classList.remove('show');if(e.key=='Home')preset(0)};
 
+// Triangle ranges refer to the embedded V16 mesh.
+function refine(){
+ const expanded=new Float32Array(faces.length/4*9);let cursor=0;for(let i=0;i<faces.length;i++)if(i%4!==3){let v=faces[i];faces[i]=cursor;for(let j=0;j<3;j++)expanded[cursor++]=points[v+j]}points=expanded;
+ const ids=(a,b)=>{let set=new Set;for(let i=a*4;i<b*4;i+=4)for(let j=0;j<3;j++)set.add(faces[i+j]);return set};
+ const move=(a,b,fn)=>{for(let i of ids(a,b))fn(i)};
+ const lift=i=>points[i+2]+=.22;
+ move(43040,43312,lift);move(44908,45028,lift);
+ move(43348,43360,lift);
+ move(8908,43040,i=>{if(points[i+2]>6.32)lift(i)});
+ move(43312,43336,i=>{if(points[i+1]<1)points[i+1]=-.085});
+ move(43324,43336,i=>{if(points[i+1]>14)points[i+1]=17.51});
+ move(43336,43348,i=>{if(points[i]>0)points[i]=-3.38});
+ // Extend the deck over the stepped rear wings.
+ for(const a of [125076,125100])move(a,a+12,i=>{
+ points[i+2]=points[i+2]>6.5?6.81:6.41;
+ if(points[i+1]<15)points[i+1]=14.49;
+ if(a===125100)points[i]=points[i]<1?.32:5.445;
+ });
+ const vertices=[],indices=[];
+ function wall(x,y,X,Y){
+ const base=points.length+vertices.length;
+ for(let z of [6.78,7.35])for(let v of [y,Y])for(let u of [x,X])vertices.push(u,v,z);
+ for(let [a,b,c,d,col] of [[0,2,3,1,0xffaeaeb0],[4,5,7,6,0xffeeeef1],[0,1,5,4,0xffd6dfe3],[2,6,7,3,0xffbec9cd],[0,4,6,2,0xffb8c2c6],[1,3,7,5,0xffc8d2d6]])
+ for(let tri of [[a,b,c],[a,c,d]])indices.push(...tri.map(n=>base+3*n),col)
+ }
+ wall(-3.38,14.26,-3.20,18.9);wall(-3.20,18.72,.32,18.9);
+ wall(.14,17.33,.32,18.72);wall(.32,17.33,5.25,17.51);
+ let p=new Float32Array(points.length+vertices.length);p.set(points);p.set(vertices,points.length);points=p;
+ const old=faces,all=[];
+ function segment(k,...ranges){
+ const begin=all.length;
+ for(const [a,b] of ranges)for(let i=a*4;i<b*4;i++)all.push(old[i]);
+ if(k==='roof')all.push(...indices);
+ meta[k]=[begin,all.length]
+ }
+ const blocks=[[10292,17492],[17864,34664],[35372,42572]];
+ for(const [k,[a,b]] of Object.entries(meta)){
+ if(k==='upper')segment(k,[a/4,10292],[17492,17864],[34664,35372],[42572,b/4]);
+ else if(k==='living')segment(k,[200088,b/4]);
+ else if(k==='front')segment(k,[a/4,196256],[196448,b/4]);
+ else if(k==='rear')segment(k,[125064,125076],[125088,125100],[125112,b/4]);
+ else if(k==='roof')segment(k,[a/4,b/4],[125076,125088],[125100,125112]);
+ else segment(k,[a/4,b/4])
+ }
+ segment('oak',[196256,196400]);segment('crystal',...blocks);
+ faces=new Uint32Array(all);
+ for(let i=meta.roof[0];i<meta.roof[1];i+=4){if([0,1,2].every(j=>Math.abs(points[faces[i+j]+2]-6.81)<.001))faces[i+3]=0xff87988a}
+ for(let i=meta.oak[0];i<meta.oak[1];i+=4){
+ let v=(Math.floor((i-meta.oak[0])/48)*7)%13;
+ faces[i+3]=0xff98c1df+v*65793
+ }
+ for(let i=meta.crystal[0];i<meta.crystal[1];i+=4){
+ let l=faces[i],r=faces[i+1],q=faces[i+2];
+ let wide=Math.max(points[l],points[r],points[q])-Math.min(points[l],points[r],points[q])>.15;
+ let tall=Math.max(points[l+2],points[r+2],points[q+2])-Math.min(points[l+2],points[r+2],points[q+2])>.15;
+ faces[i+3]=wide&&tall?0xffe8ede8:0xffb8bcb3;
+ }
+}
+const visible=k=>show[k==='crystal'?'upper':k==='oak'?'front':k]!==false;
+function oakTexture(T){
+ let c=document.createElement('canvas');c.width=512;c.height=1024;
+ const ctx=c.getContext('2d'),im=ctx.createImageData(512,1024);
+ for(let y=0;y<1024;y++)for(let x=0;x<512;x++){
+ const u=x+3*Math.sin(y*.009+x*.09)+2*Math.sin(y*.015+x*.04);
+ const v=234+7*Math.sin(u*.61)+5*Math.sin(u*2.27)+4*Math.sin(u*.13)+4*Math.random();
+ im.data.set([v,v,v,255],4*(512*y+x))
+ }
+ ctx.putImageData(im,0,0);const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return map
+}
+
 function loadData(){
  try{
  if(!ctx)throw Error('Canvas 2D 不可用');
  points=Float32Array.from(new Int16Array(decode('xyz')),x=>x/400);
  faces=new Uint32Array(decode('mesh'));
  if(faces.length!==808688||points.length!==421635)throw Error('模型資料不完整');
- projected=new Float32Array(points.length+9);ready=true;preset(0);setTimeout(enableThree,250)
+ refine();projected=new Float32Array(points.length+9);ready=true;preset(0);setTimeout(enableThree,250)
  }catch(e){statusBox.textContent='載入失敗：'+e.message}
 }
 document.addEventListener('DOMContentLoaded',loadData);
