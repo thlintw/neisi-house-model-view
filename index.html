@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;color:#213a37;background:linear-gradient(#b7d2e2,#f7f6ef 62%);overflow:hidden}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,nav,aside,#tools,#hint,#status{position:fixed;display:flex;align-items:center;gap:5px;background:#fffef9f5;padding:6px;border-radius:15px;box-shadow:0 4px 22px #16252119}header{top:18px;left:18px;padding:12px 17px;gap:12px}strong{font-size:17px;letter-spacing:1px}small{color:#60736a;font-size:12px;letter-spacing:1px}button{font:inherit;white-space:nowrap;border:0;background:transparent;border-radius:10px;padding:10px 13px;color:inherit;cursor:pointer}button:hover{background:#ebece5}button.on{background:#205d52;color:white}nav,#hint,#status{bottom:24px;left:50%;transform:translateX(-50%);max-width:96vw;overflow:auto}#tools{right:18px;top:18px}#tools button{font-size:16px;padding:9px 12px}aside{display:none;right:18px;top:80px;width:190px;max-height:65vh;overflow:auto;padding:12px 16px}aside.show{display:block}label{display:flex;justify-content:space-between;padding:7px 0;cursor:pointer}input{accent-color:#205d52;width:17px;height:17px}#hint{bottom:92px;font-size:12px;white-space:nowrap;padding:7px 14px;color:#fff;background:#19342fc9}#status{bottom:50%;padding:16px}#status:empty{display:none}#touch{display:none}
 @media(max-width:800px){header{left:8px;top:8px;padding:10px}header small{display:none}strong{font-size:14px}#tools{right:8px;top:8px;gap:1px;padding:4px}#tools button{font-size:13px;padding:8px}nav{bottom:10px;width:max-content;display:grid;grid-template-columns:repeat(4,1fr);gap:2px}nav button{padding:8px 10px;font-size:13px}#hint{bottom:105px}aside{top:60px;right:8px}}@media(pointer:coarse){#touch{display:inline}#mouse{display:none}}
 </style>
-<canvas></canvas><header><strong>住宅模型</strong><small>V16　／　相容版</small></header>
+<canvas></canvas><header><strong>住宅模型</strong><small>V17 ／ Canvas 柔光</small></header>
 <div id="tools"><button id="minus" title="縮小">−</button><button id="plus" title="放大">＋</button><button id="pan">平移</button><button id="layers">圖層</button><button id="reset">重設</button></div>
 <div id="hint"><span id="mouse">左鍵旋轉　右鍵平移　滾輪縮放　雙擊聚焦</span><span id="touch">單指旋轉　雙指平移與縮放</span></div><nav></nav><aside><small>顯示項目</small><div id="list"></div><small>二樓與後段為簡化量體，尺寸以現場為準。</small></aside><div id="status">請允許 JavaScript 以開啟互動模型。</div>
 <script>
@@ -32,10 +32,14 @@ const views=[
 ['鳥瞰',[10,-17,23],[0,4.8,1.7],26,'opposite']];
 const names={beam:'捲門橫梁',roof:'屋頂與拱面',upper:'二樓與樓板',front:'白門與落地窗',canopy:'車庫雨棚',cars:'兩台 SUV',living:'客廳家具',plants:'庭院植栽與碎石',rear:'後段量體',neighbors:'左右鄰屋',opposite:'對街建築',road:'巷道'};
 let show={};for(let k in names){let l=document.createElement('label');l.innerHTML=names[k]+'<input type="checkbox" id="v'+k+'">';$('#list').append(l);l.lastChild.onchange=e=>{show[k]=e.target.checked;changed=true;requestDraw()}}
-function preset(i){active=i;let [title,e,t,w,off,o]=views[i];target=t;let v=sub(e,t);D=len(v);yaw=Math.atan2(v[0],-v[1]);pitch=Math.asin(v[2]/D);ortho=!!o;span=w;walk=i==4;for(let k in names)$('#v'+k).checked=show[k]=!off.split(' ').includes(k);
+function preset(i){active=i;let [title,e,t,w,off,o]=views[i];target=t.slice();let v=sub(e,t);D=len(v);yaw=Math.atan2(v[0],-v[1]);pitch=Math.asin(v[2]/D);ortho=!!o;span=w;walk=i==4;for(let k in names)$('#v'+k).checked=show[k]=!off.split(' ').includes(k);
 document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('on',i==j));changed=true;requestDraw()}
 views.forEach((v,i)=>{let b=document.createElement('button');b.textContent=v[0];b.onclick=()=>preset(i);$('nav').append(b)});
-function basis(){let R=[Math.cos(yaw),Math.sin(yaw),0],F=[-Math.sin(yaw)*Math.cos(pitch),Math.cos(yaw)*Math.cos(pitch),-Math.sin(pitch)],U=cross(R,F),eye=sub(target,mul(F,D));return {R,F,U,eye}}
+function basis(){
+ // Keep the eye above grade even after panning, dollying and refocusing.
+ if(!walk&&!ortho) pitch=Math.max(pitch,Math.asin(clamp((.22-Math.max(.22,target[2]))/D,-1,0)));
+ if(ortho)pitch=Math.max(.02,pitch);let R=[Math.cos(yaw),Math.sin(yaw),0],F=[-Math.sin(yaw)*Math.cos(pitch),Math.cos(yaw)*Math.cos(pitch),-Math.sin(pitch)],U=cross(R,F),eye=sub(target,mul(F,D));if(eye[2]<.22){target=add(target,[0,0,.22-eye[2]]);eye[2]=.22}
+ return {R,F,U,eye}}
 function size(){let ratio=C.clientWidth/C.clientHeight;return ortho?Math.max(span/ratio,span):Math.max(D*.92,D*span/len(sub(views[active][1],views[active][2]))/ratio)}
 let ready=false,fast=false,timer,points,faces,projected,frame,Z,pixels,W,H;
 function requestDraw(){
@@ -73,7 +77,125 @@ function triangle(a,b,c,col){
  if(t>Z[l]){Z[l]=t;pixels[l]=col}
  }}
 }
+
+// Orthographic sunlight, cached until visibility changes.
+let sun, signature;
+function shadowMap(){
+ const key=JSON.stringify(show);
+ if(signature===key)return;
+ const save=[W,H,Z,pixels];
+ W=H=1536;Z=new Float32Array(W*H);pixels=new Uint32Array(W*H);
+ for(let i=0;i<points.length;i+=3){
+  const z=points[i+2];
+  projected[i]=768+48*(points[i]+.54*z);
+  projected[i+1]=540+48*(points[i+1]+.72*z);
+  projected[i+2]=50+z;
+ }
+ for(let k in meta)if(show[k]!==false&&k!=='glass'){
+  let [a,b]=meta[k];for(let i=a;i<b;i+=4)triangle(faces[i],faces[i+1],faces[i+2],0)
+ }
+ sun=Z;signature=key;[W,H,Z,pixels]=save;
+}
+const taps=Array.from({length:24},(_,i)=>{
+ let r=Math.sqrt((i+.5)/24);return [Math.cos(i*2.4)*r,Math.sin(i*2.4)*r]
+});
+function daylight(R,U,F,eye,s){
+ const rgb=frame.data;
+ for(let y=0,l=0;y<H;y++)for(let x=0;x<W;x++,l++){
+  if(!Z[l])continue;
+  const d=ortho?200-Z[l]:1/Z[l], scale=(ortho?1:d)/s;
+  const a=(x-W*.5)*scale,b=(H*.5-y)*scale;
+  const z=eye[2]+d*F[2]+b*U[2];
+  const sx=768+48*(eye[0]+d*F[0]+a*R[0]+b*U[0]+.54*z);
+  const sy=540+48*(eye[1]+d*F[1]+a*R[1]+b*U[1]+.72*z);
+  let shade=0,occlusion=0;
+  const n=fast?4:24;
+  const radius=clamp(.36/scale,3,55);
+  for(let i=0;i<n;i++){
+   const t=taps[fast?i*5:i],u=t[0],v=t[1];
+   const j=Math.round(sx+u*6),k=Math.round(sy+v*6);
+   if(j>=0&&j<1536&&k>=0&&k<1536){
+    const gap=sun[k*1536+j]-50-z;
+    shade+=clamp((gap-.075-.24*Math.abs(u)-.18*Math.abs(v))*5,0,1)
+   }
+   if(fast)continue;
+   const dx=Math.round(u*radius),dy=Math.round(v*radius);
+   if(x<Math.abs(dx)||x+Math.abs(dx)>=W||y<Math.abs(dy)||y+Math.abs(dy)>=H)continue;
+   const offset=dy*W+dx,p=Z[l+offset],q=Z[l-offset];
+   if(!p||!q)continue;
+   const h=ortho?p-Z[l]:d-1/p,g=ortho?q-Z[l]:d-1/q;
+   const range=scale*(Math.abs(dx)+Math.abs(dy))+.008;
+   if(h+g>.009)occlusion+=clamp((h+g)/range,0,1)*clamp(1-Math.max(Math.abs(h),Math.abs(g))/1.1,0,1)
+  }
+  const shadow=shade/n,light=1.035-.19*shadow-.39*occlusion/n;
+  const fog=clamp((d-12)*.003,0,.12),idx=l*4;
+  for(let c=0;c<3;c++){
+   const val=rgb[idx+c],tone=val*(light+(c-1)*(.035*shadow-.014))+6;
+   rgb[idx+c]=(tone>228?228+(tone-228)*.48:tone)*(1-fog)+(206+c*10)*fog
+  }
+ }
+}
+
+
+let renderGPU=null,glCanvas;
+function fallback(){
+ renderGPU=null;
+ if(glCanvas)glCanvas.remove();
+ C.style.opacity='1';
+ $('header small').textContent='V17 ／ Canvas 柔光';
+ requestDraw()
+}
+async function enableThree(){
+ try{
+ const T=await import('https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js');
+ glCanvas=document.createElement('canvas');
+ glCanvas.style.pointerEvents='none';
+ const renderer=new T.WebGLRenderer({canvas:glCanvas,alpha:true,antialias:true});
+ renderer.shadowMap.enabled=true;
+ renderer.shadowMap.type=renderer.extensions.has("EXT_color_buffer_float")?T.VSMShadowMap:T.PCFSoftShadowMap;
+ renderer.shadowMap.autoUpdate=false;
+ const scene=new T.Scene(),parts={},cam=new T.PerspectiveCamera(50,1,.025,220),plan=new T.OrthographicCamera(-1,1,1,-1,.025,220);
+ scene.fog=new T.FogExp2(0xd9e4ea,.011);
+ const material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.86});
+ for(const [name,[start,end]] of Object.entries(meta)){
+ if(name==='glass'||start===end)continue;
+ const xyz=new Float32Array((end-start)*9/4),rgb=new Float32Array(xyz.length),color=new T.Color();
+ for(let i=start,j=0;i<end;i+=4){
+ const c=faces[i+3];color.setRGB((c&255)/255,((c>>8)&255)/255,((c>>16)&255)/255,T.SRGBColorSpace);
+ for(let k=0;k<3;k++){
+ const p=faces[i+k];xyz[j]=points[p];xyz[j+1]=points[p+1];xyz[j+2]=points[p+2];color.toArray(rgb,j);j+=3
+ }}
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.BufferAttribute(xyz,3));g.setAttribute('color',new T.BufferAttribute(rgb,3));g.computeVertexNormals();
+ const mesh=parts[name]=new T.Mesh(g,material);
+ mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh)
+ }
+ const sky=new T.HemisphereLight(0xe6f1ff,0xffe3ca,1.36);sky.position.set(0,0,1);
+ const key=new T.DirectionalLight(0xffefd6,2.15);key.position.set(-10,-11,21);key.target.position.set(0,3,0);
+ key.castShadow=true;Object.assign(key.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:.5,far:60});key.shadow.camera.updateProjectionMatrix();
+ key.shadow.mapSize.set(2048,2048);key.shadow.radius=6;key.shadow.blurSamples=12;key.shadow.bias=-.00032;key.shadow.normalBias=.025;
+ scene.add(sky,key,key.target,new T.AmbientLight(0xfffaf4,.68));
+ let last='';
+ renderGPU=()=>{
+ const {eye,U}=basis(),camera=ortho?plan:cam,h=size(),ratio=innerWidth/innerHeight;
+ const density=Math.min(devicePixelRatio||1,1.75,Math.sqrt(2900000/(innerWidth*innerHeight)));
+ const w=Math.round(innerWidth*density),height=Math.round(innerHeight*density);
+ if(glCanvas.width!==w||glCanvas.height!==height)renderer.setSize(w,height,false);
+ if(ortho)Object.assign(plan,{left:-h*ratio/2,right:h*ratio/2,top:h/2,bottom:-h/2});
+ else {cam.aspect=ratio;cam.fov=360/Math.PI*Math.atan(h/(2*D))}
+ camera.position.fromArray(eye);camera.up.fromArray(U);camera.lookAt(...target);camera.updateProjectionMatrix();
+ const keyState=JSON.stringify(show);
+ if(last!==keyState){for(let k in parts)parts[k].visible=show[k]!==false;renderer.shadowMap.needsUpdate=true;last=keyState}
+ renderer.render(scene,camera)
+ };
+ glCanvas.addEventListener('webglcontextlost',fallback);
+ renderGPU();C.before(glCanvas);C.style.opacity='0';
+ $('header small').textContent='V17 ／ Three.js';
+ }catch(err){console.warn(err);fallback()}
+}
 function draw(){
+ if(renderGPU){try{renderGPU();return}catch(err){fallback()}}
+ shadowMap();
  let factor=Math.min(fast?.7:Math.min(1.6,window.devicePixelRatio||1),Math.sqrt((fast?360000:1800000)/(innerWidth*innerHeight)));
  let w=Math.max(1,Math.round(innerWidth*factor)),h=Math.max(1,Math.round(innerHeight*factor));
  if(W!==w||H!==h){C.width=W=w;C.height=H=h;frame=ctx.createImageData(W,H);pixels=new Uint32Array(frame.data.buffer);Z=new Float32Array(W*H)}
@@ -91,7 +213,7 @@ function draw(){
  let [start,end]=meta[k];
  for(let i=start;i<end;i+=4)triangle(faces[i],faces[i+1],faces[i+2],faces[i+3])
  }
- ctx.putImageData(frame,0,0);statusBox.textContent='';
+ daylight(R,U,F,eye,s);ctx.putImageData(frame,0,0);statusBox.textContent='';
 }
 function decode(id){
  let text=document.getElementById(id).textContent.trim(),out=new Uint8Array(Math.floor(text.length/4)*3),pos=0;
@@ -115,7 +237,7 @@ function loadData(){
  points=Float32Array.from(new Int16Array(decode('xyz')),x=>x/400);
  faces=new Uint32Array(decode('mesh'));
  if(faces.length!==808688||points.length!==421635)throw Error('模型資料不完整');
- projected=new Float32Array(points.length+9);ready=true;preset(0)
+ projected=new Float32Array(points.length+9);ready=true;preset(0);setTimeout(enableThree,250)
  }catch(e){statusBox.textContent='載入失敗：'+e.message}
 }
 document.addEventListener('DOMContentLoaded',loadData);
