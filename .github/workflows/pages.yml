@@ -1,0 +1,40 @@
+name: House viewer
+on:
+  push:
+    branches: [main]
+    paths: [index.html, .github/workflows/pages.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check embedded model and prepare public files
+        run: |
+          python3 - <<'PY'
+          import base64, re, pathlib
+          html = pathlib.Path("index.html").read_text()
+          for key, size in (("xyz", 843270), ("mesh", 3234752)):
+              data = re.search('id="' + key + '">([^<]+)', html)[1]
+              assert len(base64.b64decode(data, validate=True)) == size
+          PY
+          mkdir _site
+          cp index.html _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
