@@ -21,7 +21,7 @@ const V16_PARTS: Record<string, [number, number]> = {
   front: [783008, 787232], living: [787232, 808688],
 };
 
-/** Applies the V18 building changes, the V19 planting, the V21 cars and the V22 interior to the V16 mesh. */
+/** Applies the V18 building changes, the V19 planting, the V21 cars and the V22 interior and V23 windows to the V16 mesh. */
 export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]): Model {
   // Give every triangle its own vertices so they can be moved independently.
   let points = new Float32Array((faces.length / 4) * 9);
@@ -118,6 +118,7 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     main: append(rooms.main),
     upper: append(rooms.upper),
     roof: [...indices, ...append(rooms.roof)],
+    panes: append(rooms.panes),
     plants: leaves,
     cars: vehicles,
     hedge: shrubs,
@@ -139,9 +140,9 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
   for (const [name, [start, end]] of Object.entries(V16_PARTS)) {
     const a = start / 4;
     const b = end / 4;
-    // The old staircase, the empty second floor and the solid rear blocks give way to the interior.
+    // The old staircase, the painted-on windows, the empty second floor and the solid rear blocks give way to the interior.
     if (name === 'main') segment(name, [a, 8356], [8596, b]);
-    else if (name === 'upper') segment(name, [a, 10292], [17492, 17864], [34664, 35372], [42572, 42944], [42992, 43028]);
+    else if (name === 'upper') segment(name, [a, 9440], [9656, 9776], [10280, 10292], [17492, 17864], [34664, 35372], [42572, 42944], [42992, 43016]);
     else if (name === 'rear') continue;
     else if (name === 'cars') segment(name);
     else if (name === 'living') segment(name, [200088, b]);
@@ -151,6 +152,7 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
   }
   segment('hedge');
   segment('oak', [196256, 196400]);
+  segment('panes');
   segment('crystal', [10292, 17492], [17864, 34664], [35372, 42572]);
   const result = new Uint32Array(all);
 

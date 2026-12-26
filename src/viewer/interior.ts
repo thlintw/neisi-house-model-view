@@ -27,27 +27,68 @@ const TREAD = 0x9e6c46;
 const NOSING = 0xd9b48c;
 const DOOR = 0xa9794f;
 const RAIL = 0x5c5a55;
+const FRAME = 0xe1e1e1;
+const GLASS = 0x5f757c;
 
 type Span = readonly [number, number];
 type Storey = typeof FIRST;
 
 /** Adds an axis-aligned box, with slightly different shades per side for the Canvas renderer. */
-function box(patch: Patch, [x, X]: Span, [y, Y]: Span, [z, Z]: Span, rgb: number) {
+function box(patch: Patch, [x, X]: Span, [y, Y]: Span, [z, Z]: Span, rgb: number, shaded = true) {
   const base = patch.vertices.length;
   for (const w of [z, Z]) for (const v of [y, Y]) for (const u of [x, X]) patch.vertices.push(u, v, w);
   const sides = [[0, 2, 3, 1, 0.8], [4, 5, 7, 6, 1], [0, 1, 5, 4, 0.94], [2, 6, 7, 3, 0.88], [0, 4, 6, 2, 0.9], [1, 3, 7, 5, 0.92]];
   for (const [a, b, c, d, shade] of sides) {
-    const [red, green, blue] = [16, 8, 0].map((bits) => Math.round(((rgb >> bits) & 255) * shade));
+    const [red, green, blue] = [16, 8, 0].map((bits) => Math.round(((rgb >> bits) & 255) * (shaded ? shade : 1)));
     const colour = (0xff000000 | (blue << 16) | (green << 8) | red) >>> 0;
     for (const triangle of [[a, b, c], [a, c, d]]) patch.faces.push(...triangle.map((n) => base + 3 * n), colour);
   }
 }
 
+/** Second floor front windows: the balcony windows, and the small panes that close the old air conditioner openings. */
+const FRONT_WALL: Span = [1.01, 1.16];
+const WINDOWS: { x: Span; z: Span; lights: number; transom?: number; frame: number }[] = [
+  { x: [-4.95, -4.21], z: [5.01, 5.47], lights: 1, frame: 0.05 },
+  { x: [-3.88, -1.22], z: [3.48, 5.95], lights: 4, transom: 5.385, frame: 0.08 },
+  { x: [1.04, 3.7], z: [3.48, 5.95], lights: 4, transom: 5.385, frame: 0.08 },
+  { x: [4.21, 4.95], z: [5.01, 5.47], lights: 1, frame: 0.05 },
+];
+
+/** The second floor front wall with real openings, white frames like the first floor, and glass. */
+function frontWindows(wall: Patch, glass: Patch) {
+  const solid = (x: Span, z: Span) => box(wall, x, FRONT_WALL, z, FACADE, false);
+  let from = -5.28;
+  for (const { x, z, lights, transom, frame } of WINDOWS) {
+    solid([from, x[0]], [SECOND.floor, SECOND.ceiling]);
+    solid(x, [SECOND.floor, z[0]]);
+    solid(x, [z[1], SECOND.ceiling]);
+    from = x[1];
+
+    const bar = (u: Span, w: Span, y: Span = [0.95, 1.09]) => box(wall, u, y, w, FRAME, false);
+    bar([x[0], x[0] + frame], z);
+    bar([x[1] - frame, x[1]], z);
+    const inner: Span = [x[0] + frame, x[1] - frame];
+    bar(inner, [z[0], z[0] + frame]);
+    bar(inner, [z[1] - frame, z[1]]);
+    // Slimmer inner bars, set back a little from the outer frame.
+    const clear: Span = [z[0] + frame, z[1] - frame];
+    for (let i = 1; i < lights; i++) {
+      const middle = x[0] + ((x[1] - x[0]) * i) / lights;
+      bar([middle - 0.03, middle + 0.03], clear, [0.97, 1.07]);
+    }
+    if (transom) bar(inner, [transom - 0.035, transom + 0.035], [0.965, 1.075]);
+    else bar([x[0] - 0.03, x[1] + 0.03], [z[0] - 0.025, z[0]], [0.88, 1.01]);
+    box(glass, inner, [1.015, 1.021], clear, GLASS, false);
+  }
+  solid([from, 5.28], [SECOND.floor, SECOND.ceiling]);
+}
+
 /** Interior geometry, grouped by the model part (and so the layer) that shows it. */
-export function interior(): { main: Patch; upper: Patch; roof: Patch } {
+export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Patch } {
   const main: Patch = { vertices: [], faces: [] };
   const upper: Patch = { vertices: [], faces: [] };
   const roof: Patch = { vertices: [], faces: [] };
+  const panes: Patch = { vertices: [], faces: [] };
 
   /** Walls and door openings of one storey. Lintels go with the ceiling, so plan views show the openings. */
   function storey(patch: Patch, above: Patch, { floor, ceiling }: Storey, threshold: number) {
@@ -130,6 +171,7 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch } {
   // Second floor walls.
   const two = storey(upper, roof, SECOND, OAK);
   shell(two);
+  frontWindows(upper, panes);
   box(upper, PARTY_WALL, [1.16, BACK.kitchen], [SECOND.floor, SECOND.ceiling], PAINT);
   // Left: bedroom, bathroom, family room, rear bedroom.
   two.across(4.6, [LEFT, party], [-0.75, 0.15]);
@@ -199,5 +241,5 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch } {
   railing([right.x[0] - 0.04, right.x[0]], [right.y[0], right.split]);
   railing([right.x[0], right.arrival], [right.split, right.split + 0.04]);
 
-  return { main, upper, roof };
+  return { main, upper, roof, panes };
 }

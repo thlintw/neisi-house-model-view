@@ -49,6 +49,6 @@ export function layersFor(index: number): Layers {
 
 /** Mesh parts without their own checkbox follow a parent layer. */
 export function isPartVisible(layers: Layers, part: string) {
-  const key = part === 'crystal' ? 'upper' : part === 'oak' ? 'front' : part;
+  const key = part === 'crystal' || part === 'panes' ? 'upper' : part === 'oak' ? 'front' : part;
   return layers[key as LayerKey] !== false;
 }

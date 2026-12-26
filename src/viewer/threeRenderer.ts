@@ -22,7 +22,7 @@ function oakTexture() {
   return map;
 }
 
-/** Blurred sky and ground for reflections on the cars. */
+/** Blurred sky and ground for reflections on the cars and windows. */
 function carReflections(renderer: T.WebGLRenderer) {
   const sphere = new T.SphereGeometry(10, 32, 24);
   const colours = new Float32Array(sphere.attributes.position.count * 3);
@@ -73,6 +73,7 @@ export function createThreeRenderer({ points, faces, parts, cars }: Model, camer
   scene.fog = new T.FogExp2(0xd9e4ea, 0.011);
   const material = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.86 });
 
+  const reflections = carReflections(renderer);
   for (const [name, [start, end]] of Object.entries(parts)) {
     if (name === 'glass' || name === 'cars' || start === end) continue;
     const xyz = new Float32Array(((end - start) * 9) / 4);
@@ -122,14 +123,15 @@ diffuseColor.a=.23+.07*ripple;
       };
       partMaterial = glass;
     }
+    if (name === 'panes')
+      partMaterial = new T.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.36, depthWrite: false, roughness: 0.05, envMap: reflections, envMapIntensity: 0.8 });
     const mesh = new T.Mesh(geometry, partMaterial);
     meshes[name] = mesh;
-    mesh.castShadow = name !== 'crystal';
+    mesh.castShadow = name !== 'crystal' && name !== 'panes';
     mesh.receiveShadow = true;
     scene.add(mesh);
   }
 
-  const reflections = carReflections(renderer);
   meshes.cars = new T.Group();
   for (const { part, positions, normals, indices } of cars) {
     const geometry = new T.BufferGeometry();
