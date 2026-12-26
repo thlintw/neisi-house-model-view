@@ -8,11 +8,11 @@
     "glass": false,
     "metalness": 0,
     "roughness": 0.87,
-    "vertices": 518,
-    "indices": 2088,
+    "vertices": 577,
+    "indices": 2349,
     "position": 0,
-    "normal": 3108,
-    "index": 4664
+    "normal": 3464,
+    "index": 5196
    },
    {
     "material": "Material__2125663474",
@@ -20,11 +20,11 @@
     "glass": false,
     "metalness": 0,
     "roughness": 1,
-    "vertices": 326,
-    "indices": 1548,
-    "position": 8840,
-    "normal": 10796,
-    "index": 11776
+    "vertices": 328,
+    "indices": 1560,
+    "position": 9896,
+    "normal": 11864,
+    "index": 12848
    },
    {
     "material": "04___Default",
@@ -32,11 +32,11 @@
     "glass": false,
     "metalness": 0,
     "roughness": 1,
-    "vertices": 1789,
-    "indices": 7848,
-    "position": 14872,
-    "normal": 25608,
-    "index": 30976
+    "vertices": 2023,
+    "indices": 8859,
+    "position": 15968,
+    "normal": 28108,
+    "index": 34180
    },
    {
     "material": "Glass",
@@ -44,11 +44,11 @@
     "glass": true,
     "metalness": 0,
     "roughness": 0.83,
-    "vertices": 1147,
-    "indices": 3990,
-    "position": 46672,
-    "normal": 53556,
-    "index": 57000
+    "vertices": 1280,
+    "indices": 4599,
+    "position": 51900,
+    "normal": 59580,
+    "index": 63420
    },
    {
     "material": "Headlight",
@@ -58,9 +58,9 @@
     "roughness": 0.83,
     "vertices": 366,
     "indices": 1800,
-    "position": 64980,
-    "normal": 67176,
-    "index": 68276
+    "position": 72620,
+    "normal": 74816,
+    "index": 75916
    },
    {
     "material": "GlassRed",
@@ -68,11 +68,11 @@
     "glass": true,
     "metalness": 0,
     "roughness": 0.87,
-    "vertices": 2261,
-    "indices": 10665,
-    "position": 71876,
-    "normal": 85444,
-    "index": 92228
+    "vertices": 2467,
+    "indices": 12066,
+    "position": 79516,
+    "normal": 94320,
+    "index": 101724
    },
    {
     "material": "Opacity_glass",
@@ -82,9 +82,9 @@
     "roughness": 1,
     "vertices": 160,
     "indices": 804,
-    "position": 113560,
-    "normal": 114520,
-    "index": 115000
+    "position": 125856,
+    "normal": 126816,
+    "index": 127296
    },
    {
     "material": "Red_Light22",
@@ -92,11 +92,11 @@
     "glass": false,
     "metalness": 0,
     "roughness": 1,
-    "vertices": 462,
-    "indices": 1797,
-    "position": 116608,
-    "normal": 119380,
-    "index": 120768
+    "vertices": 457,
+    "indices": 1800,
+    "position": 128904,
+    "normal": 131648,
+    "index": 133020
    },
    {
     "material": "black",
@@ -104,11 +104,35 @@
     "glass": false,
     "metalness": 0,
     "roughness": 0.93,
-    "vertices": 19818,
-    "indices": 41625,
-    "position": 124364,
-    "normal": 243272,
-    "index": 302728
+    "vertices": 22283,
+    "indices": 48978,
+    "position": 136620,
+    "normal": 270320,
+    "index": 337172
+   },
+   {
+    "material": "Seat",
+    "colour": "#6f6a62",
+    "glass": false,
+    "metalness": 0,
+    "roughness": 0.93,
+    "vertices": 4125,
+    "indices": 20793,
+    "position": 435128,
+    "normal": 459880,
+    "index": 472256
+   },
+   {
+    "material": "Trim",
+    "colour": "#2c2d2f",
+    "glass": false,
+    "metalness": 0,
+    "roughness": 0.93,
+    "vertices": 328,
+    "indices": 1329,
+    "position": 513844,
+    "normal": 515812,
+    "index": 516796
    },
    {
     "material": "car_paint",
@@ -116,11 +140,11 @@
     "glass": false,
     "metalness": 0,
     "roughness": 0.87,
-    "vertices": 5646,
-    "indices": 26550,
-    "position": 385980,
-    "normal": 419856,
-    "index": 436796
+    "vertices": 6514,
+    "indices": 30273,
+    "position": 519456,
+    "normal": 558540,
+    "index": 578084
    },
    {
     "material": "chrome",
@@ -128,11 +152,11 @@
     "glass": false,
     "metalness": 0,
     "roughness": 0.87,
-    "vertices": 8092,
-    "indices": 31818,
-    "position": 489896,
-    "normal": 538448,
-    "index": 562724
+    "vertices": 8975,
+    "indices": 35772,
+    "position": 638632,
+    "normal": 692484,
+    "index": 719412
    },
    {
     "material": "mirror",
@@ -140,11 +164,11 @@
     "glass": false,
     "metalness": 0,
     "roughness": 0.73,
-    "vertices": 387,
-    "indices": 1800,
-    "position": 626360,
-    "normal": 628684,
-    "index": 629848
+    "vertices": 396,
+    "indices": 1797,
+    "position": 790956,
+    "normal": 793332,
+    "index": 794520
    },
    {
     "material": "material",
@@ -152,11 +176,23 @@
     "glass": false,
     "metalness": 0,
     "roughness": 0.87,
-    "vertices": 1026,
-    "indices": 4134,
-    "position": 633448,
-    "normal": 639604,
-    "index": 642684
+    "vertices": 1156,
+    "indices": 4674,
+    "position": 798116,
+    "normal": 805052,
+    "index": 808520
+   },
+   {
+    "material": "Trim",
+    "colour": "#2c2d2f",
+    "glass": false,
+    "metalness": 0,
+    "roughness": 0.87,
+    "vertices": 74,
+    "indices": 189,
+    "position": 817868,
+    "normal": 818312,
+    "index": 818536
    },
    {
     "material": "Core",
@@ -164,11 +200,11 @@
     "glass": false,
     "metalness": 0,
     "roughness": 1,
-    "vertices": 24,
-    "indices": 36,
-    "position": 650952,
-    "normal": 651096,
-    "index": 651168
+    "vertices": 48,
+    "indices": 72,
+    "position": 818916,
+    "normal": 819204,
+    "index": 819348
    }
   ]
  },
@@ -181,11 +217,11 @@
     "glass": false,
     "metalness": 1,
     "roughness": 1,
-    "vertices": 1101,
-    "indices": 4560,
-    "position": 651240,
-    "normal": 657848,
-    "index": 661152
+    "vertices": 1404,
+    "indices": 5910,
+    "position": 819492,
+    "normal": 827916,
+    "index": 832128
    },
    {
     "material": "MetallicBlack02",
@@ -193,11 +229,11 @@
     "glass": false,
     "metalness": 0.8,
     "roughness": 0.3,
-    "vertices": 6279,
-    "indices": 28395,
-    "position": 670272,
-    "normal": 707948,
-    "index": 726788
+    "vertices": 6922,
+    "indices": 31902,
+    "position": 843948,
+    "normal": 885480,
+    "index": 906248
    },
    {
     "material": "Material_2125706098",
@@ -207,9 +243,9 @@
     "roughness": 0.55,
     "vertices": 286,
     "indices": 1548,
-    "position": 783580,
-    "normal": 785296,
-    "index": 786156
+    "position": 970052,
+    "normal": 971768,
+    "index": 972628
    },
    {
     "material": "Car_paint",
@@ -217,11 +253,11 @@
     "glass": false,
     "metalness": 0.3,
     "roughness": 0.19,
-    "vertices": 2620,
-    "indices": 13248,
-    "position": 789252,
-    "normal": 804972,
-    "index": 812832
+    "vertices": 3142,
+    "indices": 15483,
+    "position": 975724,
+    "normal": 994576,
+    "index": 1004004
    },
    {
     "material": "BrakeDisc",
@@ -229,11 +265,11 @@
     "glass": false,
     "metalness": 0.7,
     "roughness": 0.3,
-    "vertices": 417,
-    "indices": 1800,
-    "position": 839328,
-    "normal": 841832,
-    "index": 843084
+    "vertices": 413,
+    "indices": 1797,
+    "position": 1034972,
+    "normal": 1037452,
+    "index": 1038692
    },
    {
     "material": "MetallicBlack02_Pl.001",
@@ -241,11 +277,35 @@
     "glass": false,
     "metalness": 0.8,
     "roughness": 0.5,
-    "vertices": 1356,
-    "indices": 6972,
-    "position": 846684,
-    "normal": 854820,
-    "index": 858888
+    "vertices": 1497,
+    "indices": 7815,
+    "position": 1042288,
+    "normal": 1051272,
+    "index": 1055764
+   },
+   {
+    "material": "Seat",
+    "colour": "#6f6a62",
+    "glass": false,
+    "metalness": 1,
+    "roughness": 1,
+    "vertices": 3884,
+    "indices": 10245,
+    "position": 1071396,
+    "normal": 1094700,
+    "index": 1106352
+   },
+   {
+    "material": "Trim",
+    "colour": "#2c2d2f",
+    "glass": false,
+    "metalness": 1,
+    "roughness": 1,
+    "vertices": 2903,
+    "indices": 8868,
+    "position": 1126844,
+    "normal": 1144264,
+    "index": 1152976
    },
    {
     "material": "GlassBlack",
@@ -253,11 +313,11 @@
     "glass": true,
     "metalness": 0,
     "roughness": 0,
-    "vertices": 489,
-    "indices": 2634,
-    "position": 872832,
-    "normal": 875768,
-    "index": 877236
+    "vertices": 602,
+    "indices": 3264,
+    "position": 1170712,
+    "normal": 1174324,
+    "index": 1176132
    },
    {
     "material": "MetallicWhite",
@@ -265,11 +325,11 @@
     "glass": false,
     "metalness": 1,
     "roughness": 1,
-    "vertices": 2237,
-    "indices": 9660,
-    "position": 882504,
-    "normal": 895928,
-    "index": 902640
+    "vertices": 2415,
+    "indices": 10641,
+    "position": 1182660,
+    "normal": 1197152,
+    "index": 1204400
    },
    {
     "material": "Mirror",
@@ -279,9 +339,9 @@
     "roughness": 0,
     "vertices": 104,
     "indices": 480,
-    "position": 921960,
-    "normal": 922584,
-    "index": 922896
+    "position": 1225684,
+    "normal": 1226308,
+    "index": 1226620
    },
    {
     "material": "GlassRed",
@@ -291,9 +351,9 @@
     "roughness": 1,
     "vertices": 120,
     "indices": 696,
-    "position": 923856,
-    "normal": 924576,
-    "index": 924936
+    "position": 1227580,
+    "normal": 1228300,
+    "index": 1228660
    },
    {
     "material": "MetallicRed",
@@ -301,11 +361,11 @@
     "glass": false,
     "metalness": 0.6,
     "roughness": 0.3,
-    "vertices": 444,
+    "vertices": 440,
     "indices": 1800,
-    "position": 926328,
-    "normal": 928992,
-    "index": 930324
+    "position": 1230052,
+    "normal": 1232692,
+    "index": 1234012
    },
    {
     "material": "Headlight",
@@ -315,9 +375,9 @@
     "roughness": 0,
     "vertices": 336,
     "indices": 1800,
-    "position": 933924,
-    "normal": 935940,
-    "index": 936948
+    "position": 1237612,
+    "normal": 1239628,
+    "index": 1240636
    },
    {
     "material": "Material_1112",
@@ -327,9 +387,9 @@
     "roughness": 0.55,
     "vertices": 24,
     "indices": 54,
-    "position": 940548,
-    "normal": 940692,
-    "index": 940764
+    "position": 1244236,
+    "normal": 1244380,
+    "index": 1244452
    },
    {
     "material": "NumberPlate",
@@ -339,9 +399,9 @@
     "roughness": 0.5,
     "vertices": 90,
     "indices": 384,
-    "position": 940872,
-    "normal": 941412,
-    "index": 941684
+    "position": 1244560,
+    "normal": 1245100,
+    "index": 1245372
    },
    {
     "material": "TireColor",
@@ -349,11 +409,11 @@
     "glass": false,
     "metalness": 0,
     "roughness": 0.5,
-    "vertices": 11068,
-    "indices": 46737,
-    "position": 942452,
-    "normal": 1008860,
-    "index": 1042064
+    "vertices": 7273,
+    "indices": 26010,
+    "position": 1246140,
+    "normal": 1289780,
+    "index": 1311600
    },
    {
     "material": "Tire",
@@ -363,9 +423,21 @@
     "roughness": 0.5,
     "vertices": 386,
     "indices": 1800,
-    "position": 1135540,
-    "normal": 1137856,
-    "index": 1139016
+    "position": 1363620,
+    "normal": 1365936,
+    "index": 1367096
+   },
+   {
+    "material": "Trim",
+    "colour": "#2c2d2f",
+    "glass": false,
+    "metalness": 0.3,
+    "roughness": 0.19,
+    "vertices": 70,
+    "indices": 177,
+    "position": 1370696,
+    "normal": 1371116,
+    "index": 1371328
    },
    {
     "material": "Core",
@@ -373,11 +445,11 @@
     "glass": false,
     "metalness": 0,
     "roughness": 1,
-    "vertices": 24,
-    "indices": 36,
-    "position": 1142616,
-    "normal": 1142760,
-    "index": 1142832
+    "vertices": 48,
+    "indices": 72,
+    "position": 1371684,
+    "normal": 1371972,
+    "index": 1372116
    }
   ]
  }

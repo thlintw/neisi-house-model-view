@@ -20,7 +20,7 @@ const V16_PARTS: Record<string, [number, number]> = {
   front: [783008, 787232], living: [787232, 808688],
 };
 
-/** Applies the V18 building changes, the V19 planting and the V20 cars to the V16 mesh. */
+/** Applies the V18 building changes, the V19 planting and the V21 cars to the V16 mesh. */
 export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]): Model {
   // Give every triangle its own vertices so they can be moved independently.
   let points = new Float32Array((faces.length / 4) * 9);

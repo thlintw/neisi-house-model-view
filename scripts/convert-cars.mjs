@@ -4,11 +4,33 @@
 import { writeFileSync } from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
 import { MeshoptSimplifier } from 'meshoptimizer';
+import { openDoor } from './car-door.mjs';
 
 const CARS = [
   // Published size in metres, width without mirrors; rear: materials that only occur at the back of the car.
-  { file: process.argv[2], name: 'tiguan', length: 4.511, width: 1.859, height: 1.675, rear: /GlassRed|Red_Light/, triangles: 45000 },
-  { file: process.argv[3], name: 'solterra', length: 4.69, width: 1.86, height: 1.65, rear: /MetallicRed|GlassRed/, triangles: 45000 },
+  { file: process.argv[2], name: 'tiguan', length: 4.511, width: 1.859, height: 1.675, rear: /GlassRed|Red_Light/, triangles: 52000,
+    seats: /^Object_(41|47)$/, paint: /^car_paint$/,
+    // Shut line of the driver's door in the side view: y (front is negative), z.
+    door: {
+      outline: [[-0.885, 0.268], [-0.89, 0.93], [-0.862, 1.075], [-0.6, 1.285], [-0.4, 1.435], [-0.2, 1.51], [0, 1.545], [0.298, 1.562], [0.238, 1.14], [0.2, 0.9], [0.19, 0.268]],
+      hinge: [0.88, -0.87],
+      angle: (62 * Math.PI) / 180,
+      sill: 0.45,
+      // The pillar behind the door stays on the body.
+      fixed: (name, low) => name === 'Object_75' && low[1] > 0.1 && low[1] < 0.2,
+    },
+  },
+  { file: process.argv[3], name: 'solterra', length: 4.69, width: 1.86, height: 1.65, rear: /MetallicRed|GlassRed/, triangles: 52000,
+    seats: /^_gltfNode_44_44$/, paint: /^Car_paint$/,
+    door: {
+      outline: [[-0.755, 0.3], [-0.8, 0.55], [-0.82, 0.78], [-0.8, 0.98], [-0.77, 1.11], [-0.73, 1.205], [-0.55, 1.315], [-0.4, 1.39], [-0.2, 1.465], [0, 1.505], [0.285, 1.522], [0.27, 1.14], [0.25, 0.95], [0.225, 0.415], [-0.42, 0.385], [-0.58, 0.345]],
+      hinge: [0.88, -0.79],
+      angle: (62 * Math.PI) / 180,
+      sill: 0.45,
+      // Pillar, roof rail and sill cladding stay on the body.
+      fixed: (name, low, high) => (name === '_gltfNode_92_92' && low[1] > 0.1) || name === '_gltfNode_160_160' || name === '_gltfNode_162_162' || high[2] < 0.45,
+    },
+  },
 ];
 const VIEW_SIZE = 1400;
 const DEPTH_TOLERANCE = 0.006;
@@ -23,6 +45,7 @@ async function read(file) {
   const positions = [];
   const normals = [];
   const triangleMaterial = [];
+  const objects = [];
   for (const node of document.getRoot().listNodes()) {
     const mesh = node.getMesh();
     if (!mesh) continue;
@@ -45,10 +68,11 @@ async function read(file) {
           normals.push(w[0] / l, w[1] / l, w[2] / l);
         }
         triangleMaterial.push(material);
+        objects.push(node.getParentNode()?.getName() ?? '');
       }
     }
   }
-  return { materials, positions: Float32Array.from(positions), normals: Float32Array.from(normals), triangleMaterial };
+  return { materials, positions: Float32Array.from(positions), normals: Float32Array.from(normals), triangleMaterial, objects };
 }
 
 function bounds(positions) {
@@ -101,6 +125,51 @@ function normalise({ materials, positions, normals, triangleMaterial }, car) {
   console.log(car.name, 'size', high.map((v, k) => (v - low[k]).toFixed(2)).join(' x '), 'triangles', triangleMaterial.length);
 }
 
+/** Rebuilds smooth normals from the geometry, for the cabin parts whose stored normals are unusable. */
+function rebuildNormals({ positions, normals, objects }, pattern) {
+  const corners = new Map();
+  const list = objects.flatMap((name, t) => (pattern.test(name) ? [t] : []));
+  const faceNormal = new Map();
+  const key = (i) => [0, 1, 2].map((k) => Math.round(positions[i + k] * 2000)).join();
+  for (const t of list) {
+    const p = positions.subarray(t * 9, t * 9 + 9);
+    const [ux, uy, uz, vx, vy, vz] = [p[3] - p[0], p[4] - p[1], p[5] - p[2], p[6] - p[0], p[7] - p[1], p[8] - p[2]];
+    const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    faceNormal.set(t, n);
+    for (let c = 0; c < 3; c++) {
+      const k = key(t * 9 + c * 3);
+      if (!corners.has(k)) corners.set(k, []);
+      corners.get(k).push(t);
+    }
+  }
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  for (const t of list) {
+    const own = faceNormal.get(t);
+    const length = Math.hypot(...own) || 1;
+    for (let c = 0; c < 3; c++) {
+      const sum = [0, 0, 0];
+      for (const other of corners.get(key(t * 9 + c * 3))) {
+        const n = faceNormal.get(other);
+        const cos = dot(own, n) / (length * (Math.hypot(...n) || 1));
+        // Neighbouring faces may be wound the other way round; sharp edges stay sharp.
+        if (Math.abs(cos) > 0.6) for (let k = 0; k < 3; k++) sum[k] += Math.sign(cos) * n[k];
+      }
+      const l = Math.hypot(...sum) || 1;
+      normals.set(sum.map((v) => v / l), t * 9 + c * 3);
+    }
+  }
+}
+
+/** Winds every triangle to match its normals; otherwise double-sided paint reflects like a mirror. */
+function orient({ positions: p, normals: n }) {
+  for (let i = 0; i < p.length; i += 9) {
+    const [ux, uy, uz, vx, vy, vz] = [p[i + 3] - p[i], p[i + 4] - p[i + 1], p[i + 5] - p[i + 2], p[i + 6] - p[i], p[i + 7] - p[i + 1], p[i + 8] - p[i + 2]];
+    const sum = (k) => n[i + k] + n[i + 3 + k] + n[i + 6 + k];
+    if ((uy * vz - uz * vy) * sum(0) + (uz * vx - ux * vz) * sum(1) + (ux * vy - uy * vx) * sum(2) >= 0) continue;
+    for (const array of [p, n]) for (let k = 3; k < 6; k++) [array[i + k], array[i + k + 3]] = [array[i + k + 3], array[i + k]];
+  }
+}
+
 /** Marks triangles with a corner or centre that can be seen from outside, from just below eye level up to overhead. */
 function visibleTriangles(positions) {
   const count = positions.length / 9;
@@ -111,6 +180,8 @@ function visibleTriangles(positions) {
   const views = [[0, 90]];
   for (const [elevation, steps] of [[-4, 12], [12, 16], [32, 12], [60, 6]])
     for (let i = 0; i < steps; i++) views.push([((i + (elevation === 32 ? 0.5 : 0)) * 360) / steps, elevation]);
+  // Closer steps on the driver's side, to look in through the open door.
+  for (let azimuth = -160; azimuth <= -20; azimuth += 10) views.push([azimuth, 6], [azimuth, 22]);
   for (const [azimuth, elevation] of views) {
     const [a, e] = [(azimuth * Math.PI) / 180, (elevation * Math.PI) / 180];
     const R = [Math.cos(a), Math.sin(a), 0];
@@ -180,12 +251,13 @@ function weld(positions, normals, triangles) {
   return { p: Float32Array.from(p), n: Float32Array.from(n), index: Uint32Array.from(index) };
 }
 
-/** Dark box inside the body, so that gaps in the grille do not show the far side of the car. */
+/** Dark boxes under the bonnet and in the boot, so that gaps in the grille do not show the inside of the body. */
 function core(length) {
-  const [x, y, low, high] = [0.6, length / 2 - 0.38, 0.32, 0.78];
+  const [x, low, high] = [0.6, 0.32, 0.78];
   const p = [];
   const n = [];
   const index = [];
+  for (const [from, to] of [[0.38 - length / 2, -1.2], [1.5, length / 2 - 0.38]])
   for (const [axis, sign] of [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]]) {
     const base = p.length / 3;
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
@@ -193,7 +265,7 @@ function core(length) {
       c[axis] = sign;
       c[(axis + 1) % 3] = a * sign;
       c[(axis + 2) % 3] = b;
-      p.push(c[0] * x, c[1] * y, c[2] < 0 ? low : c[2] > 0 ? high : 0);
+      p.push(c[0] * x, c[1] < 0 ? from : to, c[2] < 0 ? low : high);
       n.push(...[0, 1, 2].map((k) => (k === axis ? sign : 0)));
     }
     index.push(base, base + 1, base + 2, base, base + 2, base + 3);
@@ -214,19 +286,28 @@ const write = (array) => {
 };
 const result = [];
 for (const car of CARS) {
-  const source = await read(car.file);
-  normalise(source, car);
+  const original = await read(car.file);
+  normalise(original, car);
+  rebuildNormals(original, car.seats);
+  const paint = original.materials.findIndex((m) => car.paint.test(m.getName()));
+  const source = { materials: original.materials, ...openDoor(original, { ...car.door, paint }) };
+  orient(source);
   const seen = visibleTriangles(source.positions);
   const groups = new Map();
   let exterior = 0;
   source.triangleMaterial.forEach((m, t) => {
-    if (!seen[t]) return;
+    const cabin = car.seats.test(source.objects[t]);
+    // Keep the front of the cabin whole, so that there are no holes behind the open door.
+    if (!seen[t] && !(cabin && source.positions[t * 9 + 1] < 0.45)) return;
     exterior++;
     // Clear glass low on the front corners is a headlight, not a window.
     const p = source.positions;
     const middle = (k) => (p[t * 9 + k] + p[t * 9 + 3 + k] + p[t * 9 + 6 + k]) / 3;
     const headlight = /^Glass(Black)?$/.test(source.materials[m].getName()) && middle(2) < 1 && middle(1) < -1.2;
-    const key = headlight ? `${m}:Headlight` : `${m}`;
+    const wheel = middle(2) > 0.86 && middle(1) < -0.1;
+    const seat = cabin && middle(1) > -0.5 && !wheel && Math.abs(middle(0)) > 0.1;
+    const special = headlight ? 'Headlight' : seat ? 'Seat' : cabin || source.objects[t] === 'Trim' ? 'Trim' : '';
+    const key = special ? `${m}:${special}` : `${m}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(t);
   });
@@ -237,7 +318,9 @@ for (const car of CARS) {
     const mesh = weld(source.positions, source.normals, triangles);
     // Paint and glass carry the shape of the car, so they keep more of their detail.
     const important = /paint|glass|^material$/i.test(source.materials[m].getName());
-    const target = Math.min(mesh.index.length, Math.max(600, Math.round(triangles.length * (car.triangles / exterior) * (important ? 1.6 : 0.8))) * 3);
+    // The cabin is seen from close by; tyre treads are not worth many triangles.
+    const weight = /Seat|Trim/.test(special) ? 60 : /tire/i.test(source.materials[m].getName()) ? 0.4 : important ? 1.6 : 0.8;
+    const target = Math.min(mesh.index.length, Math.max(600, Math.round(triangles.length * (car.triangles / exterior) * weight)) * 3);
     const [index] = MeshoptSimplifier.simplifyWithAttributes(mesh.index, mesh.p, 3, mesh.n, 3, [0.25, 0.25, 0.25], null, target, 0.02, ['Prune']);
     const remap = new Map();
     const compact = Array.from(index, (v) => remap.get(v) ?? (remap.set(v, remap.size), remap.size - 1));
@@ -254,7 +337,7 @@ for (const car of CARS) {
     const colour = material.getBaseColorFactor();
     parts.push({
       material: special ?? material.getName(),
-      colour: special ? '#8d979d' : '#' + linearToHex(colour.slice(0, 3)).toString(16).padStart(6, '0'),
+      colour: special ? { Headlight: '#8d979d', Seat: '#6f6a62', Trim: '#2c2d2f' }[special] : '#' + linearToHex(colour.slice(0, 3)).toString(16).padStart(6, '0'),
       glass: !special && material.getAlphaMode() === 'BLEND',
       metalness: +material.getMetallicFactor().toFixed(2),
       roughness: +material.getRoughnessFactor().toFixed(2),
