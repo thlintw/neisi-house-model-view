@@ -84,28 +84,21 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch } {
     outer([PARTY, RIGHT], [BACK.right - OUTER, BACK.right]);
   }
 
-  // Stairwells. The left one sits behind the Tiguan, so its lower flight is the rear one.
-  const left = { x: [LEFT, -2.46] as Span, y: [6.7, 8.68] as Span };
+  // The only staircase is on the right: the garage replaced the left one and its bathroom.
   const right = { x: [1.5, RIGHT] as Span, y: [6.08, 8.5] as Span, landing: 4.44, arrival: 3.46, split: 7.16 };
 
   // First floor.
   box(main, [KITCHEN_X, 0.34], [BACK.left, BACK.kitchen], [0, FIRST.floor], SLAB);
   const one = storey(main, upper, FIRST, KITCHEN);
   shell(one);
-  // Left: bathroom, garage back wall, bedroom.
-  one.across(left.y[1], [LEFT, -3.26]);
-  one.along(KITCHEN_X, [8.8, 10.28], [9.55, 10.23]);
-  one.leaf([-4.06, KITCHEN_X], [10.19, 10.23]);
-  one.across(9.37, [-3.26, party], [-2.4, -1.6]);
-  one.leaf([-3.22, -2.38], [9.5, 9.54]); // Sliding door: a hinged one would hit the car or the stairs.
-  one.across(10.28, [LEFT, -1.6]);
-  one.along(-1.72, [10.4, 12.6], [10.6, 11.5]);
-  one.across(12.63, [-3.23, -1.6]);
+  // Left: garage, bedroom, corridor to the kitchen.
+  one.across(9.9, [LEFT, party], [-1.5, -0.6]);
+  one.leaf([-0.6, -0.56], [10.02, 10.92]);
+  one.along(-1.72, [10.02, 12.63], [10.6, 11.5]);
+  one.across(12.63, [KITCHEN_X + OUTER, -1.6]);
   one.leaf([-2.62, -1.72], [10.6, 10.64]);
-  one.floor([LEFT, KITCHEN_X], [8.8, 10.28], TILE);
-  one.floor([LEFT, -1.72], [10.4, 12.6], OAK);
-  one.floor([-3.26, party], [9.49, 10.28], KITCHEN);
-  one.floor([-1.6, party], [10.28, 12.75], KITCHEN);
+  one.floor([LEFT, -1.72], [10.02, 12.6], OAK);
+  one.floor([-1.6, party], [10.02, 12.75], KITCHEN);
   one.floor([-3.23, party], [12.75, 17.9], KITCHEN);
   // Right: stairs, bathroom under the upper flight, bedroom, corridor to the kitchen.
   one.across(5.96, [1.4, RIGHT]);
@@ -124,13 +117,10 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch } {
   one.floor([PARTY, 1.83], [8.5, 12.81], KITCHEN);
   one.floor([PARTY, RIGHT], [12.81, 16.1], KITCHEN);
 
-  // Second floor slab, around the stairwells.
+  // Second floor slab, open only above the right staircase.
   const slab = (x: Span, y: Span) => box(upper, x, y, [FIRST.ceiling, SECOND.floor], SLAB);
   slab([-5.445, 5.445], [-0.235, right.y[0]]);
-  slab([-5.445, 0.34], [right.y[0], left.y[0]]);
-  slab([-5.445, LEFT], left.y);
-  slab([left.x[1], 0.34], left.y);
-  slab([-5.445, 0.34], [left.y[1], BACK.left]);
+  slab([-5.445, 0.34], [right.y[0], BACK.left]);
   slab([KITCHEN_X, 0.34], [BACK.left, BACK.kitchen]);
   slab([0.34, right.x[0]], [right.y[0], right.split]);
   slab([0.34, right.arrival], [right.split, right.y[1]]);
@@ -141,22 +131,18 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch } {
   const two = storey(upper, roof, SECOND, OAK);
   shell(two);
   box(upper, PARTY_WALL, [1.16, BACK.kitchen], [SECOND.floor, SECOND.ceiling], PAINT);
-  // Left: bedroom, bathroom, stairs, family room, rear bedroom.
+  // Left: bedroom, bathroom, family room, rear bedroom.
   two.across(4.6, [LEFT, party], [-0.75, 0.15]);
   two.leaf([0.15, 0.19], [3.7, 4.6]);
-  two.along(-2.84, [4.72, 6.58], [5.5, 6.25]);
-  two.leaf([-3.59, -2.84], [6.21, 6.25]);
-  two.across(6.58, [LEFT, -1.39]);
-  two.across(left.y[1], [LEFT, -1.82]);
+  two.along(-2.84, [4.72, 5.96], [4.95, 5.7]);
+  two.leaf([-3.59, -2.84], [5.66, 5.7]);
+  two.across(5.96, [LEFT, -2.72]);
   two.across(12.63, [KITCHEN_X + OUTER, party], [-0.75, 0.15]);
   two.leaf([0.15, 0.19], [12.75, 13.65]);
   two.floor([LEFT, party], [1.16, 4.6], OAK);
-  two.floor([LEFT, -2.84], [4.72, 6.58], TILE);
-  two.floor([-2.72, party], [4.72, 6.58], OAK);
-  two.floor([-1.39, party], [6.58, 6.7], OAK);
-  two.floor([left.x[1], party], left.y, OAK);
-  two.floor([-1.82, party], [left.y[1], 8.8], OAK);
-  two.floor([LEFT, party], [8.8, 12.6], OAK);
+  two.floor([LEFT, -2.84], [4.72, 5.96], TILE);
+  two.floor([-2.72, party], [4.72, 6.08], OAK);
+  two.floor([LEFT, party], [6.08, 12.6], OAK);
   two.floor([-3.23, party], [12.75, 17.9], OAK);
   // Right.
   two.across(4.6, [PARTY, RIGHT], [0.53, 1.43]);
@@ -192,11 +178,7 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch } {
     const top = FIRST.floor + risers * RISER;
     box(patch, x, y, [top - 0.15, top], TREAD);
   };
-  // Left: 9 + 9 risers.
-  flight(main, left.x[1], [7.74, left.y[1]], -0.24, 1, 8);
-  landing(main, [LEFT, left.x[1] - 8 * 0.24], left.y, 9);
-  flight(upper, left.x[1] - 8 * 0.24, [left.y[0], 7.66], 0.24, 10, 8);
-  // Right: 13 + 5 risers, which leaves 2.17 m of headroom in the bathroom below the landing.
+  // 13 + 5 risers, which leaves 2.17 m of headroom in the bathroom below the landing.
   flight(main, right.x[0], [right.y[0], right.split], 0.245, 1, 12);
   landing(main, [right.landing, RIGHT], [right.y[0], 7.26], 13);
   landing(upper, [right.landing, RIGHT], [7.26, right.y[1]], 13);
@@ -214,7 +196,6 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch } {
       box(upper, alongX ? post : [x[0] + 0.01, x[1] - 0.01], alongX ? [y[0] + 0.01, y[1] - 0.01] : post, [SECOND.floor, SECOND.floor + 0.92], RAIL);
     }
   }
-  railing([left.x[1], left.x[1] + 0.04], [7.7, left.y[1]]);
   railing([right.x[0] - 0.04, right.x[0]], [right.y[0], right.split]);
   railing([right.x[0], right.arrival], [right.split, right.split + 0.04]);
 
