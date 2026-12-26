@@ -132,14 +132,14 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   box(main, [KITCHEN_X, 0.34], [BACK.left, BACK.kitchen], [0, FIRST.floor], SLAB);
   const one = storey(main, upper, FIRST, KITCHEN);
   shell(one);
-  // Left: garage, bedroom, corridor to the kitchen.
-  one.across(9.9, [LEFT, party], [-1.5, -0.6]);
-  one.leaf([-0.6, -0.56], [10.02, 10.92]);
-  one.along(-1.72, [10.02, 12.63], [10.6, 11.5]);
+  // Left: garage, bedroom, corridor to the kitchen. The garage ends in line with the right bedroom.
+  one.across(right.y[1], [LEFT, party], [-1.5, -0.6]);
+  one.leaf([-0.6, -0.56], [8.62, 9.52]);
+  one.along(-1.72, [8.62, 12.63], [9.5, 10.4]);
   one.across(12.63, [KITCHEN_X + OUTER, -1.6]);
-  one.leaf([-2.62, -1.72], [10.6, 10.64]);
-  one.floor([LEFT, -1.72], [10.02, 12.6], OAK);
-  one.floor([-1.6, party], [10.02, 12.75], KITCHEN);
+  one.leaf([-2.62, -1.72], [9.5, 9.54]);
+  one.floor([LEFT, -1.72], [8.62, 12.6], OAK);
+  one.floor([-1.6, party], [8.62, 12.75], KITCHEN);
   one.floor([-3.23, party], [12.75, 17.9], KITCHEN);
   // Right: stairs, bathroom under the upper flight, bedroom, corridor to the kitchen.
   one.across(5.96, [1.4, RIGHT]);

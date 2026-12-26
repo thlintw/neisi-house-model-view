@@ -29,7 +29,7 @@ export interface CarMesh {
  */
 const PLACES: Record<string, { x: number; y: number; reversed: boolean }> = {
   tiguan: { x: -4.144, y: 4.365, reversed: false },
-  solterra: { x: -0.92, y: 6.735, reversed: true },
+  solterra: { x: -0.92, y: 5.335, reversed: true },
 };
 const FLOOR = 0.13;
 
