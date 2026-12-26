@@ -1,6 +1,8 @@
 import { carFaces, type CarMesh } from './cars.ts';
+import { dining, storage, television } from './furniture.ts';
 import { BACK, interior, KITCHEN_X, PARTY_WALL } from './interior.ts';
 import { kitchen, type KitchenData } from './kitchen.ts';
+import { suite, upperSuites } from './suite.ts';
 import { hedge, treeLeaves, type Patch } from './planting.ts';
 
 export interface Model {
@@ -59,13 +61,9 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     });
   extend(0, BACK.kitchen + 0.25);
   for (const a of [8308, 8332, 42992, 43040, 43312]) extend(a, BACK.left);
-  for (const a of [8320, 8344, 43004, 43324]) extend(a, BACK.right);
-  extend(8596, BACK.kitchen);
+  for (const a of [8320, 43004, 43324]) extend(a, BACK.right);
   extend(43348, BACK.left - 0.35);
-  // Close the side wall beside the living room, and keep the garage pier below the second floor.
-  move(8344, 8356, (i) => {
-    if (points[i + 1] < 3) points[i + 1] = 1.01;
-  });
+  // Keep the garage pier below the second floor.
   move(12, 24, (i) => {
     if (points[i + 2] > 3) points[i + 2] = 3.16;
   });
@@ -89,6 +87,13 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
   move(117826, 121048, (i) => {
     points[i] -= 0.28;
     points[i + 1] += 0.5;
+  });
+
+  // Turn the sofa, coffee table and lamp a quarter, so that the sofa stands against the right wall.
+  move(201560, 202172, (i) => {
+    const [x, y] = [points[i], points[i + 1]];
+    points[i] = 5.26 + y - 4.95;
+    points[i + 1] = 3.75 + 3.45 - x;
   });
 
   // Paint the first floor front wall the same off-white as the balcony above it.
@@ -124,9 +129,12 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     upper: append(rooms.upper),
     roof: [...indices, ...append(rooms.roof)],
     panes: append(rooms.panes),
+    patterned: append(rooms.patterned),
     kitchen: append(units.base),
     kitchenSteel: append(units.steel),
     kitchenHung: append(units.hung),
+    living: [...append(dining()), ...append(suite()), ...append(television()), ...append(storage())],
+    livingUpper: append(upperSuites()),
     plants: leaves,
     cars: vehicles,
     hedge: shrubs,
@@ -148,8 +156,8 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
   for (const [name, [start, end]] of Object.entries(V16_PARTS)) {
     const a = start / 4;
     const b = end / 4;
-    // The old staircase, the painted-on windows, the empty second floor and the solid rear blocks give way to the interior.
-    if (name === 'main') segment(name, [a, 8356], [8596, b]);
+    // The old staircase, the first floor wall between the houses, the painted-on windows, the empty second floor and the solid rear blocks give way to the interior.
+    if (name === 'main') segment(name, [a, 8344], [8608, b]);
     else if (name === 'upper') segment(name, [a, 9440], [9656, 9776], [10280, 10292], [17492, 17864], [34664, 35372], [42572, 42944], [42992, 43016]);
     else if (name === 'rear') continue;
     else if (name === 'cars') segment(name);
@@ -160,11 +168,13 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     else segment(name, [a, b]);
   }
   segment('hedge');
+  segment('livingUpper');
   segment('kitchen');
   segment('kitchenSteel');
   segment('kitchenHung');
   segment('oak', [196256, 196400]);
   segment('panes');
+  segment('patterned');
   segment('crystal', [10292, 17492], [17864, 34664], [35372, 42572]);
   const result = new Uint32Array(all);
 

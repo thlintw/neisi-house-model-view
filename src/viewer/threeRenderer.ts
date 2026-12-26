@@ -127,9 +127,11 @@ diffuseColor.a=.23+.07*ripple;
       partMaterial = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.38, metalness: 0.45, envMap: reflections, envMapIntensity: 0.6 });
     if (name === 'panes')
       partMaterial = new T.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.36, depthWrite: false, roughness: 0.05, envMap: reflections, envMapIntensity: 0.8 });
+    if (name === 'patterned')
+      partMaterial = new T.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false, roughness: 0.35, envMap: reflections, envMapIntensity: 0.4 });
     const mesh = new T.Mesh(geometry, partMaterial);
     meshes[name] = mesh;
-    mesh.castShadow = name !== 'crystal' && name !== 'panes';
+    mesh.castShadow = !['crystal', 'panes', 'patterned'].includes(name);
     mesh.receiveShadow = true;
     scene.add(mesh);
   }

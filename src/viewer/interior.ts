@@ -17,6 +17,9 @@ const FIRST = { floor: 0.13, ceiling: 3.16 };
 const SECOND = { floor: 3.34, ceiling: 6.63 };
 const RISER = (SECOND.floor - FIRST.floor) / 18;
 
+/** Thickness of the stairs below each tread. */
+const TREAD_DEPTH = 0.2;
+
 const PAINT = 0xe2dfd8;
 const FACADE = 0xc6bfb2;
 const SLAB = 0xcdc9be;
@@ -26,9 +29,12 @@ const KITCHEN = 0xd3cbbb;
 const TREAD = 0x9e6c46;
 const NOSING = 0xd9b48c;
 const DOOR = 0xa9794f;
+const SCREEN = 0x8d9294;
 const RAIL = 0x5c5a55;
 const FRAME = 0xe1e1e1;
+const DOOR_WHITE = 0xd6d6d3;
 const GLASS = 0x5f757c;
+const PATTERNED_GLASS = 0xc3d3cf;
 
 type Span = readonly [number, number];
 type Storey = typeof FIRST;
@@ -45,50 +51,84 @@ export function box(patch: Patch, [x, X]: Span, [y, Y]: Span, [z, Z]: Span, rgb:
   }
 }
 
+interface Opening {
+  /** Position along the wall, and height. */
+  at: Span;
+  z: Span;
+  lights: number;
+  transom?: number;
+  frame: number;
+}
+
 /** Second floor front windows: the balcony windows, and the small panes that close the old air conditioner openings. */
-const FRONT_WALL: Span = [1.01, 1.16];
-const WINDOWS: { x: Span; z: Span; lights: number; transom?: number; frame: number }[] = [
-  { x: [-4.95, -4.21], z: [5.01, 5.47], lights: 1, frame: 0.05 },
-  { x: [-3.88, -1.22], z: [3.48, 5.95], lights: 4, transom: 5.385, frame: 0.08 },
-  { x: [1.04, 3.7], z: [3.48, 5.95], lights: 4, transom: 5.385, frame: 0.08 },
-  { x: [4.21, 4.95], z: [5.01, 5.47], lights: 1, frame: 0.05 },
+const FRONT_WINDOWS: Opening[] = [
+  { at: [-4.95, -4.21], z: [5.01, 5.47], lights: 1, frame: 0.05 },
+  { at: [-3.88, -1.22], z: [3.48, 5.95], lights: 4, transom: 5.385, frame: 0.08 },
+  { at: [1.04, 3.7], z: [3.48, 5.95], lights: 4, transom: 5.385, frame: 0.08 },
+  { at: [4.21, 4.95], z: [5.01, 5.47], lights: 1, frame: 0.05 },
 ];
 
-/** The second floor front wall with real openings, white frames like the first floor, and glass. */
-function frontWindows(wall: Patch, glass: Patch) {
-  const solid = (x: Span, z: Span) => box(wall, x, FRONT_WALL, z, FACADE, false);
-  let from = -5.28;
-  for (const { x, z, lights, transom, frame } of WINDOWS) {
-    solid([from, x[0]], [SECOND.floor, SECOND.ceiling]);
-    solid(x, [SECOND.floor, z[0]]);
-    solid(x, [z[1], SECOND.ceiling]);
-    from = x[1];
+/**
+ * Kitchen windows on the first floor right, estimated from a photo by counting its wall tiles
+ * (taken as 20 cm wide): two next to each other in the back wall and one in the right wall.
+ */
+const KITCHEN_WINDOW = { z: [1.2, 2.55] as Span, lights: 2, transom: 2.17, frame: 0.05 };
+const KITCHEN_BACK_WINDOWS: Opening[] = [
+  { ...KITCHEN_WINDOW, at: [1.78, 2.98] },
+  { ...KITCHEN_WINDOW, at: [2.98, 4.15] },
+];
+const KITCHEN_RIGHT_WINDOWS: Opening[] = [{ ...KITCHEN_WINDOW, at: [13.41, 14.75] }];
 
-    const bar = (u: Span, w: Span, y: Span = [0.95, 1.09]) => box(wall, u, y, w, FRAME, false);
-    bar([x[0], x[0] + frame], z);
-    bar([x[1] - frame, x[1]], z);
-    const inner: Span = [x[0] + frame, x[1] - frame];
+/**
+ * A wall with real openings, white frames and glass. `face` is the side the frames stand out from,
+ * and `inwards` points from there into the wall.
+ */
+function windowWall(wall: Patch, glass: Patch, alongX: boolean, along: Span, across: Span, height: Span, openings: Opening[], face: number, inwards: 1 | -1, stand: number, glassColour: number) {
+  const place = (patch: Patch, u: Span, v: Span, z: Span, colour: number) => box(patch, alongX ? u : v, alongX ? v : u, z, colour, false);
+  /** Depth range measured from the face into the wall. */
+  const depth = (from: number, to: number): Span => (inwards > 0 ? [face + from, face + to] : [face - to, face - from]);
+  let from = along[0];
+  for (const { at, z, lights, transom, frame } of openings) {
+    if (at[0] > from) place(wall, [from, at[0]], across, height, FACADE);
+    place(wall, at, across, [height[0], z[0]], FACADE);
+    place(wall, at, across, [z[1], height[1]], FACADE);
+    from = at[1];
+
+    const bar = (u: Span, w: Span, v = depth(-stand, 0.08)) => place(wall, u, v, w, FRAME);
+    bar([at[0], at[0] + frame], z);
+    bar([at[1] - frame, at[1]], z);
+    const inner: Span = [at[0] + frame, at[1] - frame];
     bar(inner, [z[0], z[0] + frame]);
     bar(inner, [z[1] - frame, z[1]]);
     // Slimmer inner bars, set back a little from the outer frame.
     const clear: Span = [z[0] + frame, z[1] - frame];
     for (let i = 1; i < lights; i++) {
-      const middle = x[0] + ((x[1] - x[0]) * i) / lights;
-      bar([middle - 0.03, middle + 0.03], clear, [0.97, 1.07]);
+      const middle = at[0] + ((at[1] - at[0]) * i) / lights;
+      bar([middle - 0.03, middle + 0.03], clear, depth(0.02 - stand, 0.06));
     }
-    if (transom) bar(inner, [transom - 0.035, transom + 0.035], [0.965, 1.075]);
-    else bar([x[0] - 0.03, x[1] + 0.03], [z[0] - 0.025, z[0]], [0.88, 1.01]);
-    box(glass, inner, [1.015, 1.021], clear, GLASS, false);
+    if (transom) bar(inner, [transom - 0.035, transom + 0.035], depth(0.015 - stand, 0.065));
+    else bar([at[0] - 0.03, at[1] + 0.03], [z[0] - 0.025, z[0]], depth(-0.13, 0));
+    place(glass, inner, depth(0.005, 0.011), clear, glassColour);
   }
-  solid([from, 5.28], [SECOND.floor, SECOND.ceiling]);
+  if (along[1] > from) place(wall, [from, along[1]], across, height, FACADE);
 }
 
+/** Left faces of the shower screens in the second floor bathrooms. */
+export const UPPER_SCREENS = [-4.46, 4.43];
+
+/** First floor doors in the wall between the houses. */
+const PARTY_DOORS: Span[] = [[1.36, 2.26], [13.96, 14.86]];
+
+/** Opening of the door to the back yard, where the photo has the fridge. */
+export const YARD_DOOR: Span = [0.47, 1.4];
+
 /** Interior geometry, grouped by the model part (and so the layer) that shows it. */
-export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Patch } {
+export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Patch; patterned: Patch } {
   const main: Patch = { vertices: [], faces: [] };
   const upper: Patch = { vertices: [], faces: [] };
   const roof: Patch = { vertices: [], faces: [] };
   const panes: Patch = { vertices: [], faces: [] };
+  const patterned: Patch = { vertices: [], faces: [] };
 
   /** Walls and door openings of one storey. Lintels go with the ceiling, so plan views show the openings. */
   function storey(patch: Patch, above: Patch, { floor, ceiling }: Storey, threshold: number) {
@@ -122,7 +162,33 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
     outer([LEFT, KITCHEN_X], [BACK.left - OUTER, BACK.left]);
     outer([KITCHEN_X, KITCHEN_X + OUTER], [BACK.left - OUTER, BACK.kitchen]);
     outer([KITCHEN_X + OUTER, party], [BACK.kitchen - OUTER, BACK.kitchen]);
-    outer([PARTY, RIGHT], [BACK.right - OUTER, BACK.right]);
+  }
+
+  /** White half-glazed door in the back wall of the kitchen, from the left end of the wall to the door's right jamb. */
+  function yardDoor(along: Span, across: Span, [floor, ceiling]: Span) {
+    const [from, to] = YARD_DOOR;
+    const sill = floor + 0.02;
+    const head = sill + DOOR_HEIGHT;
+    const jamb = 0.045;
+    const place = (x: Span, y: Span, z: Span, colour: number, patch = main) => box(patch, x, y, z, colour, false);
+    place([along[0], from], across, [floor, ceiling], FACADE);
+    place([from, to], across, [head, ceiling], FACADE, upper);
+    place([from, to], across, [floor, sill], KITCHEN);
+    const frame: Span = [across[0] - 0.015, across[1] + 0.015];
+    for (const x of [from, to - jamb]) place([x, x + jamb], frame, [sill, head], FRAME);
+    place([from + jamb, to - jamb], frame, [head - jamb, head], FRAME);
+    // The leaf, with its handle on the side away from the party wall.
+    const leaf: Span = [from + jamb + 0.004, to - jamb - 0.004];
+    const depth: Span = [across[0] + 0.05, across[0] + 0.09];
+    const glass: Span = [sill + 1, head - jamb - 0.13];
+    const inner: Span = [leaf[0] + 0.11, leaf[1] - 0.11];
+    place([leaf[0], inner[0]], depth, [sill + 0.008, head - jamb - 0.004], DOOR_WHITE);
+    place([inner[1], leaf[1]], depth, [sill + 0.008, head - jamb - 0.004], DOOR_WHITE);
+    place(inner, depth, [sill + 0.008, glass[0]], DOOR_WHITE);
+    place(inner, depth, [glass[1], head - jamb - 0.004], DOOR_WHITE);
+    place(inner, [depth[0] + 0.015, depth[0] + 0.025], glass, PATTERNED_GLASS, patterned);
+    for (const y of [depth[0] - 0.045, depth[1] + 0.03]) place([leaf[1] - 0.16, leaf[1] - 0.04], [y, y + 0.015], [sill + 0.96, sill + 0.98], RAIL);
+    for (const y of [[depth[0] - 0.045, depth[0]], [depth[1], depth[1] + 0.045]] as const) place([leaf[1] - 0.06, leaf[1] - 0.04], y, [sill + 0.96, sill + 0.98], RAIL);
   }
 
   // The only staircase is on the right: the garage replaced the left one and its bathroom.
@@ -132,31 +198,63 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   box(main, [KITCHEN_X, 0.34], [BACK.left, BACK.kitchen], [0, FIRST.floor], SLAB);
   const one = storey(main, upper, FIRST, KITCHEN);
   shell(one);
-  // Left: garage, bedroom, corridor to the kitchen. The garage ends in line with the right bedroom.
-  one.across(right.y[1], [LEFT, party], [-1.5, -0.6]);
-  one.leaf([-0.6, -0.56], [8.62, 9.52]);
+  const storeyHeight: Span = [FIRST.floor, FIRST.ceiling];
+  const back = BACK.right - OUTER;
+  yardDoor([PARTY, YARD_DOOR[1]], [back, BACK.right], storeyHeight);
+  windowWall(main, patterned, true, [YARD_DOOR[1], RIGHT], [back, BACK.right], storeyHeight, KITCHEN_BACK_WINDOWS, back, 1, 0.015, PATTERNED_GLASS);
+  windowWall(main, patterned, false, [1.01, BACK.right], [RIGHT, RIGHT + OUTER], storeyHeight, KITCHEN_RIGHT_WINDOWS, RIGHT, 1, 0.015, PATTERNED_GLASS);
+  // Left: garage, then the rear room, the bedroom behind it, and its walk-in closet and bathroom. The garage ends in line with the right bedroom.
+  one.across(right.y[1], [LEFT, party]);
   one.along(-1.72, [8.62, 12.63], [9.5, 10.4]);
-  one.across(12.63, [KITCHEN_X + OUTER, -1.6]);
+  one.across(12.63, [KITCHEN_X + OUTER, party], [-3.07, -2.17]);
+  one.leaf([-3.07, -3.03], [11.73, 12.63]);
   one.leaf([-2.62, -1.72], [9.5, 9.54]);
   one.floor([LEFT, -1.72], [8.62, 12.6], OAK);
-  one.floor([-1.6, party], [8.62, 12.75], KITCHEN);
+  one.floor([-1.6, party], [8.62, 10.61], OAK);
+  one.floor([-1.6, party], [10.61, 12.63], TILE);
+  one.across(10.55, [-1.6, party], [-1.15, -0.4]);
+  one.leaf([-0.44, -0.4], [9.8, 10.55]);
+  // Glass screen with a 70 cm door, on a low kerb, between the dry side and the 90 cm deep shower.
+  const screen = (x: Span, z: Span, y: Span = [11.7, 11.73]) => box(main, x, y, [FIRST.floor + z[0], FIRST.floor + z[1]], SCREEN);
+  box(main, [-1.6, party], [11.67, 11.76], [FIRST.floor, FIRST.floor + 0.07], FRAME);
+  screen([-1.6, party], [2.05, 2.08]);
+  for (const x of [-1.6, -1.145, -0.415, party - 0.03]) screen([x, x + 0.03], [0.07, 2.05]);
+  screen([-0.5, -0.48], [0.9, 1.2], [11.66, 11.68]);
+  for (const x of [[-1.57, -1.145], [-1.115, -0.415], [-0.385, party - 0.03]] as Span[]) box(patterned, x, [11.711, 11.719], [FIRST.floor + 0.07, FIRST.floor + 2.05], PATTERNED_GLASS, false);
   one.floor([-3.23, party], [12.75, 17.9], KITCHEN);
-  // Right: stairs, bathroom under the upper flight, bedroom, corridor to the kitchen.
+  // Wall between the houses, with doors from the garage to the living room and from the kitchen to the left rear room.
+  let wallFrom = 1.01;
+  for (const door of PARTY_DOORS) {
+    box(main, PARTY_WALL, [wallFrom, door[0]], storeyHeight, PAINT);
+    box(main, PARTY_WALL, door, [FIRST.floor, FIRST.floor + 0.02], KITCHEN);
+    box(upper, PARTY_WALL, door, [FIRST.floor + DOOR_HEIGHT, FIRST.ceiling], PAINT);
+    wallFrom = door[1];
+  }
+  box(main, PARTY_WALL, [wallFrom, BACK.kitchen], storeyHeight, PAINT);
+  one.leaf([PARTY, PARTY + 0.9], [PARTY_DOORS[0][0], PARTY_DOORS[0][0] + 0.04]);
+  one.leaf([party - 0.9, party], [PARTY_DOORS[1][0], PARTY_DOORS[1][0] + 0.04]);
+  // Right: stairs, bathroom under the upper flight, then one open dining room and kitchen up to the back wall.
   one.across(5.96, [1.4, RIGHT]);
+  // Storage room under the lower flight, with a low door from the corridor that follows the stairs.
+  one.floor([right.x[0], RIGHT], [6.08, 7.16], KITCHEN);
+  for (let i = 0; i < 6; i++) {
+    const under = FIRST.floor + (i + 1) * RISER - TREAD_DEPTH;
+    const from = right.x[0] + i * 0.245;
+    if (under <= FIRST.floor) continue;
+    if (i < 3) box(main, [from, from + 0.245], [7.1, 7.16], [FIRST.floor, under], PAINT);
+    else box(main, [from + (i === 3 ? 0.008 : 0), from + (i === 5 ? 0.237 : 0.245)], [7.12, 7.15], [FIRST.floor + 0.03, under - 0.008], DOOR);
+  }
+  box(main, [2.29, 2.31], [7.15, 7.18], [FIRST.floor + 0.25, FIRST.floor + 0.4], RAIL);
   box(main, [2.97, right.landing], [7.16, 7.26], [FIRST.floor, FIRST.ceiling], PAINT);
   box(main, [right.landing, RIGHT], [7.16, 7.26], [FIRST.floor, 2.3], PAINT);
   one.along(2.97, [7.26, 8.5], [7.45, 8.2]);
   one.leaf([3.09, 3.84], [8.16, 8.2]);
   one.across(8.5, [1.83, RIGHT]);
-  one.along(1.83, [8.62, 12.69], [9.5, 10.4]);
-  one.leaf([1.95, 2.85], [9.5, 9.54]);
-  one.across(12.69, [1.83, RIGHT]);
   one.floor([3.09, RIGHT], [7.26, 8.5], TILE);
-  one.floor([1.95, RIGHT], [8.62, 12.69], OAK);
   one.floor([PARTY, 1.4], [5.83, 7.26], KITCHEN);
   one.floor([PARTY, 2.97], [7.26, 8.5], KITCHEN);
-  one.floor([PARTY, 1.83], [8.5, 12.81], KITCHEN);
-  one.floor([PARTY, RIGHT], [12.81, 16.1], KITCHEN);
+  one.floor([PARTY, 1.83], [8.5, 8.62], KITCHEN);
+  one.floor([PARTY, RIGHT], [8.62, 16.1], KITCHEN);
 
   // Second floor slab, open only above the right staircase.
   const slab = (x: Span, y: Span) => box(upper, x, y, [FIRST.ceiling, SECOND.floor], SLAB);
@@ -171,14 +269,18 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   // Second floor walls.
   const two = storey(upper, roof, SECOND, OAK);
   shell(two);
-  frontWindows(upper, panes);
+  two.outer([PARTY, RIGHT], [BACK.right - OUTER, BACK.right]);
+  windowWall(upper, panes, true, [LEFT, RIGHT], [1.01, 1.16], [SECOND.floor, SECOND.ceiling], FRONT_WINDOWS, 1.01, 1, 0.06, GLASS);
   box(upper, PARTY_WALL, [1.16, BACK.kitchen], [SECOND.floor, SECOND.ceiling], PAINT);
   // Left: bedroom, bathroom, family room, rear bedroom.
   two.across(4.6, [LEFT, party], [-0.75, 0.15]);
-  two.leaf([0.15, 0.19], [3.7, 4.6]);
-  two.along(-2.84, [4.72, 5.96], [4.95, 5.7]);
-  two.leaf([-3.59, -2.84], [5.66, 5.7]);
-  two.across(5.96, [LEFT, -2.72]);
+  two.along(-2.84, [4.72, 5.96], [5.21, 5.93]);
+  two.leaf([-2.72, -2], [5.89, 5.93]);
+  // Behind each front bedroom, open to it: a walk-in closet with its own door to the family room, and a bathroom.
+  for (const x of UPPER_SCREENS)
+    for (const y of [[4.75, 5.27], [5.3, 5.93]] as Span[]) box(panes, [x + 0.011, x + 0.019], y, [SECOND.floor + 0.07, SECOND.floor + 2.05], PATTERNED_GLASS, false);
+  two.across(5.96, [LEFT, party], [-0.75, 0.15]);
+  two.leaf([0.15, 0.19], [5.06, 5.96]);
   two.across(12.63, [KITCHEN_X + OUTER, party], [-0.75, 0.15]);
   two.leaf([0.15, 0.19], [12.75, 13.65]);
   two.floor([LEFT, party], [1.16, 4.6], OAK);
@@ -188,10 +290,10 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   two.floor([-3.23, party], [12.75, 17.9], OAK);
   // Right.
   two.across(4.6, [PARTY, RIGHT], [0.53, 1.43]);
-  two.leaf([0.49, 0.53], [3.7, 4.6]);
-  two.along(2.93, [4.72, 5.96], [4.95, 5.7]);
-  two.leaf([3.05, 3.8], [5.66, 5.7]);
-  two.across(5.96, [right.x[0], RIGHT]);
+  two.along(2.93, [4.72, 5.96], [5.21, 5.93]);
+  two.leaf([2.21, 2.93], [5.89, 5.93]);
+  two.across(5.96, [PARTY, RIGHT], [0.53, 1.43]);
+  two.leaf([0.49, 0.53], [5.06, 5.96]);
   two.across(right.y[1], [1.7, RIGHT]);
   two.across(12.69, [PARTY, RIGHT], [0.53, 1.43]);
   two.leaf([0.49, 0.53], [12.81, 13.71]);
@@ -210,7 +312,7 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
       const edge = x + i * run;
       const top = FIRST.floor + (risers + i) * RISER;
       const tread: Span = [Math.min(edge, edge + run), Math.max(edge, edge + run)];
-      box(patch, tread, y, [Math.max(FIRST.floor, top - 0.3), top - 0.03], SLAB);
+      box(patch, tread, y, [Math.max(FIRST.floor, top - TREAD_DEPTH), top - 0.03], SLAB);
       box(patch, tread, y, [top - 0.03, top], TREAD);
       // Lighter nosings, so the treads can be told apart from above.
       box(patch, [edge - 0.02, edge + 0.02], y, [top - 0.03, top + 0.004], NOSING);
@@ -241,5 +343,5 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   railing([right.x[0] - 0.04, right.x[0]], [right.y[0], right.split]);
   railing([right.x[0], right.arrival], [right.split, right.split + 0.04]);
 
-  return { main, upper, roof, panes };
+  return { main, upper, roof, panes, patterned };
 }

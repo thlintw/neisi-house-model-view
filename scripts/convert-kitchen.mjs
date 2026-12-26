@@ -7,18 +7,17 @@ import { NodeIO } from '@gltf-transform/core';
 
 // The first node is the cabinet; its left, rear and bottom faces become the origin of the unit.
 const UNITS = [
+  { name: 'A1-250', nodes: [2076] },
   { name: 'A1-300', nodes: [162] },
   { name: 'A3-1-600', nodes: [470] },
+  { name: 'A3-2-900', nodes: [1312] },
   { name: 'A4-900', nodes: [1202, 1160, 1220] },
   { name: 'B3-900', nodes: [488, 177] },
   { name: 'C1-600', nodes: [226, 235, 238] },
   { name: 'A2-1-600', nodes: [144] },
-  { name: 'E1-900-R', nodes: [438, 1805] },
+  { name: 'E1-900-L', nodes: [406, 1811] },
   { name: 'H1-600', nodes: [269] },
   { name: 'wall-doors-600', nodes: [1000, 1019, 1022] },
-  { name: 'I1-600', nodes: [1025] },
-  { name: 'I3-1200', nodes: [1044] },
-  { name: 'rail-1200', nodes: [1050] },
 ];
 
 // Average colours of the textures; plain materials keep their own colour.
@@ -28,7 +27,7 @@ const COLOURS = [
   [/^Metal Rings/, '#88878c', true],
   [/^\[?Metal|^Mtl|^\[0131/, '#b9bbbb', true],
   [/^MCSA/, '#393b3e'],
-  // Finger holes in the fronts.
+  // Finger holes in the fronts. The cabinet sides share this material; see below.
   [/^材料/, '#33302c'],
 ];
 const DEFAULT = '#d5d7d6';
@@ -44,6 +43,7 @@ function look(material) {
 
 const document = await new NodeIO().read(process.argv[2]);
 const nodes = document.getRoot().listNodes();
+const birch = document.getRoot().listMaterials().find((m) => m.getName() === 'Birch plywood');
 const palette = [];
 const paletteIndex = (material) => {
   const entry = look(material);
@@ -70,7 +70,9 @@ const units = UNITS.map(({ name, nodes: roots }) => {
       for (const primitive of node.getMesh()?.listPrimitives() ?? []) {
         const p = primitive.getAttribute('POSITION').getArray();
         const index = primitive.getIndices()?.getArray() ?? Uint32Array.from({ length: p.length / 3 }, (_, i) => i);
-        const colour = paletteIndex(primitive.getMaterial());
+        const material = primitive.getMaterial();
+        const plain = paletteIndex(material);
+        const wood = /^材料/.test(material?.getName() ?? '') ? paletteIndex(birch) : plain;
         const at = (v) => {
           const [x, y, z] = [p[v * 3], p[v * 3 + 1], p[v * 3 + 2]];
           return [0, 1, 2].map((k) => m[k] * x + m[4 + k] * y + m[8 + k] * z + m[12 + k]);
@@ -78,7 +80,8 @@ const units = UNITS.map(({ name, nodes: roots }) => {
         for (let i = 0; i + 2 < index.length; i += 3) {
           const corners = [at(index[i]), at(index[i + 1]), at(index[i + 2])];
           if (r === 0) for (const c of corners) for (let k = 0; k < 3; k++) origin[k] = Math.min(origin[k], c[k]);
-          triangles.push({ corners, colour });
+          const large = [0, 1, 2].some((k) => Math.hypot(...corners[k].map((v, a) => v - corners[(k + 1) % 3][a])) > 0.1);
+          triangles.push({ corners, colour: large ? wood : plain });
         }
       }
     });
