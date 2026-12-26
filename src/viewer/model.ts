@@ -1,5 +1,8 @@
+import cars from '../assets/model/cars.json';
+import carsUrl from '../assets/model/cars.bin?url';
 import meshUrl from '../assets/model/mesh.bin?url';
 import xyzUrl from '../assets/model/xyz.bin?url';
+import { placeCars } from './cars';
 import { refine, type Model } from './refine';
 
 async function fetchBuffer(url: string) {
@@ -9,7 +12,7 @@ async function fetchBuffer(url: string) {
 }
 
 export async function loadModel(): Promise<Model> {
-  const [xyz, mesh] = await Promise.all([fetchBuffer(xyzUrl), fetchBuffer(meshUrl)]);
+  const [xyz, mesh, carData] = await Promise.all([fetchBuffer(xyzUrl), fetchBuffer(meshUrl), fetchBuffer(carsUrl)]);
   if (xyz.byteLength !== 843270 || mesh.byteLength !== 3234752) throw Error('模型資料不完整');
-  return refine(Float32Array.from(new Int16Array(xyz), (x) => x / 400), new Uint32Array(mesh));
+  return refine(Float32Array.from(new Int16Array(xyz), (x) => x / 400), new Uint32Array(mesh), placeCars(cars, carData));
 }

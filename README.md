@@ -1,6 +1,6 @@
 # 住宅改造模型
 
-[開啟 V19 互動模型](https://thlintw.github.io/neisi-house-model-view/?v=19) · [原始平面圖](references/plans/floors.jpeg) · [街景影片預覽](references/street/preview.mp4)
+[開啟 V20 互動模型](https://thlintw.github.io/neisi-house-model-view/?v=20) · [原始平面圖](references/plans/floors.jpeg) · [街景影片預覽](references/street/preview.mp4)
 
 ## 參考資料
 
@@ -25,7 +25,7 @@
 | [V8](models/Neisi_V8.blend) | 左側停車與封樓板 |
 | [V12](models/Neisi_V12.blend) | 取消玄關後的配置 |
 | [V15](models/Neisi_V15.blend) · [V16](models/Neisi_V16.blend) | 後期外觀與網頁模型基底 |
-| [V19](src) | 現行互動版。Three.js 渲染、階梯形屋頂、女兒牆接合、玻璃磚、淺木門、右前方樹冠與碎石地 1.8 m 綠籬在網頁執行時套用，未回寫 V16 Blender 檔 |
+| [V20](src) | 現行互動版。Three.js 渲染、階梯形屋頂、女兒牆接合、玻璃磚、淺木門、右前方樹冠、碎石地 1.8 m 綠籬與車庫兩台車在網頁執行時套用，未回寫 V16 Blender 檔 |
 
 下載 .blend 請開啟檔案頁並選 Download raw file。
 
@@ -45,6 +45,17 @@ pnpm preview   # 預覽 build 結果
 | [src/components](src/components) | 標題、工具列、視角列、圖層面板（Tailwind 主題在 src/styles.css） |
 | [src/viewer](src/viewer) | 相機、操作、模型處理、Three.js 與 Canvas 備援渲染 |
 | [src/assets/model](src/assets/model) | V16 網頁模型資料。xyz.bin 為 Int16 座標（除以 400 為公尺），mesh.bin 為 Uint32 三角形與顏色 |
+
+cars.bin 與 cars.json 是車庫兩台車的外殼，由下載的 GLB 移除內裝並減面而成。原檔不在 repo 內，重新產生的指令如下。
+
+```sh
+node scripts/convert-cars.mjs 2021_volkswagen_tiguan.glb subaru_solterra.glb
+```
+
+| 車輛模型 | 作者 | 授權 |
+| --- | --- | --- |
+| [2021 Volkswagen Tiguan](https://sketchfab.com/3d-models/2021-volkswagen-tiguan-1a027a22e1ca474ca156376dc92b098b) | [BloxBloger](https://sketchfab.com/BloxBloger) | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，限非商業使用 |
+| [Subaru Solterra](https://sketchfab.com/3d-models/subaru-solterra-c4ed11fadbc0448082a95dabea5894bf) | [Nieve5677](https://sketchfab.com/niev) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 推送到 main 後，GitHub Actions 會執行 build 並將 dist/ 部署到 GitHub Pages。網頁需經由伺服器開啟，直接雙擊 HTML 檔無法載入。
 

@@ -1,6 +1,23 @@
 import { For } from 'solid-js';
 import { LAYER_KEYS, LAYER_NAMES, type LayerKey, type Layers } from '../viewer/views';
 
+const CAR_CREDITS = [
+  {
+    title: '2021 Volkswagen Tiguan',
+    author: 'BloxBloger',
+    source: 'https://sketchfab.com/3d-models/2021-volkswagen-tiguan-1a027a22e1ca474ca156376dc92b098b',
+    licence: 'CC BY-NC 4.0',
+    licenceUrl: 'https://creativecommons.org/licenses/by-nc/4.0/',
+  },
+  {
+    title: 'Subaru Solterra',
+    author: 'Nieve5677',
+    source: 'https://sketchfab.com/3d-models/subaru-solterra-c4ed11fadbc0448082a95dabea5894bf',
+    licence: 'CC BY 4.0',
+    licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  },
+];
+
 interface Props {
   open: boolean;
   layers: Layers;
@@ -12,7 +29,7 @@ export function LayerPanel(props: Props) {
     <aside
       aria-label="圖層"
       class={[
-        'panel fixed top-20 right-[18px] max-h-[65dvh] w-[190px] overflow-auto px-4 py-3 max-wide:top-[60px] max-wide:right-2',
+        'panel fixed top-20 right-[18px] max-h-[calc(100dvh-100px)] w-[190px] overflow-auto px-4 py-3 max-wide:top-[60px] max-wide:right-2 max-wide:max-h-[65dvh]',
         { hidden: !props.open },
       ]}
     >
@@ -31,6 +48,18 @@ export function LayerPanel(props: Props) {
         )}
       </For>
       <p class="text-xs tracking-[1px] text-muted">二樓與後段為簡化量體，尺寸以現場為準。</p>
+      <p class="mt-2 text-[11px] text-muted">
+        車輛模型（經簡化）：
+        <For each={CAR_CREDITS}>
+          {(car) => (
+            <span class="block">
+              <a class="underline" href={car.source} target="_blank" rel="noreferrer">{car.title}</a>
+              {` © ${car.author}，`}
+              <a class="underline" href={car.licenceUrl} target="_blank" rel="noreferrer">{car.licence}</a>
+            </span>
+          )}
+        </For>
+      </p>
     </aside>
   );
 }

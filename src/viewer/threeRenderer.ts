@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type { Camera } from './camera';
+import { carColour, type CarPart } from './cars';
 import type { Model } from './refine';
 import { isPartVisible, type Layers } from './views';
 
@@ -21,8 +22,43 @@ function oakTexture() {
   return map;
 }
 
+/** Blurred sky and ground for reflections on the cars. */
+function carReflections(renderer: T.WebGLRenderer) {
+  const sphere = new T.SphereGeometry(10, 32, 24);
+  const colours = new Float32Array(sphere.attributes.position.count * 3);
+  const colour = new T.Color();
+  for (let i = 0; i < sphere.attributes.position.count; i++) {
+    const height = sphere.attributes.position.getY(i) / 10;
+    if (height > 0) colour.set(0xf4f1ea).lerp(new T.Color(0x9fc0d6), height);
+    else colour.set(0x8d8b85).lerp(new T.Color(0x55534f), -height);
+    colour.toArray(colours, i * 3);
+  }
+  sphere.setAttribute('color', new T.BufferAttribute(colours, 3));
+  sphere.rotateX(Math.PI / 2); // The model is Z up.
+  const material = new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide });
+  const generator = new T.PMREMGenerator(renderer);
+  const { texture } = generator.fromScene(new T.Scene().add(new T.Mesh(sphere, material)), 0.02);
+  generator.dispose();
+  sphere.dispose();
+  material.dispose();
+  return texture;
+}
+
+function carMaterial(part: CarPart, envMap: T.Texture) {
+  const color = carColour(part);
+  const common = { color, envMap, side: T.DoubleSide };
+  if (/paint|^material$/i.test(part.material)) {
+    // The scene lights add up to more than full white, so darken the paint to keep its hue.
+    const paint = new T.Color(color).multiplyScalar(0.5);
+    return new T.MeshPhysicalMaterial({ ...common, color: paint, roughness: 0.5, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 0.55 });
+  }
+  if (part.material === 'Headlight') return new T.MeshStandardMaterial({ ...common, roughness: 0.1, metalness: 0.4, envMapIntensity: 0.9 });
+  if (part.glass) return new T.MeshStandardMaterial({ ...common, roughness: 0.08, envMapIntensity: 0.6 });
+  return new T.MeshStandardMaterial({ ...common, roughness: Math.max(0.3, part.roughness), metalness: Math.min(0.5, part.metalness), envMapIntensity: 0.5 });
+}
+
 /** WebGL renderer with soft shadows. */
-export function createThreeRenderer({ points, faces, parts }: Model, camera: Camera) {
+export function createThreeRenderer({ points, faces, parts, cars }: Model, camera: Camera) {
   const canvas = document.createElement('canvas');
   canvas.className = 'pointer-events-none fixed inset-0 h-full w-full';
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -31,14 +67,14 @@ export function createThreeRenderer({ points, faces, parts }: Model, camera: Cam
   renderer.shadowMap.autoUpdate = false;
 
   const scene = new T.Scene();
-  const meshes: Record<string, T.Mesh> = {};
+  const meshes: Record<string, T.Object3D> = {};
   const perspective = new T.PerspectiveCamera(50, 1, 0.025, 220);
   const orthographic = new T.OrthographicCamera(-1, 1, 1, -1, 0.025, 220);
   scene.fog = new T.FogExp2(0xd9e4ea, 0.011);
   const material = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.86 });
 
   for (const [name, [start, end]] of Object.entries(parts)) {
-    if (name === 'glass' || start === end) continue;
+    if (name === 'glass' || name === 'cars' || start === end) continue;
     const xyz = new Float32Array(((end - start) * 9) / 4);
     const rgb = new Float32Array(xyz.length);
     const colour = new T.Color();
@@ -86,11 +122,25 @@ diffuseColor.a=.23+.07*ripple;
       };
       partMaterial = glass;
     }
-    const mesh = (meshes[name] = new T.Mesh(geometry, partMaterial));
+    const mesh = new T.Mesh(geometry, partMaterial);
+    meshes[name] = mesh;
     mesh.castShadow = name !== 'crystal';
     mesh.receiveShadow = true;
     scene.add(mesh);
   }
+
+  const reflections = carReflections(renderer);
+  meshes.cars = new T.Group();
+  for (const { part, positions, normals, indices } of cars) {
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute('position', new T.BufferAttribute(positions, 3));
+    geometry.setAttribute('normal', new T.BufferAttribute(normals, 3));
+    geometry.setIndex(new T.BufferAttribute(indices, 1));
+    const mesh = new T.Mesh(geometry, carMaterial(part, reflections));
+    mesh.castShadow = mesh.receiveShadow = true;
+    meshes.cars.add(mesh);
+  }
+  scene.add(meshes.cars);
 
   const sky = new T.HemisphereLight(0xe6f1ff, 0xffe3ca, 1.36);
   sky.position.set(0, 0, 1);

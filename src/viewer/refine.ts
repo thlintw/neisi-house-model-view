@@ -1,3 +1,4 @@
+import { carFaces, type CarMesh } from './cars.ts';
 import { hedge, treeLeaves, type Patch } from './planting.ts';
 
 export interface Model {
@@ -7,6 +8,8 @@ export interface Model {
   faces: Uint32Array;
   /** Named [start, end) ranges into `faces`, in draw order. */
   parts: Record<string, [number, number]>;
+  /** Smooth, indexed version of the 'cars' part. */
+  cars: CarMesh[];
 }
 
 // Triangle ranges of the V16 mesh, as offsets into its face array.
@@ -17,8 +20,8 @@ const V16_PARTS: Record<string, [number, number]> = {
   front: [783008, 787232], living: [787232, 808688],
 };
 
-/** Applies the V18 building changes and the V19 planting to the V16 mesh. */
-export function refine(source: Float32Array, faces: Uint32Array): Model {
+/** Applies the V18 building changes, the V19 planting and the V20 cars to the V16 mesh. */
+export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]): Model {
   // Give every triangle its own vertices so they can be moved independently.
   let points = new Float32Array((faces.length / 4) * 9);
   let cursor = 0;
@@ -89,6 +92,7 @@ export function refine(source: Float32Array, faces: Uint32Array): Model {
   };
   const leaves = append(treeLeaves(points, faces));
   const shrubs = append(hedge(faces));
+  const vehicles = append(carFaces(cars));
   const extended = new Float32Array(points.length + vertices.length);
   extended.set(points);
   extended.set(vertices, points.length);
@@ -102,6 +106,7 @@ export function refine(source: Float32Array, faces: Uint32Array): Model {
     for (const [a, b] of ranges) for (let i = a * 4; i < b * 4; i++) all.push(faces[i]);
     if (name === 'roof') all.push(...indices);
     if (name === 'plants') for (const value of leaves) all.push(value);
+    if (name === 'cars') for (const value of vehicles) all.push(value);
     if (name === 'hedge') for (const value of shrubs) all.push(value);
     parts[name] = [begin, all.length];
   }
@@ -109,6 +114,7 @@ export function refine(source: Float32Array, faces: Uint32Array): Model {
     const a = start / 4;
     const b = end / 4;
     if (name === 'upper') segment(name, [a, 10292], [17492, 17864], [34664, 35372], [42572, b]);
+    else if (name === 'cars') segment(name);
     else if (name === 'living') segment(name, [200088, b]);
     else if (name === 'front') segment(name, [a, 196256], [196448, b]);
     else if (name === 'rear') segment(name, [125064, 125076], [125088, 125100], [125112, b]);
@@ -134,5 +140,5 @@ export function refine(source: Float32Array, faces: Uint32Array): Model {
     };
     result[i + 3] = extent(0) > 0.15 && extent(2) > 0.15 ? 0xffe8ede8 : 0xffb8bcb3;
   }
-  return { points, faces: result, parts };
+  return { points, faces: result, parts, cars };
 }

@@ -8,6 +8,7 @@
     "jsx": "preserve",
     "jsxImportSource": "@solidjs/web",
     "strict": true,
+    "resolveJsonModule": true,
     "noEmit": true,
     "isolatedModules": true,
     "allowImportingTsExtensions": true,
