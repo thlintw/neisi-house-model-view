@@ -1,1 +1,49 @@
-# neisi-house-model-view
+# 住宅改造模型
+
+[開啟 V18 互動模型](https://thlintw.github.io/neisi-house-model-view/?v=18) · [原始平面圖](references/plans/floors.jpeg) · [街景影片預覽](references/street/preview.mp4)
+
+## 參考資料
+
+| 目錄 | 內容 |
+| --- | --- |
+| [街景與現況](references/street) | 現況照片、Google 街景、前院、巷道與手機錄影 |
+| [基地](references/site) | 空照、地籍圖及面寬、前院、左側深度、鄰屋量距 |
+| [平面](references/plans) | floors.jpeg 是標註原圖，layout-study.png 是格局推演 |
+| [設計參考](references/design) | 車庫及立面標記、玻璃磚門、玄關草圖、店面門窗與進深比較 |
+
+量距與屋況均為設計參考。面寬約 10.86 m，巷寬約 3.5 m，左右棟距估計 0.8–1 m。空照前院量距 3.95 m 以二樓外緣為準，一樓另有內凹。左側量距 13.43 m，地籍截圖登記面積 282.21 m²。後方輪廓及內部分隔為推估，施工前須現場複核。圖片與影片含位置、門牌及地籍資訊，原始標示及權利歸原提供者。
+
+## 模型版本
+
+| 版本 | 用途 |
+| --- | --- |
+| [原始](models/Neisi_Original.blend) · [GLB](models/Neisi_Original.glb) | 初期格局對照 |
+| [Layout](models/Neisi_Layout.blend) | 室內配置研究 |
+| [Canopy](models/Neisi_Canopy.blend) | 遮雨棚方案 |
+| [Alley V6](models/Neisi_Alley_v6.blend) | 巷道及鄰棟 |
+| [RightParking](models/Neisi_RightParking.blend) | 右側停車替代方案 |
+| [V8](models/Neisi_V8.blend) | 左側停車與封樓板 |
+| [V12](models/Neisi_V12.blend) | 取消玄關後的配置 |
+| [V15](models/Neisi_V15.blend) · [V16](models/Neisi_V16.blend) | 後期外觀與網頁模型基底 |
+| [V18](index.html) | 現行互動版。Three.js 渲染、階梯形屋頂、女兒牆接合、玻璃磚與淺木門修正在網頁執行時套用，未回寫 V16 Blender 檔 |
+
+下載 .blend 請開啟檔案頁並選 Download raw file。GitHub Pages 只部署根目錄的 index.html。
+
+## 街景錄影原檔
+
+preview.mp4 是無聲縮小版。下載 repo 後在根目錄執行下列指令，即可依序合併六段，還原原始影音。
+
+```sh
+cat references/street/walkthrough.mp4.part0[0-5] > walkthrough.mp4
+```
+
+Windows、macOS 與 Linux 也可使用 Python 3。
+
+```python
+from pathlib import Path
+from hashlib import sha256
+
+video = b''.join(Path(f'references/street/walkthrough.mp4.part{i:02d}').read_bytes() for i in range(6))
+assert sha256(video).hexdigest() == 'dceb3d031ac410763e8710213cccbf5e778297ca4a909775d909f925b3053700'
+Path('walkthrough.mp4').write_bytes(video)
+```
