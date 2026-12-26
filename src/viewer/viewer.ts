@@ -1,9 +1,9 @@
 import { createCamera } from './camera';
-import { createCanvasRenderer } from './canvasRenderer';
+import type { createCanvasRenderer } from './canvasRenderer';
 import { attachControls } from './controls';
 import { loadModel } from './model';
 import type { Model } from './refine';
-import { createThreeRenderer } from './threeRenderer';
+import type { createThreeRenderer } from './threeRenderer';
 import { layersFor, type LayerKey } from './views';
 
 interface Events {
@@ -18,21 +18,35 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
   const camera = createCamera();
   camera.setView(0);
   let layers = layersFor(0);
+  let model: Model | undefined;
   let drawCanvas: ReturnType<typeof createCanvasRenderer> | undefined;
-  let three: Awaited<ReturnType<typeof createThreeRenderer>> | undefined;
+  let three: ReturnType<typeof createThreeRenderer> | undefined;
+  let fallingBack = false;
   let fast = false;
   let queued = false;
   let disposed = false;
   let settleTimer: number | undefined;
-  let upgradeTimer: number | undefined;
 
-  function fallback() {
+  function releaseThree() {
     three?.canvas.remove();
     three?.dispose();
     three = undefined;
-    canvas.style.opacity = '1';
-    events.onRenderer('Canvas 柔光');
-    requestDraw();
+  }
+
+  /** Replaces WebGL with the software renderer, which is only downloaded when needed. */
+  async function fallback() {
+    if (fallingBack || disposed || !model) return;
+    fallingBack = true;
+    releaseThree();
+    try {
+      const { createCanvasRenderer } = await import('./canvasRenderer');
+      if (disposed) return;
+      drawCanvas = createCanvasRenderer(canvas, model, camera);
+      events.onRenderer('Canvas 柔光');
+      requestDraw();
+    } catch (error) {
+      events.onError((error as Error).message);
+    }
   }
 
   function draw() {
@@ -40,24 +54,28 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
     if (three) {
       try {
         three.render(layers);
-        return;
-      } catch {
-        fallback();
+        events.onReady();
+      } catch (error) {
+        console.warn(error);
+        void fallback();
       }
+    } else if (drawCanvas) {
+      drawCanvas(layers, fast);
+      events.onReady();
     }
-    drawCanvas?.(layers, fast);
-    events.onReady();
   }
 
-  /** Draws a quick frame now and a refined one once interaction stops. */
   function requestDraw() {
-    if (!drawCanvas) return;
-    fast = true;
-    clearTimeout(settleTimer);
-    settleTimer = window.setTimeout(() => {
-      fast = false;
-      draw();
-    }, 160);
+    if (!three && !drawCanvas) return;
+    // The software renderer draws a quick frame now and a refined one once interaction stops.
+    if (drawCanvas) {
+      fast = true;
+      clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => {
+        fast = false;
+        draw();
+      }, 160);
+    }
     if (!queued) {
       queued = true;
       requestAnimationFrame(() => {
@@ -67,33 +85,29 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
     }
   }
 
-  async function enableThree(model: Model) {
+  async function start() {
+    // Download the model and Three.js side by side.
+    const threeModule = import('./threeRenderer').catch((error) => void console.warn(error));
+    model = await loadModel();
+    const module = await threeModule;
+    if (disposed) return;
     try {
-      const renderer = await createThreeRenderer(model, camera);
-      if (disposed) return renderer.dispose();
-      three = renderer;
-      renderer.canvas.addEventListener('webglcontextlost', fallback);
-      renderer.render(layers);
-      canvas.before(renderer.canvas);
-      canvas.style.opacity = '0';
+      if (!module) return void fallback();
+      three = module.createThreeRenderer(model, camera);
+      three.canvas.addEventListener('webglcontextlost', () => void fallback());
+      canvas.before(three.canvas);
       events.onRenderer('Three.js');
+      requestDraw();
     } catch (error) {
       console.warn(error);
-      fallback();
+      void fallback();
     }
   }
 
   const controls = attachControls(canvas, { camera, onChange: requestDraw, onPointerDown: events.onPointerDown });
   window.addEventListener('resize', requestDraw);
 
-  loadModel()
-    .then((model) => {
-      if (disposed) return;
-      drawCanvas = createCanvasRenderer(canvas, model, camera);
-      requestDraw();
-      upgradeTimer = window.setTimeout(() => void enableThree(model), 250);
-    })
-    .catch((error: Error) => events.onError(error.message));
+  start().catch((error: Error) => events.onError(error.message));
 
   return {
     setView(index: number) {
@@ -110,10 +124,8 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
     dispose() {
       disposed = true;
       clearTimeout(settleTimer);
-      clearTimeout(upgradeTimer);
       window.removeEventListener('resize', requestDraw);
-      three?.canvas.remove();
-      three?.dispose();
+      releaseThree();
     },
   };
 }

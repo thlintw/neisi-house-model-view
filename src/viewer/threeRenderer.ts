@@ -1,9 +1,9 @@
-import type * as Three from 'three';
+import * as T from 'three';
 import type { Camera } from './camera';
 import type { Model } from './refine';
 import { isPartVisible, type Layers } from './views';
 
-function oakTexture(T: typeof Three) {
+function oakTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 1024;
@@ -21,18 +21,17 @@ function oakTexture(T: typeof Three) {
   return map;
 }
 
-/** WebGL renderer with soft shadows. Three.js is loaded on demand. */
-export async function createThreeRenderer({ points, faces, parts }: Model, camera: Camera) {
-  const T = await import('three');
+/** WebGL renderer with soft shadows. */
+export function createThreeRenderer({ points, faces, parts }: Model, camera: Camera) {
   const canvas = document.createElement('canvas');
-  canvas.style.pointerEvents = 'none';
+  canvas.className = 'pointer-events-none fixed inset-0 h-full w-full';
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = renderer.extensions.has('EXT_color_buffer_float') ? T.VSMShadowMap : T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
 
   const scene = new T.Scene();
-  const meshes: Record<string, Three.Mesh> = {};
+  const meshes: Record<string, T.Mesh> = {};
   const perspective = new T.PerspectiveCamera(50, 1, 0.025, 220);
   const orthographic = new T.OrthographicCamera(-1, 1, 1, -1, 0.025, 220);
   scene.fog = new T.FogExp2(0xd9e4ea, 0.011);
@@ -60,7 +59,7 @@ export async function createThreeRenderer({ points, faces, parts }: Model, camer
     geometry.setAttribute('color', new T.BufferAttribute(rgb, 3));
     geometry.computeVertexNormals();
 
-    let partMaterial: Three.Material = material;
+    let partMaterial: T.Material = material;
     if (name === 'oak') {
       const uv = new Float32Array((xyz.length / 3) * 2);
       for (let i = 0, j = 0; i < xyz.length; i += 3) {
@@ -69,7 +68,7 @@ export async function createThreeRenderer({ points, faces, parts }: Model, camer
       }
       geometry.setAttribute('uv', new T.BufferAttribute(uv, 2));
       const oak = material.clone();
-      oak.map = oakTexture(T);
+      oak.map = oakTexture();
       partMaterial = oak;
     }
     if (name === 'crystal') {

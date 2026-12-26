@@ -31,7 +31,7 @@
 
 ## 網頁開發
 
-互動版以 SolidJS、TypeScript、Vite 與 Three.js 製作，套件管理使用 pnpm。需要 Node.js 22 以上。
+互動版以 SolidJS、TypeScript、Vite、Tailwind CSS 與 Three.js 製作，套件管理使用 pnpm。需要 Node.js 22 以上。
 
 ```sh
 pnpm install
@@ -42,7 +42,7 @@ pnpm preview   # 預覽 build 結果
 
 | 位置 | 內容 |
 | --- | --- |
-| [src/components](src/components) | 工具列、視角列、圖層面板 |
+| [src/components](src/components) | 標題、工具列、視角列、圖層面板（Tailwind 主題在 src/styles.css） |
 | [src/viewer](src/viewer) | 相機、操作、模型處理、Three.js 與 Canvas 備援渲染 |
 | [src/assets/model](src/assets/model) | V16 網頁模型資料。xyz.bin 為 Int16 座標（除以 400 為公尺），mesh.bin 為 Uint32 三角形與顏色 |
 

@@ -1,4 +1,6 @@
 import { createSignal, createStore, onSettled } from 'solid-js';
+import { Header } from './components/Header';
+import { Hint } from './components/Hint';
 import { LayerPanel } from './components/LayerPanel';
 import { Toolbar } from './components/Toolbar';
 import { ViewNav } from './components/ViewNav';
@@ -9,7 +11,7 @@ export function App() {
   let canvas!: HTMLCanvasElement;
   let viewer: Viewer | undefined;
   const [status, setStatus] = createSignal('讀取模型資料…');
-  const [renderer, setRenderer] = createSignal('Canvas 柔光');
+  const [renderer, setRenderer] = createSignal('');
   const [active, setActive] = createSignal(0);
   const [panning, setPanning] = createSignal(false);
   const [panelOpen, setPanelOpen] = createSignal(false);
@@ -58,26 +60,25 @@ export function App() {
   });
 
   return (
-    <>
-      <canvas ref={(el) => (canvas = el)} />
-      <header>
-        <strong>住宅模型</strong>
-        <small>V18 ／ {renderer()}</small>
-      </header>
+    <main>
+      <canvas ref={(el) => (canvas = el)} aria-label="住宅 3D 模型" class="fixed inset-0 h-full w-full cursor-grab touch-none active:cursor-grabbing" />
+      <Header renderer={renderer()} />
       <Toolbar
         panning={panning()}
+        layersOpen={panelOpen()}
         onZoom={(ratio) => viewer?.zoom(ratio)}
         onPan={() => setPanMode(!panning())}
         onLayers={() => setPanelOpen((open) => !open)}
         onReset={reset}
       />
-      <div id="hint">
-        <span id="mouse">{'左鍵旋轉　右鍵平移　滾輪縮放　雙擊聚焦'}</span>
-        <span id="touch">{'單指旋轉　雙指平移與縮放'}</span>
+      <div class="pointer-events-none fixed inset-x-0 bottom-[calc(24px+env(safe-area-inset-bottom))] flex flex-col items-center gap-3 max-wide:bottom-[calc(10px+env(safe-area-inset-bottom))]">
+        <Hint />
+        <ViewNav active={active()} onSelect={selectView} />
       </div>
-      <ViewNav active={active()} onSelect={selectView} />
       <LayerPanel open={panelOpen()} layers={layers} onToggle={toggleLayer} />
-      <div id="status">{status()}</div>
-    </>
+      <div role="status" class="panel fixed top-1/2 left-1/2 max-w-[90vw] -translate-x-1/2 -translate-y-1/2 p-4 empty:hidden">
+        {status()}
+      </div>
+    </main>
   );
 }
