@@ -34,7 +34,7 @@ type Span = readonly [number, number];
 type Storey = typeof FIRST;
 
 /** Adds an axis-aligned box, with slightly different shades per side for the Canvas renderer. */
-function box(patch: Patch, [x, X]: Span, [y, Y]: Span, [z, Z]: Span, rgb: number, shaded = true) {
+export function box(patch: Patch, [x, X]: Span, [y, Y]: Span, [z, Z]: Span, rgb: number, shaded = true) {
   const base = patch.vertices.length;
   for (const w of [z, Z]) for (const v of [y, Y]) for (const u of [x, X]) patch.vertices.push(u, v, w);
   const sides = [[0, 2, 3, 1, 0.8], [4, 5, 7, 6, 1], [0, 1, 5, 4, 0.94], [2, 6, 7, 3, 0.88], [0, 4, 6, 2, 0.9], [1, 3, 7, 5, 0.92]];

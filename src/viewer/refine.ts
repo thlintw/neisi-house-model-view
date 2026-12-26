@@ -1,5 +1,6 @@
 import { carFaces, type CarMesh } from './cars.ts';
 import { BACK, interior, KITCHEN_X, PARTY_WALL } from './interior.ts';
+import { kitchen, type KitchenData } from './kitchen.ts';
 import { hedge, treeLeaves, type Patch } from './planting.ts';
 
 export interface Model {
@@ -21,8 +22,8 @@ const V16_PARTS: Record<string, [number, number]> = {
   front: [783008, 787232], living: [787232, 808688],
 };
 
-/** Applies the V18 building changes, the V19 planting, the V21 cars and the V22 interior and V23 windows to the V16 mesh. */
-export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]): Model {
+/** Applies the V18 building changes, the V19 planting, the V21 cars and the V22 interior, V23 windows and V25 kitchen to the V16 mesh. */
+export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[], kitchenData: KitchenData, kitchenBuffer: ArrayBuffer): Model {
   // Give every triangle its own vertices so they can be moved independently.
   let points = new Float32Array((faces.length / 4) * 9);
   let cursor = 0;
@@ -117,11 +118,15 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
   const shrubs = append(hedge(faces));
   const vehicles = append(carFaces(cars));
   const rooms = interior();
+  const units = kitchen(kitchenData, kitchenBuffer);
   const additions: Record<string, number[]> = {
     main: append(rooms.main),
     upper: append(rooms.upper),
     roof: [...indices, ...append(rooms.roof)],
     panes: append(rooms.panes),
+    kitchen: append(units.base),
+    kitchenSteel: append(units.steel),
+    kitchenHung: append(units.hung),
     plants: leaves,
     cars: vehicles,
     hedge: shrubs,
@@ -155,6 +160,9 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     else segment(name, [a, b]);
   }
   segment('hedge');
+  segment('kitchen');
+  segment('kitchenSteel');
+  segment('kitchenHung');
   segment('oak', [196256, 196400]);
   segment('panes');
   segment('crystal', [10292, 17492], [17864, 34664], [35372, 42572]);

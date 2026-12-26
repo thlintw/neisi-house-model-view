@@ -1,6 +1,6 @@
 # 住宅改造模型
 
-[開啟 V24 互動模型](https://thlintw.github.io/neisi-house-model-view/?v=24) · [原始平面圖](references/plans/floors.jpeg) · [街景影片預覽](references/street/preview.mp4)
+[開啟 V25 互動模型](https://thlintw.github.io/neisi-house-model-view/?v=25) · [原始平面圖](references/plans/floors.jpeg) · [街景影片預覽](references/street/preview.mp4)
 
 ## 參考資料
 
@@ -25,7 +25,7 @@
 | [V8](models/Neisi_V8.blend) | 左側停車與封樓板 |
 | [V12](models/Neisi_V12.blend) | 取消玄關後的配置 |
 | [V15](models/Neisi_V15.blend) · [V16](models/Neisi_V16.blend) | 後期外觀與網頁模型基底 |
-| [V24](src) | 現行互動版。Three.js 渲染、階梯形屋頂、女兒牆接合、玻璃磚、淺木門、右前方樹冠、碎石地 1.8 m 綠籬、車庫兩台車、一二樓室內隔間、二樓白框窗與一樓米白外牆在網頁執行時套用，未回寫 V16 Blender 檔 |
+| [V25](src) | 現行互動版。Three.js 渲染、階梯形屋頂、女兒牆接合、玻璃磚、淺木門、右前方樹冠、碎石地 1.8 m 綠籬、車庫兩台車、一二樓室內隔間、二樓白框窗、一樓米白外牆與右側 L 型廚房在網頁執行時套用，未回寫 V16 Blender 檔 |
 
 下載 .blend 請開啟檔案頁並選 Download raw file。
 
@@ -50,6 +50,12 @@ cars.bin 與 cars.json 是車庫兩台車的外殼，由下載的 GLB 打開駕�
 
 ```sh
 node scripts/convert-cars.mjs 2021_volkswagen_tiguan.glb subaru_solterra.glb
+```
+
+kitchen.bin 與 kitchen.json 是一樓右側廚房的模組櫃，取自 projectktpe-web-svelte 的目錄模型 source_20261104.glb，尺寸未更動。排列方式在 src/viewer/kitchen.ts，抽油煙機為示意。重新產生的指令如下。
+
+```sh
+node scripts/convert-kitchen.mjs <projectktpe-web-svelte>/static/models/source_20261104.glb
 ```
 
 | 車輛模型 | 長 × 寬（不含後照鏡）× 高 | 作者 | 授權 |

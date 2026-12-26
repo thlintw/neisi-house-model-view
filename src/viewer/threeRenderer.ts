@@ -123,6 +123,8 @@ diffuseColor.a=.23+.07*ripple;
       };
       partMaterial = glass;
     }
+    if (name === 'kitchenSteel')
+      partMaterial = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.38, metalness: 0.45, envMap: reflections, envMapIntensity: 0.6 });
     if (name === 'panes')
       partMaterial = new T.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.36, depthWrite: false, roughness: 0.05, envMap: reflections, envMapIntensity: 0.8 });
     const mesh = new T.Mesh(geometry, partMaterial);
