@@ -52,10 +52,10 @@ cars.bin 與 cars.json 是車庫兩台車的外殼，由下載的 GLB 移除內�
 node scripts/convert-cars.mjs 2021_volkswagen_tiguan.glb subaru_solterra.glb
 ```
 
-| 車輛模型 | 作者 | 授權 |
-| --- | --- | --- |
-| [2021 Volkswagen Tiguan](https://sketchfab.com/3d-models/2021-volkswagen-tiguan-1a027a22e1ca474ca156376dc92b098b) | [BloxBloger](https://sketchfab.com/BloxBloger) | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，限非商業使用 |
-| [Subaru Solterra](https://sketchfab.com/3d-models/subaru-solterra-c4ed11fadbc0448082a95dabea5894bf) | [Nieve5677](https://sketchfab.com/niev) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| 車輛模型 | 長 × 寬（不含後照鏡）× 高 | 作者 | 授權 |
+| --- | --- | --- | --- |
+| [2021 Volkswagen Tiguan](https://sketchfab.com/3d-models/2021-volkswagen-tiguan-1a027a22e1ca474ca156376dc92b098b) | 4511 × 1859 × 1675 mm（R-Line） | [BloxBloger](https://sketchfab.com/BloxBloger) | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，限非商業使用 |
+| [Subaru Solterra](https://sketchfab.com/3d-models/subaru-solterra-c4ed11fadbc0448082a95dabea5894bf) | 4690 × 1860 × 1650 mm | [Nieve5677](https://sketchfab.com/niev) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 推送到 main 後，GitHub Actions 會執行 build 並將 dist/ 部署到 GitHub Pages。網頁需經由伺服器開啟，直接雙擊 HTML 檔無法載入。
 

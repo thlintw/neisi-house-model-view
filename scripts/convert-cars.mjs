@@ -6,9 +6,9 @@ import { NodeIO } from '@gltf-transform/core';
 import { MeshoptSimplifier } from 'meshoptimizer';
 
 const CARS = [
-  // Real length in metres; rear: materials that only occur at the back of the car.
-  { file: process.argv[2], name: 'tiguan', length: 4.51, rear: /GlassRed|Red_Light/, triangles: 45000 },
-  { file: process.argv[3], name: 'solterra', length: 4.69, rear: /MetallicRed|GlassRed/, triangles: 45000 },
+  // Published size in metres, width without mirrors; rear: materials that only occur at the back of the car.
+  { file: process.argv[2], name: 'tiguan', length: 4.511, width: 1.859, height: 1.675, rear: /GlassRed|Red_Light/, triangles: 45000 },
+  { file: process.argv[3], name: 'solterra', length: 4.69, width: 1.86, height: 1.65, rear: /MetallicRed|GlassRed/, triangles: 45000 },
 ];
 const VIEW_SIZE = 1400;
 const DEPTH_TOLERANCE = 0.006;
@@ -81,6 +81,21 @@ function normalise({ materials, positions, normals, triangleMaterial }, car) {
     const turn = ([x, y, z]) => (lengthwise === 1 ? [x * sign, y * sign, z] : [-y * sign, x * sign, z]);
     positions.set(turn(p), i);
     normals.set(turn(n), i);
+  }
+  // The downloaded proportions are a few per cent off, so correct width and height separately.
+  // Everything below 0.95 m is bodywork; the mirrors sit higher.
+  let halfWidth = 0;
+  let top = 0;
+  for (let i = 0; i < positions.length; i += 3) {
+    if (positions[i + 2] < 0.95) halfWidth = Math.max(halfWidth, Math.abs(positions[i]));
+    top = Math.max(top, positions[i + 2]);
+  }
+  const widen = car.width / (2 * halfWidth);
+  const raise = car.height / top;
+  console.log(car.name, 'width x', widen.toFixed(3), 'height x', raise.toFixed(3));
+  for (let i = 0; i < positions.length; i += 3) {
+    positions[i] *= widen;
+    positions[i + 2] *= raise;
   }
   ({ low, high } = bounds(positions));
   console.log(car.name, 'size', high.map((v, k) => (v - low[k]).toFixed(2)).join(' x '), 'triangles', triangleMaterial.length);
