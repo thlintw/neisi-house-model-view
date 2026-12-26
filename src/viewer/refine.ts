@@ -1,3 +1,5 @@
+import { hedge, treeLeaves, type Patch } from './planting.ts';
+
 export interface Model {
   /** Vertex coordinates, three per vertex. */
   points: Float32Array;
@@ -15,7 +17,7 @@ const V16_PARTS: Record<string, [number, number]> = {
   front: [783008, 787232], living: [787232, 808688],
 };
 
-/** Applies the V18 roof, parapet, soffit, glass block and door changes to the V16 mesh. */
+/** Applies the V18 building changes and the V19 planting to the V16 mesh. */
 export function refine(source: Float32Array, faces: Uint32Array): Model {
   // Give every triangle its own vertices so they can be moved independently.
   let points = new Float32Array((faces.length / 4) * 9);
@@ -59,6 +61,13 @@ export function refine(source: Float32Array, faces: Uint32Array): Model {
       if (a === 125100) points[i] = points[i] < 1 ? 0.32 : 5.445;
     });
 
+  // Move the two front agave pots back to make room for the hedge.
+  move(114604, 117826, (i) => (points[i + 1] += 0.2));
+  move(117826, 121048, (i) => {
+    points[i] -= 0.28;
+    points[i + 1] += 0.5;
+  });
+
   // Parapet walls, joined to the roof part below.
   const vertices: number[] = [];
   const indices: number[] = [];
@@ -73,6 +82,13 @@ export function refine(source: Float32Array, faces: Uint32Array): Model {
   wall(-3.2, 18.72, 0.32, 18.9);
   wall(0.14, 17.33, 0.32, 18.72);
   wall(0.32, 17.33, 5.25, 17.51);
+  const append = (patch: Patch) => {
+    const base = points.length + vertices.length;
+    for (const value of patch.vertices) vertices.push(value);
+    return patch.faces.map((value, i) => (i % 4 === 3 ? value : base + value));
+  };
+  const leaves = append(treeLeaves(points, faces));
+  const shrubs = append(hedge(faces));
   const extended = new Float32Array(points.length + vertices.length);
   extended.set(points);
   extended.set(vertices, points.length);
@@ -85,6 +101,8 @@ export function refine(source: Float32Array, faces: Uint32Array): Model {
     const begin = all.length;
     for (const [a, b] of ranges) for (let i = a * 4; i < b * 4; i++) all.push(faces[i]);
     if (name === 'roof') all.push(...indices);
+    if (name === 'plants') for (const value of leaves) all.push(value);
+    if (name === 'hedge') for (const value of shrubs) all.push(value);
     parts[name] = [begin, all.length];
   }
   for (const [name, [start, end]] of Object.entries(V16_PARTS)) {
@@ -97,6 +115,7 @@ export function refine(source: Float32Array, faces: Uint32Array): Model {
     else if (name === 'roof') segment(name, [a, b], [125076, 125088], [125100, 125112]);
     else segment(name, [a, b]);
   }
+  segment('hedge');
   segment('oak', [196256, 196400]);
   segment('crystal', [10292, 17492], [17864, 34664], [35372, 42572]);
   const result = new Uint32Array(all);
