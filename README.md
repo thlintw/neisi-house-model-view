@@ -1,6 +1,6 @@
 # 住宅改造模型
 
-[開啟 V23 互動模型](https://thlintw.github.io/neisi-house-model-view/?v=23) · [原始平面圖](references/plans/floors.jpeg) · [街景影片預覽](references/street/preview.mp4)
+[開啟 V24 互動模型](https://thlintw.github.io/neisi-house-model-view/?v=24) · [原始平面圖](references/plans/floors.jpeg) · [街景影片預覽](references/street/preview.mp4)
 
 ## 參考資料
 
@@ -25,7 +25,7 @@
 | [V8](models/Neisi_V8.blend) | 左側停車與封樓板 |
 | [V12](models/Neisi_V12.blend) | 取消玄關後的配置 |
 | [V15](models/Neisi_V15.blend) · [V16](models/Neisi_V16.blend) | 後期外觀與網頁模型基底 |
-| [V23](src) | 現行互動版。Three.js 渲染、階梯形屋頂、女兒牆接合、玻璃磚、淺木門、右前方樹冠、碎石地 1.8 m 綠籬、車庫兩台車、一二樓室內隔間與二樓白框窗在網頁執行時套用，未回寫 V16 Blender 檔 |
+| [V24](src) | 現行互動版。Three.js 渲染、階梯形屋頂、女兒牆接合、玻璃磚、淺木門、右前方樹冠、碎石地 1.8 m 綠籬、車庫兩台車、一二樓室內隔間、二樓白框窗與一樓米白外牆在網頁執行時套用，未回寫 V16 Blender 檔 |
 
 下載 .blend 請開啟檔案頁並選 Download raw file。
 

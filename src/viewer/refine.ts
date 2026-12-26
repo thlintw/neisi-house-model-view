@@ -90,6 +90,9 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     points[i + 1] += 0.5;
   });
 
+  // Paint the first floor front wall the same off-white as the balcony above it.
+  for (let i = 195752; i < 195788; i++) faces[i * 4 + 3] = faces[9404 * 4 + 3];
+
   // Parapet walls, joined to the roof part below.
   const vertices: number[] = [];
   const indices: number[] = [];
@@ -146,7 +149,8 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     else if (name === 'rear') continue;
     else if (name === 'cars') segment(name);
     else if (name === 'living') segment(name, [200088, b]);
-    else if (name === 'front') segment(name, [a, 196256], [196448, b]);
+    // Plain wall without the V16 cladding boards.
+    else if (name === 'front') segment(name, [a, 195788], [196196, 196256], [196448, b]);
     else if (name === 'roof') segment(name, [a, b], [125076, 125088], [125100, 125112]);
     else segment(name, [a, b]);
   }
