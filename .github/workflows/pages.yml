@@ -2,7 +2,14 @@ name: House viewer
 on:
   push:
     branches: [main]
-    paths: [index.html, .github/workflows/pages.yml]
+    paths:
+      - src/**
+      - index.html
+      - package.json
+      - pnpm-lock.yaml
+      - tsconfig.json
+      - vite.config.ts
+      - .github/workflows/pages.yml
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,20 +28,16 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Check embedded model and prepare public files
-        run: |
-          python3 - <<'PY'
-          import base64, re, pathlib
-          html = pathlib.Path("index.html").read_text()
-          for key, size in (("xyz", 843270), ("mesh", 3234752)):
-              data = re.search('id="' + key + '">([^<]+)', html)[1]
-              assert len(base64.b64decode(data, validate=True)) == size
-          PY
-          mkdir _site
-          cp index.html _site/
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: _site
+          path: dist
       - id: deployment
         uses: actions/deploy-pages@v4

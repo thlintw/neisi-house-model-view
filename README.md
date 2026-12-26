@@ -25,9 +25,28 @@
 | [V8](models/Neisi_V8.blend) | 左側停車與封樓板 |
 | [V12](models/Neisi_V12.blend) | 取消玄關後的配置 |
 | [V15](models/Neisi_V15.blend) · [V16](models/Neisi_V16.blend) | 後期外觀與網頁模型基底 |
-| [V18](index.html) | 現行互動版。Three.js 渲染、階梯形屋頂、女兒牆接合、玻璃磚與淺木門修正在網頁執行時套用，未回寫 V16 Blender 檔 |
+| [V18](src) | 現行互動版。Three.js 渲染、階梯形屋頂、女兒牆接合、玻璃磚與淺木門修正在網頁執行時套用，未回寫 V16 Blender 檔 |
 
-下載 .blend 請開啟檔案頁並選 Download raw file。GitHub Pages 只部署根目錄的 index.html。
+下載 .blend 請開啟檔案頁並選 Download raw file。
+
+## 網頁開發
+
+互動版以 SolidJS、TypeScript、Vite 與 Three.js 製作，套件管理使用 pnpm。需要 Node.js 22 以上。
+
+```sh
+pnpm install
+pnpm dev       # 開發伺服器
+pnpm build     # 型別檢查並輸出到 dist/
+pnpm preview   # 預覽 build 結果
+```
+
+| 位置 | 內容 |
+| --- | --- |
+| [src/components](src/components) | 工具列、視角列、圖層面板 |
+| [src/viewer](src/viewer) | 相機、操作、模型處理、Three.js 與 Canvas 備援渲染 |
+| [src/assets/model](src/assets/model) | V16 網頁模型資料。xyz.bin 為 Int16 座標（除以 400 為公尺），mesh.bin 為 Uint32 三角形與顏色 |
+
+推送到 main 後，GitHub Actions 會執行 build 並將 dist/ 部署到 GitHub Pages。網頁需經由伺服器開啟，直接雙擊 HTML 檔無法載入。
 
 ## 街景錄影原檔
 

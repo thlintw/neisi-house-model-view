@@ -1,0 +1,22 @@
+{
+  "name": "neisi-house-model-view",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@solidjs/web": "^2.0.6",
+    "solid-js": "^2.0.6",
+    "three": "0.169.0"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@types/three": "0.169.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "packageManager": "pnpm@10.24.0"
+}
