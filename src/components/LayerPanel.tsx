@@ -47,7 +47,7 @@ export function LayerPanel(props: Props) {
           </label>
         )}
       </For>
-      <p class="text-xs tracking-[1px] text-muted">二樓與後段為簡化量體，尺寸以現場為準。</p>
+      <p class="text-xs tracking-[1px] text-muted">室內隔間依平面圖推估，尺寸以現場為準。</p>
       <p class="mt-2 text-[11px] text-muted">
         車輛模型（經簡化）：
         <For each={CAR_CREDITS}>

@@ -1,4 +1,5 @@
 import { carFaces, type CarMesh } from './cars.ts';
+import { BACK, interior, KITCHEN_X, PARTY_WALL } from './interior.ts';
 import { hedge, treeLeaves, type Patch } from './planting.ts';
 
 export interface Model {
@@ -20,7 +21,7 @@ const V16_PARTS: Record<string, [number, number]> = {
   front: [783008, 787232], living: [787232, 808688],
 };
 
-/** Applies the V18 building changes, the V19 planting and the V21 cars to the V16 mesh. */
+/** Applies the V18 building changes, the V19 planting, the V21 cars and the V22 interior to the V16 mesh. */
 export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]): Model {
   // Give every triangle its own vertices so they can be moved independently.
   let points = new Float32Array((faces.length / 4) * 9);
@@ -50,19 +51,37 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
   move(43312, 43336, (i) => {
     if (points[i + 1] < 1) points[i + 1] = -0.085;
   });
-  move(43324, 43336, (i) => {
-    if (points[i + 1] > 14) points[i + 1] = 17.51;
+  // Move the back of the building to the measured wall lengths.
+  const extend = (a: number, back: number) =>
+    move(a, a + 12, (i) => {
+      if (points[i + 1] > 9) points[i + 1] = back;
+    });
+  extend(0, BACK.kitchen + 0.25);
+  for (const a of [8308, 8332, 42992, 43040, 43312]) extend(a, BACK.left);
+  for (const a of [8320, 8344, 43004, 43324]) extend(a, BACK.right);
+  extend(8596, BACK.kitchen);
+  extend(43348, BACK.left - 0.35);
+  // Close the side wall beside the living room, and keep the garage pier below the second floor.
+  move(8344, 8356, (i) => {
+    if (points[i + 1] < 3) points[i + 1] = 1.01;
+  });
+  move(12, 24, (i) => {
+    if (points[i + 2] > 3) points[i + 2] = 3.16;
   });
   move(43336, 43348, (i) => {
-    if (points[i] > 0) points[i] = -3.38;
+    if (points[i] > 0) points[i] = KITCHEN_X;
+    points[i + 1] += BACK.left - 14.44;
   });
-  // Extend the deck over the stepped rear wings.
-  for (const a of [125076, 125100])
+  // The roofs of the stepped rear wings continue the deck.
+  for (const a of [125076, 125100]) {
+    for (let i = a; i < a + 12; i++) faces[i * 4 + 3] = faces[43040 * 4 + 3];
     move(a, a + 12, (i) => {
-      points[i + 2] = points[i + 2] > 6.5 ? 6.81 : 6.41;
-      if (points[i + 1] < 15) points[i + 1] = 14.49;
-      if (a === 125100) points[i] = points[i] < 1 ? 0.32 : 5.445;
+      const wing = a === 125076 ? [KITCHEN_X, PARTY_WALL[1], BACK.kitchen] : [PARTY_WALL[1], 5.445, BACK.right];
+      points[i] = points[i] < (wing[0] + wing[1]) / 2 ? wing[0] : wing[1];
+      points[i + 1] = points[i + 1] < 15 ? BACK.left : wing[2];
+      points[i + 2] = points[i + 2] > 6.5 ? 6.81 : 6.63;
     });
+  }
 
   // Move the two front agave pots back to make room for the hedge.
   move(114604, 117826, (i) => (points[i + 1] += 0.2));
@@ -81,10 +100,11 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     for (const [a, b, c, d, colour] of sides)
       for (const triangle of [[a, b, c], [a, c, d]]) indices.push(...triangle.map((n) => base + 3 * n), colour);
   }
-  wall(-3.38, 14.26, -3.2, 18.9);
-  wall(-3.2, 18.72, 0.32, 18.9);
-  wall(0.14, 17.33, 0.32, 18.72);
-  wall(0.32, 17.33, 5.25, 17.51);
+  const inner = PARTY_WALL[1] - 0.18;
+  wall(KITCHEN_X, BACK.left - 0.18, KITCHEN_X + 0.18, BACK.kitchen);
+  wall(KITCHEN_X + 0.18, BACK.kitchen - 0.18, PARTY_WALL[1], BACK.kitchen);
+  wall(inner, BACK.right - 0.18, PARTY_WALL[1], BACK.kitchen - 0.18);
+  wall(PARTY_WALL[1], BACK.right - 0.18, 5.25, BACK.right);
   const append = (patch: Patch) => {
     const base = points.length + vertices.length;
     for (const value of patch.vertices) vertices.push(value);
@@ -93,6 +113,15 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
   const leaves = append(treeLeaves(points, faces));
   const shrubs = append(hedge(faces));
   const vehicles = append(carFaces(cars));
+  const rooms = interior();
+  const additions: Record<string, number[]> = {
+    main: append(rooms.main),
+    upper: append(rooms.upper),
+    roof: [...indices, ...append(rooms.roof)],
+    plants: leaves,
+    cars: vehicles,
+    hedge: shrubs,
+  };
   const extended = new Float32Array(points.length + vertices.length);
   extended.set(points);
   extended.set(vertices, points.length);
@@ -104,20 +133,19 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
   function segment(name: string, ...ranges: [number, number][]) {
     const begin = all.length;
     for (const [a, b] of ranges) for (let i = a * 4; i < b * 4; i++) all.push(faces[i]);
-    if (name === 'roof') all.push(...indices);
-    if (name === 'plants') for (const value of leaves) all.push(value);
-    if (name === 'cars') for (const value of vehicles) all.push(value);
-    if (name === 'hedge') for (const value of shrubs) all.push(value);
+    for (const value of additions[name] ?? []) all.push(value);
     parts[name] = [begin, all.length];
   }
   for (const [name, [start, end]] of Object.entries(V16_PARTS)) {
     const a = start / 4;
     const b = end / 4;
-    if (name === 'upper') segment(name, [a, 10292], [17492, 17864], [34664, 35372], [42572, b]);
+    // The old staircase, the empty second floor and the solid rear blocks give way to the interior.
+    if (name === 'main') segment(name, [a, 8356], [8596, b]);
+    else if (name === 'upper') segment(name, [a, 10292], [17492, 17864], [34664, 35372], [42572, 42944], [42992, 43028]);
+    else if (name === 'rear') continue;
     else if (name === 'cars') segment(name);
     else if (name === 'living') segment(name, [200088, b]);
     else if (name === 'front') segment(name, [a, 196256], [196448, b]);
-    else if (name === 'rear') segment(name, [125064, 125076], [125088, 125100], [125112, b]);
     else if (name === 'roof') segment(name, [a, b], [125076, 125088], [125100, 125112]);
     else segment(name, [a, b]);
   }

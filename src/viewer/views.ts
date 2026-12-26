@@ -10,7 +10,6 @@ export const LAYER_NAMES = {
   living: '客廳家具',
   plants: '庭院植栽與碎石',
   hedge: '碎石地綠籬',
-  rear: '後段量體',
   neighbors: '左右鄰屋',
   opposite: '對街建築',
   road: '巷道',
@@ -38,8 +37,8 @@ export const VIEWS: View[] = [
   { title: '庭院', eye: [-1.6, -3.7, 1.7], target: [3.7, -2.1, 1.15], span: 7, hidden: ['opposite'] },
   { title: '車庫', eye: [-2.7, -3.25, 1.66], target: [-2.66, 5, 1.21], span: 8, hidden: ['opposite'] },
   { title: '客廳', eye: [1.19, 1.47, 1.56], target: [3.11, 4.74, 1.12], span: 6.2, hidden: ['opposite'], walk: true },
-  { title: '一樓', eye: [0, 4.9, 19], target: [0, 4.91, 0], span: 13, hidden: ['roof', 'upper', 'canopy', 'rear', 'neighbors', 'opposite', 'beam'], ortho: true },
-  { title: '二樓', eye: [0, 6.9, 21], target: [0, 6.91, 3.34], span: 16.8, hidden: ['roof', 'rear', 'neighbors', 'opposite', 'canopy'], ortho: true },
+  { title: '一樓', eye: [0, 8.1, 24], target: [0, 8.11, 0], span: 21.5, hidden: ['roof', 'upper', 'canopy', 'neighbors', 'opposite', 'beam'], ortho: true },
+  { title: '二樓', eye: [0, 8.1, 24], target: [0, 8.11, 3.34], span: 21.5, hidden: ['roof', 'neighbors', 'opposite', 'canopy'], ortho: true },
   { title: '鳥瞰', eye: [10, -17, 23], target: [0, 4.8, 1.7], span: 26, hidden: ['opposite'] },
 ];
 
