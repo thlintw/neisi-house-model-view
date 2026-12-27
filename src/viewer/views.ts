@@ -42,6 +42,8 @@ export const VIEWS: View[] = [
   { title: '餐廳', eye: [0.75, 8.85, 1.8], target: [3.3, 12.2, 0.95], span: 6.6, hidden: ['opposite'], walk: true },
   { title: '更衣間', eye: [-1.62, 9.85, 1.65], target: [-0.35, 9.2, 1.15], span: 2.7, hidden: ['opposite'], walk: true },
   { title: '浴廁', eye: [-1.5, 10.74, 2.0], target: [-0.4, 11.95, 0.85], span: 3.5, hidden: ['opposite'], walk: true },
+  { title: '閱讀區', eye: [-0.1, 6.5, 5.25], target: [-3.6, 10, 4.1], span: 7.2, hidden: ['opposite'], walk: true },
+  { title: '臥榻', eye: [0.1, 1.5, 5.4], target: [-3.6, 2.9, 3.9], span: 5.8, hidden: ['opposite'], walk: true },
   { title: '一樓', eye: [0, 8.1, 24], target: [0, 8.11, 0], span: 21.5, hidden: ['roof', 'upper', 'canopy', 'neighbors', 'opposite', 'beam'], ortho: true },
   { title: '二樓', eye: [0, 8.1, 24], target: [0, 8.11, 3.34], span: 21.5, hidden: ['roof', 'neighbors', 'opposite', 'canopy'], ortho: true },
   { title: '鳥瞰', eye: [10, -17, 23], target: [0, 4.8, 1.7], span: 26, hidden: ['opposite'] },

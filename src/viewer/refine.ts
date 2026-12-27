@@ -3,6 +3,7 @@ import { dining, storage, television } from './furniture.ts';
 import { BACK, interior, KITCHEN_X, PARTY_WALL } from './interior.ts';
 import { kitchen, type KitchenData } from './kitchen.ts';
 import { suite, upperSuites } from './suite.ts';
+import { tatami } from './tatami.ts';
 import { hedge, treeLeaves, type Patch } from './planting.ts';
 
 export interface Model {
@@ -134,7 +135,7 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     kitchenSteel: append(units.steel),
     kitchenHung: append(units.hung),
     living: [...append(dining()), ...append(suite()), ...append(television()), ...append(storage())],
-    livingUpper: append(upperSuites()),
+    livingUpper: [...append(upperSuites()), ...append(tatami())],
     plants: leaves,
     cars: vehicles,
     hedge: shrubs,
