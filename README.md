@@ -1,6 +1,6 @@
 # 住宅改造模型
 
-[開啟 V27 互動模型](https://thlintw.github.io/neisi-house-model-view/?v=27) · [原始平面圖](references/plans/floors.jpeg) · [街景影片預覽](references/street/preview.mp4)
+[開啟 V28 互動模型](https://thlintw.github.io/neisi-house-model-view/?v=28) · [原始平面圖](references/plans/floors.jpeg) · [街景影片預覽](references/street/preview.mp4)
 
 ## 參考資料
 
@@ -25,7 +25,7 @@
 | [V8](models/Neisi_V8.blend) | 左側停車與封樓板 |
 | [V12](models/Neisi_V12.blend) | 取消玄關後的配置 |
 | [V15](models/Neisi_V15.blend) · [V16](models/Neisi_V16.blend) | 後期外觀與網頁模型基底 |
-| [V27](src) | 現行互動版。Three.js 渲染、階梯形屋頂、女兒牆接合、玻璃磚、淺木門、右前方樹冠、碎石地 1.8 m 綠籬、車庫兩台車、一二樓室內隔間、二樓白框窗、一樓米白外牆、右側 L 型廚房、美背中島與餐廳、一樓左側臥室與二樓前側兩間臥室的更衣間與乾濕分離浴廁、樓梯下儲藏室在網頁執行時套用，未回寫 V16 Blender 檔 |
+| [V28](src) | 現行互動版。Three.js 渲染、階梯形屋頂、女兒牆接合、玻璃磚、淺木門、右前方樹冠、碎石地 1.8 m 綠籬、車庫兩台車、一二樓室內隔間、二樓白框窗、一樓米白外牆、右側 L 型廚房、美背中島與餐廳、一樓左側臥室的更衣間與乾濕分離浴廁、二樓前側兩間臥室的日式洗面所與浴廁、樓梯下儲藏室在網頁執行時套用，未回寫 V16 Blender 檔 |
 
 下載 .blend 請開啟檔案頁並選 Download raw file。
 

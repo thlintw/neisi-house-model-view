@@ -156,8 +156,8 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
   for (const [name, [start, end]] of Object.entries(V16_PARTS)) {
     const a = start / 4;
     const b = end / 4;
-    // The old staircase, the first floor wall between the houses, the painted-on windows, the empty second floor and the solid rear blocks give way to the interior.
-    if (name === 'main') segment(name, [a, 8344], [8608, b]);
+    // The old staircase, the first floor wall between the houses, the wide floor boards, the painted-on windows, the empty second floor and the solid rear blocks give way to the interior.
+    if (name === 'main') segment(name, [a, 8344]);
     else if (name === 'upper') segment(name, [a, 9440], [9656, 9776], [10280, 10292], [17492, 17864], [34664, 35372], [42572, 42944], [42992, 43016]);
     else if (name === 'rear') continue;
     else if (name === 'cars') segment(name);

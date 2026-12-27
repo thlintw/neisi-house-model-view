@@ -23,7 +23,10 @@ const TREAD_DEPTH = 0.2;
 const PAINT = 0xe2dfd8;
 const FACADE = 0xc6bfb2;
 const SLAB = 0xcdc9be;
-const OAK = 0xc4a987;
+const OAK = 0xe2c19a;
+const JOINT = 0xb08d66;
+/** Floor boards run front to back, 12 x 120 cm with 2 mm joints. */
+const BOARD = { width: 0.12, length: 1.2, joint: 0.002 };
 const TILE = 0xc3cfd0;
 const KITCHEN = 0xd3cbbb;
 const TREAD = 0x9e6c46;
@@ -48,6 +51,35 @@ export function box(patch: Patch, [x, X]: Span, [y, Y]: Span, [z, Z]: Span, rgb:
     const [red, green, blue] = [16, 8, 0].map((bits) => Math.round(((rgb >> bits) & 255) * (shaded ? shade : 1)));
     const colour = (0xff000000 | (blue << 16) | (green << 8) | red) >>> 0;
     for (const triangle of [[a, b, c], [a, c, d]]) patch.faces.push(...triangle.map((n) => base + 3 * n), colour);
+  }
+}
+
+/** Flat rectangle facing up. */
+function sheet(patch: Patch, [x, X]: Span, [y, Y]: Span, z: number, rgb: number, tone = 1) {
+  if (X - x < 1e-6 || Y - y < 1e-6) return;
+  const base = patch.vertices.length;
+  patch.vertices.push(x, y, z, X, y, z, X, Y, z, x, Y, z);
+  const [red, green, blue] = [16, 8, 0].map((bits) => Math.min(255, Math.round(((rgb >> bits) & 255) * tone)));
+  const colour = (0xff000000 | (blue << 16) | (green << 8) | red) >>> 0;
+  patch.faces.push(base, base + 3, base + 6, colour, base, base + 6, base + 9, colour);
+}
+
+/** Wooden floor. The boards follow one grid for the whole house, so that they line up through doorways. */
+function boards(patch: Patch, x: Span, y: Span, bottom: number, top: number) {
+  box(patch, x, y, [bottom, top - 0.003], JOINT);
+  const { width, length, joint } = BOARD;
+  const within = (from: number, to: number, [low, high]: Span): Span => [Math.max(from, low), Math.min(to, high)];
+  const hash = (a: number, b: number) => {
+    const value = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+    return value - Math.floor(value);
+  };
+  for (let column = Math.floor(x[0] / width); column * width < x[1]; column++) {
+    const across = within(column * width, (column + 1) * width - joint, x);
+    const shift = (((column % 3) + 3) % 3) * (length / 3) + 0.12 * hash(column, 7);
+    for (let row = Math.floor((y[0] - shift) / length); row * length + shift < y[1]; row++) {
+      const from = row * length + shift;
+      sheet(patch, across, within(from, from + length - joint, y), top, OAK, 0.94 + 0.1 * hash(column, row));
+    }
   }
 }
 
@@ -113,8 +145,14 @@ function windowWall(wall: Patch, glass: Patch, alongX: boolean, along: Span, acr
   if (along[1] > from) place(wall, [from, along[1]], across, height, FACADE);
 }
 
+/**
+ * Rear face of the front bedroom wall on the second floor. The bathrooms behind it are 1.45 m wide up to
+ * y = 5.96: a photo shows 7.2 wall tiles of 20 cm across the window wall.
+ */
+export const SUITE_WALL = 4.51;
+
 /** Left faces of the shower screens in the second floor bathrooms. */
-export const UPPER_SCREENS = [-4.46, 4.43];
+export const UPPER_SCREENS = [-3.82, 4];
 
 /** First floor doors in the wall between the houses. */
 const PARTY_DOORS: Span[] = [[1.36, 2.26], [13.96, 14.86]];
@@ -131,15 +169,16 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   const patterned: Patch = { vertices: [], faces: [] };
 
   /** Walls and door openings of one storey. Lintels go with the ceiling, so plan views show the openings. */
-  function storey(patch: Patch, above: Patch, { floor, ceiling }: Storey, threshold: number) {
+  function storey(patch: Patch, above: Patch, { floor, ceiling }: Storey) {
     const place = (target: Patch, alongX: boolean, along: Span, across: Span, height: Span, colour: number) =>
       box(target, alongX ? along : across, alongX ? across : along, height, colour);
+    const wood = (x: Span, y: Span) => boards(patch, x, y, floor, floor + 0.02);
     const wall = (alongX: boolean) => (at: number, [from, to]: Span, door?: Span) => {
       const across: Span = [at, at + WALL];
       if (!door) return place(patch, alongX, [from, to], across, [floor, ceiling], PAINT);
       if (door[0] > from) place(patch, alongX, [from, door[0]], across, [floor, ceiling], PAINT);
       if (door[1] < to) place(patch, alongX, [door[1], to], across, [floor, ceiling], PAINT);
-      place(patch, alongX, door, across, [floor, floor + 0.02], threshold);
+      wood(alongX ? door : across, alongX ? across : door);
       place(above, alongX, door, across, [floor + DOOR_HEIGHT, ceiling], PAINT);
     };
     return {
@@ -148,7 +187,8 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
       /** Wall running front to back with its left face at x. */
       along: wall(false),
       outer: (x: Span, y: Span) => box(patch, x, y, [floor, ceiling], FACADE),
-      floor: (x: Span, y: Span, colour: number) => box(patch, x, y, [floor, floor + 0.02], colour),
+      wood,
+      tiles: (x: Span, y: Span) => box(patch, x, y, [floor, floor + 0.02], TILE),
       leaf: (x: Span, y: Span) => box(patch, x, y, [floor + 0.02, floor + DOOR_HEIGHT - 0.03], DOOR),
     };
   }
@@ -196,7 +236,7 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
 
   // First floor.
   box(main, [KITCHEN_X, 0.34], [BACK.left, BACK.kitchen], [0, FIRST.floor], SLAB);
-  const one = storey(main, upper, FIRST, KITCHEN);
+  const one = storey(main, upper, FIRST);
   shell(one);
   const storeyHeight: Span = [FIRST.floor, FIRST.ceiling];
   const back = BACK.right - OUTER;
@@ -209,9 +249,9 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   one.across(12.63, [KITCHEN_X + OUTER, party], [-3.07, -2.17]);
   one.leaf([-3.07, -3.03], [11.73, 12.63]);
   one.leaf([-2.62, -1.72], [9.5, 9.54]);
-  one.floor([LEFT, -1.72], [8.62, 12.6], OAK);
-  one.floor([-1.6, party], [8.62, 10.61], OAK);
-  one.floor([-1.6, party], [10.61, 12.63], TILE);
+  one.wood([LEFT, -1.72], [8.62, 12.6]);
+  one.wood([-1.6, party], [8.62, 10.61]);
+  one.tiles([-1.6, party], [10.61, 12.63]);
   one.across(10.55, [-1.6, party], [-1.15, -0.4]);
   one.leaf([-0.44, -0.4], [9.8, 10.55]);
   // Glass screen with a 70 cm door, on a low kerb, between the dry side and the 90 cm deep shower.
@@ -221,22 +261,22 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   for (const x of [-1.6, -1.145, -0.415, party - 0.03]) screen([x, x + 0.03], [0.07, 2.05]);
   screen([-0.5, -0.48], [0.9, 1.2], [11.66, 11.68]);
   for (const x of [[-1.57, -1.145], [-1.115, -0.415], [-0.385, party - 0.03]] as Span[]) box(patterned, x, [11.711, 11.719], [FIRST.floor + 0.07, FIRST.floor + 2.05], PATTERNED_GLASS, false);
-  one.floor([-3.23, party], [12.75, 17.9], KITCHEN);
+  one.wood([-3.23, party], [12.75, 17.9]);
   // Wall between the houses, with doors from the garage to the living room and from the kitchen to the left rear room.
   let wallFrom = 1.01;
   for (const door of PARTY_DOORS) {
     box(main, PARTY_WALL, [wallFrom, door[0]], storeyHeight, PAINT);
-    box(main, PARTY_WALL, door, [FIRST.floor, FIRST.floor + 0.02], KITCHEN);
+    one.wood(PARTY_WALL, door);
     box(upper, PARTY_WALL, door, [FIRST.floor + DOOR_HEIGHT, FIRST.ceiling], PAINT);
     wallFrom = door[1];
   }
   box(main, PARTY_WALL, [wallFrom, BACK.kitchen], storeyHeight, PAINT);
   one.leaf([PARTY, PARTY + 0.9], [PARTY_DOORS[0][0], PARTY_DOORS[0][0] + 0.04]);
   one.leaf([party - 0.9, party], [PARTY_DOORS[1][0], PARTY_DOORS[1][0] + 0.04]);
-  // Right: stairs, bathroom under the upper flight, then one open dining room and kitchen up to the back wall.
+  // Right: living room, stairs, bathroom under the upper flight, then one open dining room and kitchen up to the back wall.
   one.across(5.96, [1.4, RIGHT]);
   // Storage room under the lower flight, with a low door from the corridor that follows the stairs.
-  one.floor([right.x[0], RIGHT], [6.08, 7.16], KITCHEN);
+  one.wood([right.x[0], RIGHT], [6.08, 7.16]);
   for (let i = 0; i < 6; i++) {
     const under = FIRST.floor + (i + 1) * RISER - TREAD_DEPTH;
     const from = right.x[0] + i * 0.245;
@@ -250,11 +290,12 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   one.along(2.97, [7.26, 8.5], [7.45, 8.2]);
   one.leaf([3.09, 3.84], [8.16, 8.2]);
   one.across(8.5, [1.83, RIGHT]);
-  one.floor([3.09, RIGHT], [7.26, 8.5], TILE);
-  one.floor([PARTY, 1.4], [5.83, 7.26], KITCHEN);
-  one.floor([PARTY, 2.97], [7.26, 8.5], KITCHEN);
-  one.floor([PARTY, 1.83], [8.5, 8.62], KITCHEN);
-  one.floor([PARTY, RIGHT], [8.62, 16.1], KITCHEN);
+  one.tiles([3.09, RIGHT], [7.26, 8.5]);
+  one.wood([PARTY, RIGHT], [1.01, 5.96]);
+  one.wood([PARTY, 1.4], [5.96, 7.26]);
+  one.wood([PARTY, 2.97], [7.26, 8.5]);
+  one.wood([PARTY, 1.83], [8.5, 8.62]);
+  one.wood([PARTY, RIGHT], [8.62, 16.1]);
 
   // Second floor slab, open only above the right staircase.
   const slab = (x: Span, y: Span) => box(upper, x, y, [FIRST.ceiling, SECOND.floor], SLAB);
@@ -267,44 +308,44 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   slab([0.34, 5.445], [right.y[1], BACK.right]);
 
   // Second floor walls.
-  const two = storey(upper, roof, SECOND, OAK);
+  const two = storey(upper, roof, SECOND);
   shell(two);
   two.outer([PARTY, RIGHT], [BACK.right - OUTER, BACK.right]);
   windowWall(upper, panes, true, [LEFT, RIGHT], [1.01, 1.16], [SECOND.floor, SECOND.ceiling], FRONT_WINDOWS, 1.01, 1, 0.06, GLASS);
   box(upper, PARTY_WALL, [1.16, BACK.kitchen], [SECOND.floor, SECOND.ceiling], PAINT);
   // Left: bedroom, bathroom, family room, rear bedroom.
-  two.across(4.6, [LEFT, party], [-0.75, 0.15]);
-  two.along(-2.84, [4.72, 5.96], [5.21, 5.93]);
+  two.across(SUITE_WALL - WALL, [LEFT, party], [-0.75, 0.15]);
+  two.along(-2.84, [SUITE_WALL, 5.96], [5.21, 5.93]);
   two.leaf([-2.72, -2], [5.89, 5.93]);
-  // Behind each front bedroom, open to it: a walk-in closet with its own door to the family room, and a bathroom.
+  // Behind each front bedroom, open to it: a Japanese style washroom with its own door to the family room, and a bathroom.
   for (const x of UPPER_SCREENS)
-    for (const y of [[4.75, 5.27], [5.3, 5.93]] as Span[]) box(panes, [x + 0.011, x + 0.019], y, [SECOND.floor + 0.07, SECOND.floor + 2.05], PATTERNED_GLASS, false);
+    for (const y of [[SUITE_WALL + 0.03, 5.27], [5.3, 5.93]] as Span[]) box(panes, [x + 0.011, x + 0.019], y, [SECOND.floor + 0.07, SECOND.floor + 2.05], PATTERNED_GLASS, false);
   two.across(5.96, [LEFT, party], [-0.75, 0.15]);
   two.leaf([0.15, 0.19], [5.06, 5.96]);
   two.across(12.63, [KITCHEN_X + OUTER, party], [-0.75, 0.15]);
   two.leaf([0.15, 0.19], [12.75, 13.65]);
-  two.floor([LEFT, party], [1.16, 4.6], OAK);
-  two.floor([LEFT, -2.84], [4.72, 5.96], TILE);
-  two.floor([-2.72, party], [4.72, 6.08], OAK);
-  two.floor([LEFT, party], [6.08, 12.6], OAK);
-  two.floor([-3.23, party], [12.75, 17.9], OAK);
+  two.wood([LEFT, party], [1.16, SUITE_WALL - WALL]);
+  two.tiles([LEFT, -2.84], [SUITE_WALL, 5.96]);
+  two.wood([-2.72, party], [SUITE_WALL, 5.96]);
+  two.wood([LEFT, party], [6.08, 12.6]);
+  two.wood([-3.23, party], [12.75, 17.9]);
   // Right.
-  two.across(4.6, [PARTY, RIGHT], [0.53, 1.43]);
-  two.along(2.93, [4.72, 5.96], [5.21, 5.93]);
+  two.across(SUITE_WALL - WALL, [PARTY, RIGHT], [0.53, 1.43]);
+  two.along(2.93, [SUITE_WALL, 5.96], [5.21, 5.93]);
   two.leaf([2.21, 2.93], [5.89, 5.93]);
   two.across(5.96, [PARTY, RIGHT], [0.53, 1.43]);
   two.leaf([0.49, 0.53], [5.06, 5.96]);
   two.across(right.y[1], [1.7, RIGHT]);
   two.across(12.69, [PARTY, RIGHT], [0.53, 1.43]);
   two.leaf([0.49, 0.53], [12.81, 13.71]);
-  two.floor([PARTY, RIGHT], [1.16, 4.6], OAK);
-  two.floor([3.05, RIGHT], [4.72, 5.96], TILE);
-  two.floor([PARTY, 2.93], [4.72, 5.96], OAK);
-  two.floor([PARTY, right.x[0]], [5.96, right.split], OAK);
-  two.floor([PARTY, right.arrival], [right.split, right.y[1]], OAK);
-  two.floor([PARTY, 1.7], [right.y[1], 8.62], OAK);
-  two.floor([PARTY, RIGHT], [8.62, 12.69], OAK);
-  two.floor([PARTY, RIGHT], [12.81, 16.1], OAK);
+  two.wood([PARTY, RIGHT], [1.16, SUITE_WALL - WALL]);
+  two.tiles([3.05, RIGHT], [SUITE_WALL, 5.96]);
+  two.wood([PARTY, 2.93], [SUITE_WALL, 5.96]);
+  two.wood([PARTY, right.x[0]], [5.96, right.split]);
+  two.wood([PARTY, right.arrival], [right.split, right.y[1]]);
+  two.wood([PARTY, 1.7], [right.y[1], 8.62]);
+  two.wood([PARTY, RIGHT], [8.62, 12.69]);
+  two.wood([PARTY, RIGHT], [12.81, 16.1]);
 
   /** Treads from x in steps of `run`, the first one `risers` above the first floor. */
   function flight(patch: Patch, x: number, y: Span, run: number, risers: number, count: number) {

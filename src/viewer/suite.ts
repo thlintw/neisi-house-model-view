@@ -1,4 +1,4 @@
-import { box, UPPER_SCREENS } from './interior.ts';
+import { box, SUITE_WALL, UPPER_SCREENS } from './interior.ts';
 import type { Patch } from './planting.ts';
 
 type Span = readonly [number, number];
@@ -10,6 +10,7 @@ const METAL = 0x8d9294;
 const WOOD = 0xc4a07a;
 const DARK = 0x5d4a33;
 const MIRROR = 0xa9bcc2;
+const TOWELS = [0xf1efe9, 0xc9d3cf, 0xdccfbd];
 const CLOTHES = [0x7b8c92, 0xd8d0c2, 0x59636b, 0xa98f7a, 0xe4e1d9, 0x6f7f6c, 0x8f7f86];
 
 /** Drawing helpers for one patch, with heights measured from the finished floor. */
@@ -89,65 +90,97 @@ export function suite(): Patch {
 }
 
 /**
- * Fittings between the second floor front bedrooms and family rooms (y 4.72-5.96). Everything stands
- * against the bedroom wall, which leaves a straight way along the other wall from the closet to the shower.
+ * Fittings between the second floor front bedrooms and family rooms (up to y = 5.96). Everything stands
+ * against the bedroom wall, which leaves a straight way along the other wall from the washroom to the shower.
  */
 export function upperSuites(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
   const { place, oval } = tools(patch, 3.36);
-  const wall = 4.72;
+  const wall = SUITE_WALL;
+  /** Round disc facing the room, for the washer door. */
+  function porthole([u, height]: Span, radius: number, [from, to]: Span, colour: number) {
+    const rings = 40;
+    for (let i = 0; i < rings; i++) {
+      const [low, high] = [i, i + 1].map((k) => height - radius + (2 * radius * k) / rings);
+      const half = Math.sqrt(Math.max(0, radius ** 2 - ((low + high) / 2 - height) ** 2));
+      place([u - half, u + half], [from, to], [low, high], colour);
+    }
+  }
+  /** Folded towels side by side on a shelf. */
+  function towels(from: number, to: number, z: number) {
+    const count = Math.max(1, Math.round((to - from) / 0.25));
+    const width = (to - from) / count;
+    for (let i = 0; i < count; i++)
+      for (let k = 0; k < 3; k++) place([from + i * width + 0.01, from + (i + 1) * width - 0.01], [wall + 0.03, wall + 0.27], [z + k * 0.06, z + k * 0.06 + 0.052], TOWELS[(i + k) % 3]);
+  }
   // `door` is the bathroom face of the wall with the door, `out` the direction from there to the outer wall.
-  for (const { door, out, end, closet } of [
-    { door: -2.84, out: -1, end: 2.44, closet: 1.87 },
-    { door: 3.05, out: 1, end: 2.23, closet: 1.4 },
+  for (const { door, out, end, room } of [
+    { door: -2.84, out: -1, end: 2.44, room: 1.87 },
+    { door: 3.05, out: 1, end: 2.23, room: 1.4 },
   ]) {
     const span = (from: number, to: number): Span => {
       const [a, b] = [door + out * from, door + out * to];
       return [Math.min(a, b), Math.max(a, b)];
     };
 
-    // Closet: 55 cm deep open unit, one bay for hanging and one with shelves.
-    const near = -0.13;
-    const far = -0.12 - closet;
-    const middle = (near + far) / 2;
-    place(span(far, near), [wall, wall + 0.012], [0, 2.3], WOOD);
-    for (const u of [near, middle, far]) place(span(u - 0.01, u + 0.01), [wall, 5.27], [0, 2.3], WOOD);
-    for (const z of [0.06, 2.282]) place(span(far, near), [wall, 5.27], [z, z + 0.018], WOOD);
-    for (const z of [0.5, 0.9, 1.3, 1.7]) place(span(far, middle), [wall, 5.25], [z, z + 0.018], WOOD);
-    place(span(middle, near), [4.98, 5.005], [1.95, 1.975], METAL);
-    const count = Math.floor((near - middle - 0.12) / 0.06);
-    for (let i = 0; i < count; i++) {
-      const u = middle + 0.06 + i * 0.06;
-      place(span(u, u + 0.025), [4.78, 5.22], [i % 3 ? 0.95 : 0.7, 1.94], CLOTHES[i % CLOTHES.length]);
-    }
-    for (const [i, z] of [0.078, 0.518, 0.918, 1.318].entries())
-      place(span(far + 0.08, middle - 0.12 - 0.08 * (i % 2)), [4.8, 5.18], [z, z + 0.14 + 0.05 * (i % 3)], CLOTHES[(i * 2 + 1) % CLOTHES.length]);
+    // Japanese style washroom. Next to the bathroom door a 60 cm front-loading washer on its pan, with a cabinet above.
+    const washer = span(-0.76, -0.14);
+    const middle = (washer[0] + washer[1]) / 2;
+    place(washer, [wall, wall + 0.64], [0, 0.05], WHITE);
+    place([washer[0] + 0.01, washer[1] - 0.01], [wall + 0.03, wall + 0.6], [0.05, 1.05], WHITE);
+    place([washer[0] + 0.03, washer[1] - 0.03], [wall + 0.6, wall + 0.605], [0.93, 1.02], BASIN);
+    porthole([middle, 0.55], 0.215, [wall + 0.6, wall + 0.625], METAL);
+    porthole([middle, 0.55], 0.165, [wall + 0.625, wall + 0.632], 0x3b4448);
+    place(washer, [wall, wall + 0.35], [1.7, 2.25], WOOD);
+    place([middle - 0.002, middle + 0.002], [wall + 0.35, wall + 0.352], [1.71, 2.24], DARK);
+    place(washer, [wall, wall + 0.3], [1.36, 1.38], WOOD);
+    towels(washer[0] + 0.05, washer[1] - 0.05, 1.38);
 
-    // Dry side: 60 x 42 cm vanity with mirror, then the toilet.
-    place(span(0.04, 0.64), [wall, 5.13], [0.35, 0.8], WOOD);
-    place(span(0.03, 0.65), [wall, 5.14], [0.8, 0.83], WHITE);
-    const basin: Span = [door + out * 0.34, 4.95];
-    oval(basin, [0.22, 0.14], [0.83, 0.86], WHITE);
-    oval(basin, [0.2, 0.12], [0.86, 0.862], BASIN);
-    place([basin[0] - 0.012, basin[0] + 0.012], [4.745, 4.77], [0.83, 1.02], METAL);
-    place([basin[0] - 0.012, basin[0] + 0.012], [4.745, 4.89], [1, 1.02], METAL);
-    place(span(0.06, 0.62), [wall, wall + 0.02], [1.1, 1.95], MIRROR);
+    // Vanity with a one-piece basin top, drawers and a three-door mirror cabinet with a light.
+    const wide = room > 1.6;
+    const vanity = span(wide ? -1.67 : -1.52, -0.77);
+    const centre = (vanity[0] + vanity[1]) / 2;
+    place(vanity, [wall, wall + 0.48], [0.08, 0.76], WOOD);
+    place([vanity[0], vanity[1]], [wall + 0.48, wall + 0.482], [0.4, 0.404], DARK);
+    place([centre - 0.002, centre + 0.002], [wall + 0.48, wall + 0.482], [0.09, 0.4], DARK);
+    place(vanity, [wall, wall + 0.5], [0.76, 0.8], WHITE);
+    place(vanity, [wall, wall + 0.02], [0.8, 0.95], WHITE);
+    oval([centre, wall + 0.27], [0.26, 0.17], [0.8, 0.803], BASIN);
+    place([centre - 0.015, centre + 0.015], [wall + 0.05, wall + 0.08], [0.8, 0.98], METAL);
+    place([centre - 0.015, centre + 0.015], [wall + 0.05, wall + 0.22], [0.96, 0.98], METAL);
+    place(vanity, [wall, wall + 0.14], [1.02, 1.85], WHITE);
+    const third = (vanity[1] - vanity[0]) / 3;
+    for (let i = 0; i < 3; i++) place([vanity[0] + i * third + 0.004, vanity[0] + (i + 1) * third - 0.004], [wall + 0.14, wall + 0.146], [1.025, 1.845], MIRROR);
+    place(vanity, [wall, wall + 0.12], [1.87, 1.92], 0xfff6df);
+
+    // Tall narrow shelf for towels and laundry baskets, where there is room for it.
+    if (wide) {
+      const shelf = span(-1.99, -1.68);
+      for (const x of [shelf[0], shelf[1] - 0.018]) place([x, x + 0.018], [wall, wall + 0.45], [0, 2.25], WOOD);
+      for (const z of [0.05, 0.55, 0.95, 1.35, 1.75, 2.232]) place(shelf, [wall, wall + 0.45], [z, z + 0.018], WOOD);
+      place([shelf[0] + 0.03, shelf[1] - 0.03], [wall + 0.05, wall + 0.42], [0.068, 0.42], 0xcdb58f);
+      for (const z of [0.568, 0.968, 1.368]) towels(shelf[0] + 0.03, shelf[1] - 0.03, z);
+    }
+    // Bath mat in front of the bathroom door.
+    place(span(-0.74, -0.18), [wall + 0.72, wall + 1.12], [0, 0.012], 0xb9c4bf);
+
+    // Dry side of the bathroom: the toilet.
     const screen = Math.abs((out > 0 ? UPPER_SCREENS[1] : UPPER_SCREENS[0] + 0.03) - door);
-    const toilet = door + (out * (0.64 + screen)) / 2;
+    const toilet = door + (out * screen) / 2;
     place([toilet - 0.19, toilet + 0.19], [wall, wall + 0.17], [0.38, 0.8], WHITE);
-    place([toilet - 0.11, toilet + 0.11], [wall, 5.08], [0, 0.38], WHITE);
-    oval([toilet, 5.1], [0.185, 0.235], [0.2, 0.41], WHITE);
-    oval([toilet, 5.1], [0.175, 0.225], [0.41, 0.435], WHITE);
+    place([toilet - 0.11, toilet + 0.11], [wall, wall + 0.36], [0, 0.38], WHITE);
+    oval([toilet, wall + 0.38], [0.185, 0.235], [0.2, 0.41], WHITE);
+    oval([toilet, wall + 0.38], [0.175, 0.225], [0.41, 0.435], WHITE);
 
     // Wet side: kerb, frame of the glass screen with its door, rain shower on the outer wall, drain.
     place(span(screen - 0.02, screen + 0.05), [wall, 5.96], [0, 0.05], WHITE);
     place(span(screen, screen + 0.03), [wall, 5.96], [2.03, 2.06], METAL);
     for (const y of [wall, 5.27, 5.93]) place(span(screen, screen + 0.03), [y, y + 0.03], [0.05, 2.03], METAL);
     place(span(screen - 0.04, screen - 0.02), [5.36, 5.38], [0.9, 1.2], METAL);
-    place(span(end - 0.03, end - 0.015), [5.33, 5.345], [1, 2.15], METAL);
-    place(span(end - 0.38, end - 0.015), [5.33, 5.345], [2.135, 2.15], METAL);
-    oval([door + out * (end - 0.38), 5.338], [0.11, 0.11], [2.115, 2.135], METAL);
-    place(span(end - 0.05, end), [5.22, 5.46], [0.98, 1.03], METAL);
+    place(span(end - 0.03, end - 0.015), [5.23, 5.245], [1, 2.15], METAL);
+    place(span(end - 0.38, end - 0.015), [5.23, 5.245], [2.135, 2.15], METAL);
+    oval([door + out * (end - 0.38), 5.238], [0.11, 0.11], [2.115, 2.135], METAL);
+    place(span(end - 0.05, end), [5.12, 5.36], [0.98, 1.03], METAL);
     place(span(end - 0.2, end - 0.1), [5.8, 5.9], [0, 0.008], METAL);
   }
   return patch;
