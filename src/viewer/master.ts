@@ -1,9 +1,8 @@
-import { FLOOR as GROUND, kit, random, standing } from './furnish.ts';
+import { kitAt, random } from './furnish.ts';
 import { PARTY_WALL, SUITE_WALL } from './interior.ts';
 import type { Vec3 } from './math.ts';
 import type { Patch } from './planting.ts';
 import { at } from './shapes.ts';
-import { tools } from './suite.ts';
 
 const FLOOR = 3.36;
 /** Top of the tatami platform, see tatami.ts. */
@@ -23,21 +22,10 @@ const BRANCH = 0x6b5a48;
 const LEAVES = [0x7d8b69, 0x8c9a77, 0x6f7f5e];
 const p = (x: number, y: number, z: number): Vec3 => [x, y, FLOOR + z];
 
-function drawing(patch: Patch) {
-  const draw = kit(patch);
-  const up = FLOOR - GROUND;
-  return {
-    ...tools(patch, FLOOR),
-    ...draw,
-    turned: (x: number, y: number, profile: [number, number][], colour: number, count = 28) => draw.turned(x, y, profile.map(([r, z]) => [r, z + up]), colour, count),
-    stand: (x: number, y: number, angle = 0) => standing(x, y, angle, up),
-  };
-}
-
 /** Plain furniture of the main bedroom in oak, linen and paper, on and around the L-shaped tatami platform. */
 export function master(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
-  const { place, face, rod, cushion, turned, leaf, stand } = drawing(patch);
+  const { place, face, rod, cushion, turned, leaf, stand } = kitAt(patch, FLOOR);
   const { left, right, front, rear } = ROOM;
 
   // Headboard of upright slats, with a ledge that hides a strip of light.
@@ -133,7 +121,7 @@ export function master(): Patch {
 /** Paper lamp of the main bedroom, which the plan view leaves out. */
 export function masterCeiling(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
-  const { rod, turned } = drawing(patch);
+  const { rod, turned } = kitAt(patch, FLOOR);
   const [x, y, z, r] = [-2.35, 2.35, 2.62, 0.27];
   const top = ROOM.ceiling;
   rod(p(x, y, z + 0.2), p(x, y, top - 0.01), 0.004, CHARCOAL, 8);

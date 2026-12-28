@@ -45,6 +45,7 @@ const OVERALL: View[] = [
 /** Views of one room, by the second row: from the eyes of a person who can walk on, 1.6 m above the floor. */
 const ROOMS: View[] = [
   { title: '車庫', eye: [-2.7, -3.25, 1.72], target: [-2.66, 5, 1.21], span: 8, hidden: [], walk: true },
+  { title: '車庫收納', eye: [-2.62, 6.75, 1.73], target: [-3.35, 8.4, 1.2], span: 4.6, hidden: [], walk: true },
   { title: '客廳', eye: [2.95, 1.35, 1.75], target: [2.75, 4.6, 0.95], span: 5.8, hidden: [], walk: true },
   { title: '廚房', eye: [0.85, 12.2, 1.75], target: [3.6, 15.2, 1.05], span: 6.2, hidden: [], walk: true },
   { title: '餐廳', eye: [0.8, 9.45, 1.75], target: [4.1, 10.95, 0.95], span: 6.6, hidden: [], walk: true },

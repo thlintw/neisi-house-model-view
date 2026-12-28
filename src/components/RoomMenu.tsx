@@ -24,10 +24,10 @@ export function RoomMenu(props: Props) {
         </ToolButton>
       </div>
       <Show when={props.open}>
-        <div id="room-menu" role="group" aria-label={ROOMS.title} class="panel pointer-events-auto grid max-h-[calc(100dvh-180px)] w-full grid-cols-3 gap-1 [@media(max-height:500px)]:grid-cols-5 overflow-auto p-1.5">
+        <div id="room-menu" role="group" aria-label={ROOMS.title} class="panel pointer-events-auto grid max-h-[calc(100dvh-180px)] w-full grid-cols-4 gap-1 overflow-auto p-1.5">
           <For each={ROOMS.views}>
             {(view, i) => (
-              <ToolButton class="min-h-11 px-2 text-[14px]" pressed={props.active === ROOMS.first + i()} onClick={() => props.onSelect(ROOMS.first + i())}>
+              <ToolButton class="min-h-11 px-1 text-[14px] [@media(max-height:500px)]:min-h-10" pressed={props.active === ROOMS.first + i()} onClick={() => props.onSelect(ROOMS.first + i())}>
                 {view.title}
               </ToolButton>
             )}

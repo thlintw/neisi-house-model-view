@@ -93,3 +93,15 @@ export function kit(patch: Patch) {
   }
   return { ...draw, bar, cushion, pillow, turned, leaf, books };
 }
+
+/** The same helpers together with those of `tools`, with heights measured from another floor. */
+export function kitAt(patch: Patch, floor: number) {
+  const draw = kit(patch);
+  const up = floor - FLOOR;
+  return {
+    ...tools(patch, floor),
+    ...draw,
+    turned: (x: number, y: number, profile: [number, number][], colour: number, count = 28) => draw.turned(x, y, profile.map(([r, z]) => [r, z + up]), colour, count),
+    stand: (x: number, y: number, angle = 0) => standing(x, y, angle, up),
+  };
+}
