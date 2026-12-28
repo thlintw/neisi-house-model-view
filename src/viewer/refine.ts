@@ -1,9 +1,13 @@
 import { carFaces, type CarMesh } from './cars.ts';
-import { dining, storage, television } from './furniture.ts';
+import { dining, diningHung } from './dining.ts';
+import { elders, eldersCeiling } from './elders.ts';
+import { storage } from './furniture.ts';
 import { BACK, interior, KITCHEN_X, PARTY_WALL } from './interior.ts';
 import { kitchen, type KitchenData } from './kitchen.ts';
 import { ceilingLights, rooms as upperRooms } from './rooms.ts';
+import { living, livingCeiling } from './living.ts';
 import { music } from './music.ts';
+import { storeroom } from './storeroom.ts';
 import { suite, upperSuites } from './suite.ts';
 import { workshop } from './workshop.ts';
 import { tatami } from './tatami.ts';
@@ -93,13 +97,6 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     points[i + 1] += 0.5;
   });
 
-  // Turn the sofa, coffee table and lamp a quarter, so that the sofa stands against the right wall.
-  move(201560, 202172, (i) => {
-    const [x, y] = [points[i], points[i + 1]];
-    points[i] = 5.26 + y - 4.95;
-    points[i + 1] = 3.75 + 3.45 - x;
-  });
-
   // Paint the first floor front wall the same off-white as the balcony above it.
   for (let i = 195752; i < 195788; i++) faces[i * 4 + 3] = faces[9404 * 4 + 3];
 
@@ -130,14 +127,14 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
   const units = kitchen(kitchenData, kitchenBuffer);
   const additions: Record<string, number[]> = {
     main: append(rooms.main),
-    upper: append(rooms.upper),
+    upper: [...append(rooms.upper), ...append(livingCeiling()), ...append(diningHung()), ...append(eldersCeiling())],
     roof: [...indices, ...append(rooms.roof), ...append(ceilingLights())],
     panes: append(rooms.panes),
     patterned: append(rooms.patterned),
     kitchen: append(units.base),
     kitchenSteel: append(units.steel),
     kitchenHung: append(units.hung),
-    living: [...append(dining()), ...append(suite()), ...append(television()), ...append(storage())],
+    living: [...append(dining()), ...append(suite()), ...append(elders()), ...append(storeroom()), ...append(living()), ...append(storage())],
     livingUpper: [...append(upperSuites()), ...append(tatami()), ...append(upperRooms()), ...append(music()), ...append(workshop())],
     plants: leaves,
     cars: vehicles,
@@ -165,7 +162,8 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     else if (name === 'upper') segment(name, [a, 9440], [9656, 9776], [10280, 10292], [17492, 17864], [34664, 35372], [42572, 42944], [42992, 43016]);
     else if (name === 'rear') continue;
     else if (name === 'cars') segment(name);
-    else if (name === 'living') segment(name, [200088, b]);
+    // Only the curtains; the sofa, the table and the lamp are replaced.
+    else if (name === 'living') segment(name, [200088, 201560], [202172, b]);
     // Plain wall without the V16 cladding boards.
     else if (name === 'front') segment(name, [a, 195788], [196196, 196256], [196448, b]);
     else if (name === 'roof') segment(name, [a, b], [125076, 125088], [125100, 125112]);

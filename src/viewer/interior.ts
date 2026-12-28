@@ -132,6 +132,9 @@ const REAR_WINDOW = { z: [4.3, 5.9] as Span, lights: 3, transom: 5.4, frame: 0.0
 const REAR_LEFT_WINDOW: Opening = { ...REAR_WINDOW, at: [-2.35, -0.55] };
 const REAR_RIGHT_WINDOW: Opening = { ...REAR_WINDOW, at: [1.95, 3.95] };
 
+/** First floor back window of the parents' bedroom. The plan shows none here either. */
+const ELDERS_WINDOW: Opening = { at: [-4.95, -3.65], z: [1.05, 2.55], lights: 2, transom: 2.17, frame: 0.05 };
+
 /** Openings that let daylight in, for the renderer: rectangle, the way the light goes, and the room it reaches. */
 export interface Daylight {
   at: Span;
@@ -219,6 +222,8 @@ export const DAYLIGHT: Daylight[] = [
   // Kitchen and dining room.
   { at: [1.78, 4.15], z: KITCHEN_WINDOW.z, wall: BACK.right - 0.15, inwards: [0, -1], room: { x: RIGHT_ROOMS, y: [8.62, 16.1] }, lights: 4, sunny: false },
   { at: KITCHEN_RIGHT_WINDOWS[0].at, z: KITCHEN_WINDOW.z, wall: 5.28, inwards: [-1, 0], room: { x: RIGHT_ROOMS, y: [8.62, 16.1] }, lights: 2, sunny: false },
+  // The parents' bedroom.
+  { at: ELDERS_WINDOW.at, z: ELDERS_WINDOW.z, wall: BACK.left - 0.15, inwards: [0, -1], room: { x: [-5.28, -1.72], y: [8.62, 12.61] }, lights: 2, sunny: false },
   // Back rooms upstairs.
   { at: REAR_LEFT_WINDOW.at, z: REAR_WINDOW.z, wall: BACK.kitchen - 0.15, inwards: [0, -1], room: { x: [-3.23, PARTY_WALL[0]], y: [12.75, 17.9] }, lights: 3, sunny: false },
   { at: REAR_RIGHT_WINDOW.at, z: REAR_WINDOW.z, wall: BACK.right - 0.15, inwards: [0, -1], room: { x: RIGHT_ROOMS, y: [12.81, 16.1] }, lights: 3, sunny: false },
@@ -261,11 +266,9 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   const LEFT = -5.28;
   const RIGHT = 5.28;
 
-  /** Outer walls behind the original front block, the same on both storeys. */
-  function shell({ outer }: ReturnType<typeof storey>, back = true) {
-    outer([LEFT, KITCHEN_X], [BACK.left - OUTER, BACK.left]);
+  /** Outer side wall of the rear room, the same on both storeys. */
+  function shell({ outer }: ReturnType<typeof storey>) {
     outer([KITCHEN_X, KITCHEN_X + OUTER], [BACK.left - OUTER, BACK.kitchen]);
-    if (back) outer([KITCHEN_X + OUTER, party], [BACK.kitchen - OUTER, BACK.kitchen]);
   }
 
   /** White half-glazed door in the back wall of the kitchen, from the left end of the wall to the door's right jamb. */
@@ -303,6 +306,8 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   const one = storey(main, upper, FIRST);
   shell(one);
   const storeyHeight: Span = [FIRST.floor, FIRST.ceiling];
+  windowWall(main, patterned, true, [LEFT, KITCHEN_X], [BACK.left - OUTER, BACK.left], storeyHeight, [ELDERS_WINDOW], BACK.left - OUTER, 1, 0.015, PATTERNED_GLASS);
+  one.outer([KITCHEN_X + OUTER, party], [BACK.kitchen - OUTER, BACK.kitchen]);
   const back = BACK.right - OUTER;
   yardDoor([PARTY, YARD_DOOR[1]], [back, BACK.right], storeyHeight);
   windowWall(main, patterned, true, [YARD_DOOR[1], RIGHT], [back, BACK.right], storeyHeight, KITCHEN_BACK_WINDOWS, back, 1, 0.015, PATTERNED_GLASS);
@@ -311,22 +316,19 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   one.across(right.y[1], [LEFT, party]);
   one.along(-1.72, [8.62, 12.63], [9.5, 10.4]);
   one.across(12.63, [KITCHEN_X + OUTER, party], [-3.07, -2.17]);
-  one.leaf([-3.07, -3.03], [11.73, 12.63]);
-  one.leaf([-2.62, -1.72], [9.5, 9.54]);
   one.wood([LEFT, -1.72], [8.62, 12.6]);
   one.wood([-1.6, party], [8.62, 10.61]);
   one.tiles([-1.6, party], [10.61, 12.63]);
   one.across(10.55, [-1.6, party], [-1.15, -0.4]);
   one.leaf([-0.44, -0.4], [9.8, 10.55]);
-  // Glass screen with a 70 cm door, on a low kerb, between the dry side and the 90 cm deep shower.
+  // Glass screen with a 70 cm wide way in without a door or a step, between the dry side and the 90 cm deep shower.
   const screen = (x: Span, z: Span, y: Span = [11.7, 11.73]) => box(main, x, y, [FIRST.floor + z[0], FIRST.floor + z[1]], SCREEN);
-  box(main, [-1.6, party], [11.67, 11.76], [FIRST.floor, FIRST.floor + 0.07], FRAME);
+  box(main, [-1.6, party], [11.67, 11.76], [FIRST.floor, FIRST.floor + 0.024], SCREEN);
   screen([-1.6, party], [2.05, 2.08]);
-  for (const x of [-1.6, -1.145, -0.415, party - 0.03]) screen([x, x + 0.03], [0.07, 2.05]);
-  screen([-0.5, -0.48], [0.9, 1.2], [11.66, 11.68]);
-  for (const x of [[-1.57, -1.145], [-1.115, -0.415], [-0.385, party - 0.03]] as Span[]) box(patterned, x, [11.711, 11.719], [FIRST.floor + 0.07, FIRST.floor + 2.05], PATTERNED_GLASS, false);
+  for (const x of [-1.6, -1.145, -0.415, party - 0.03]) screen([x, x + 0.03], [0.024, 2.05]);
+  for (const x of [[-1.57, -1.145], [-0.385, party - 0.03]] as Span[]) box(patterned, x, [11.711, 11.719], [FIRST.floor + 0.024, FIRST.floor + 2.05], PATTERNED_GLASS, false);
   one.wood([-3.23, party], [12.75, 17.9]);
-  // Wall between the houses, with doors from the garage to the living room and from the kitchen to the left rear room.
+  // Wall between the houses, with a door from the garage to the living room and an open doorway from the kitchen to the storage space.
   let wallFrom = 1.01;
   for (const door of PARTY_DOORS) {
     box(main, PARTY_WALL, [wallFrom, door[0]], storeyHeight, PAINT);
@@ -336,7 +338,6 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   }
   box(main, PARTY_WALL, [wallFrom, BACK.kitchen], storeyHeight, PAINT);
   one.leaf([PARTY, PARTY + 0.9], [PARTY_DOORS[0][0], PARTY_DOORS[0][0] + 0.04]);
-  one.leaf([party - 0.9, party], [PARTY_DOORS[1][0], PARTY_DOORS[1][0] + 0.04]);
   // Right: living room, stairs, bathroom under the upper flight, then one open dining room and kitchen up to the back wall.
   one.across(5.96, [1.4, RIGHT]);
   // Storage room under the lower flight, with a low door from the corridor that follows the stairs.
@@ -373,7 +374,8 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
 
   // Second floor walls.
   const two = storey(upper, roof, SECOND);
-  shell(two, false);
+  shell(two);
+  two.outer([LEFT, KITCHEN_X], [BACK.left - OUTER, BACK.left]);
   const upperHeight: Span = [SECOND.floor, SECOND.ceiling];
   windowWall(upper, panes, true, [KITCHEN_X + OUTER, party], [BACK.kitchen - OUTER, BACK.kitchen], upperHeight, [REAR_LEFT_WINDOW], BACK.kitchen - OUTER, 1, 0.015, GLASS);
   windowWall(upper, panes, true, [PARTY, RIGHT], [back, BACK.right], upperHeight, [REAR_RIGHT_WINDOW], back, 1, 0.015, GLASS);

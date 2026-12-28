@@ -10,7 +10,7 @@ export function ViewNav(props: { active: number; onSelect: (index: number) => vo
           <div
             role="group"
             aria-label={group.title}
-            class={['panel pointer-events-auto flex max-w-full gap-[5px] overflow-auto p-1.5 max-wide:grid max-wide:w-full max-wide:gap-0.5', group.first ? 'max-wide:grid-cols-5' : 'max-wide:grid-cols-6']}
+            class={['panel pointer-events-auto flex max-w-full flex-wrap justify-center gap-[5px] overflow-auto p-1.5 max-wide:grid max-wide:w-full max-wide:gap-0.5', group.first ? 'max-wide:grid-cols-5' : 'max-wide:grid-cols-6']}
           >
             <For each={group.views}>
               {(view, i) => (
