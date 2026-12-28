@@ -17,22 +17,22 @@ const SILVER = 0xc7cacb;
 const GLOW = 0xfff3d2;
 
 /**
- * Her half of the study (x 0.415 to 2.25, y 1.16 to 4.39). The way from the room door to his half runs through the
- * middle and along the windows, so everything stands against the sides. Desk and books are on the wall between the houses, a reading chair and drawers on the
- * back of the shelves that divide the room.
+ * Left half of the study (x 0.415 to 2, y 1.16 to 4.39). The way from the room door to the right half runs through the
+ * middle and along the windows, so everything stands against the sides: desk and books on the wall between the houses,
+ * drawers on the side of the shelves that divide the room.
  */
-export function herStudy(): Patch {
+export function leftStudy(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
-  const { place, oval, bar, rod, board, cushion, pillow, turned, leaf, books, stand } = kitAt(patch, FLOOR);
+  const { place, oval, bar, rod, board, cushion, turned, leaf, books, stand } = kitAt(patch, FLOOR);
   const p = (x: number, y: number, z: number): Vec3 => [x, y, FLOOR + z];
   const wall = 0.415;
 
-  // Linen panels in an oak frame, which close the back of the shelves.
+  // Linen panels in an oak frame, which close the side of the shelves.
   const [y, Y] = DIVIDER.y;
   const panel = DIVIDER.x[0] - 0.025;
   place([panel + 0.008, DIVIDER.x[0] - 0.002], [y, Y], [0.04, 2.1], LINEN);
-  for (let i = 0; i <= 3; i++) {
-    const v = y + ((Y - y - 0.035) * i) / 3;
+  for (let i = 0; i <= 2; i++) {
+    const v = y + ((Y - y - 0.035) * i) / 2;
     place([panel, DIVIDER.x[0] - 0.002], [v, v + 0.035], [0, 2.1], OAK);
   }
   for (const z of [0.04, 2.065]) place([panel, DIVIDER.x[0] - 0.002], [y, Y], [z, z + 0.035], OAK);
@@ -98,48 +98,31 @@ export function herStudy(): Patch {
   place([wall + 0.075, wall + 0.078], [2.97, 3.18], [1.38, 1.54], LINEN);
   for (const [v, colour] of [[2.47, SAND], [2.9, ROSE]] as const) place(back, [v, v + 0.34], [1.68, 1.84], colour);
 
-  // Reading chair with its back to the divider.
-  const chair: Span = [1.88, 3];
-  const seat = stand(chair[0], chair[1], -Math.PI / 2);
-  for (const a of [-0.24, 0.24]) for (const b of [-0.24, 0.24]) {
-    const [c, s] = [seat.along, seat.across];
-    const [u, v] = [chair[0] + c[0] * a + s[0] * b, chair[1] + c[1] * a + s[1] * b];
-    bar(p(u, v, 0.2), p(u, v, 0), 0.03, OAK);
-  }
-  cushion(seat, [-0.32, 0.32], [-0.31, 0.32], [0.18, 0.31], 0.05, SAGE);
-  cushion(seat, [-0.23, 0.23], [-0.33, 0.2], [0.3, 0.43], 0.05, SAGE);
-  for (const a of [-1, 1]) cushion(seat, a < 0 ? [-0.33, -0.23] : [0.23, 0.33], [-0.3, 0.3], [0.25, 0.57], 0.045, SAGE);
-  cushion(seat, [-0.32, 0.32], [0.2, 0.33], [0.25, 0.86], 0.055, SAGE);
-  pillow(leaning(seat, 0, 0.12, 0.6, 0.25), 0.18, 0.06, LINEN, ROSE);
-  // Side table with a cup, and a floor lamp next to the chair.
-  oval([1.86, 3.47], [0.115, 0.115], [0.47, 0.49], OAK);
-  oval([1.86, 3.47], [0.015, 0.015], [0.02, 0.47], EDGE);
-  oval([1.86, 3.47], [0.09, 0.09], [0, 0.02], EDGE);
-  turned(1.86, 3.47, [[0.03, 0.49], [0.036, 0.57], [0.031, 0.57], [0.028, 0.5]], WHITE);
-  oval([2.11, 3.46], [0.1, 0.1], [0, 0.02], BRASS);
-  oval([2.11, 3.46], [0.01, 0.01], [0.02, 1.45], BRASS);
-  turned(2.11, 3.46, [[0.1, 1.38], [0.075, 1.62]], LINEN);
-  oval([2.11, 3.46], [0.07, 0.07], [1.4, 1.41], GLOW);
+  // Floor lamp at the end of the bookcase.
+  oval([0.56, 3.47], [0.1, 0.1], [0, 0.02], BRASS);
+  oval([0.56, 3.47], [0.01, 0.01], [0.02, 1.45], BRASS);
+  turned(0.56, 3.47, [[0.1, 1.38], [0.075, 1.62]], LINEN);
+  oval([0.56, 3.47], [0.07, 0.07], [1.4, 1.41], GLOW);
 
   // Chest of drawers on the divider, with a vase and a tray, and two pictures above it.
-  const chest: Span = [3.62, 4.34];
+  const chest: Span = [3.6, 4.34];
   place([panel - 0.34, panel], chest, [0.08, 0.72], WHITE);
   place([panel - 0.36, panel], [chest[0] - 0.01, chest[1] + 0.01], [0.72, 0.742], OAK);
   for (const u of [panel - 0.32, panel - 0.05]) for (const v of [chest[0] + 0.02, chest[1] - 0.05]) place([u, u + 0.03], [v, v + 0.03], [0, 0.08], OAK);
   for (const z of [0.1, 0.305, 0.51]) {
     place([panel - 0.355, panel - 0.34], [chest[0] + 0.008, chest[1] - 0.008], [z, z + 0.197], WHITE);
-    place([panel - 0.367, panel - 0.355], [3.92, 4.04], [z + 0.14, z + 0.152], BRASS);
+    place([panel - 0.367, panel - 0.355], [3.91, 4.03], [z + 0.14, z + 0.152], BRASS);
   }
-  turned(panel - 0.17, 4.18, [[0.04, 0.742], [0.075, 0.82], [0.03, 0.94], [0.035, 0.97]], LINEN);
+  turned(panel - 0.17, 4.2, [[0.04, 0.742], [0.075, 0.82], [0.03, 0.94], [0.035, 0.97]], LINEN);
   for (let i = 0; i < 8; i++) {
     const [a, tall] = [i * 0.8, 1.16 + 0.05 * (i % 3)];
-    const tip = p(panel - 0.18 + 0.07 * Math.cos(a), 4.18 + 0.12 * Math.sin(a), tall);
-    bar(p(panel - 0.17, 4.18, 0.94), tip, 0.005, EDGE);
-    leaf(p(panel - 0.17, 4.18, 1), tip, 0.022, i % 2 ? SAGE : ROSE);
+    const tip = p(panel - 0.18 + 0.07 * Math.cos(a), 4.2 + 0.12 * Math.sin(a), tall);
+    bar(p(panel - 0.17, 4.2, 0.94), tip, 0.005, EDGE);
+    leaf(p(panel - 0.17, 4.2, 1), tip, 0.022, i % 2 ? SAGE : ROSE);
   }
-  oval([panel - 0.18, 3.82], [0.1, 0.14], [0.742, 0.755], BRASS);
-  oval([panel - 0.18, 3.78], [0.035, 0.035], [0.755, 0.83], ROSE);
-  for (const [v, z, colour] of [[3.66, 1.28, SAGE], [4.02, 1.28, ROSE]] as const) {
+  oval([panel - 0.18, 3.82], [0.1, 0.13], [0.742, 0.755], BRASS);
+  oval([panel - 0.18, 3.79], [0.035, 0.035], [0.755, 0.83], ROSE);
+  for (const [v, z, colour] of [[3.63, 1.28, SAGE], [3.99, 1.28, ROSE]] as const) {
     place([panel - 0.02, panel], [v, v + 0.28], [z, z + 0.38], OAK);
     place([panel - 0.022, panel - 0.02], [v + 0.015, v + 0.265], [z + 0.015, z + 0.365], WHITE);
     rod(p(panel - 0.025, v + 0.14, z + 0.21), p(panel - 0.022, v + 0.14, z + 0.21), 0.075, colour);

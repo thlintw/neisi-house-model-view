@@ -152,8 +152,7 @@ export function elders(): Patch {
   oval([-3.6, 8.78], [0.13, 0.13], [0, 0.025], CHARCOAL);
   rod(p(-3.6, 8.78, 0.02), p(-3.6, 8.78, 1.5), 0.011, BRASS, 12);
   turned(-3.6, 8.78, [[0.15, 1.42], [0.1, 1.64], [0.095, 1.64], [0.145, 1.42]], GLOW, 26);
-  // Chest of drawers with family pictures between the closet and the way to the kitchen.
-  // It is 34 cm deep, so that the open bedroom door fits in front of it.
+  // Chest of drawers with family pictures next to the closet.
   const chest: Span = [11.46, 12.5];
   place([-2.06, -1.72], chest, [0.08, 0.84], OAK);
   place([-2.08, -1.72], [chest[0] - 0.01, chest[1] + 0.01], [0.84, 0.865], OAK_DARK);
@@ -189,20 +188,17 @@ export function elders(): Patch {
   nightLight(left + 0.018, 1, 9.1);
   nightLight(0.265, -1, 10.9);
 
-  // Door to the closet that slides along the wall, with a long handle.
-  const sliding = (alongX: boolean, [from, to]: Span, [near, deep]: Span, front: Span, rail: Span, handle: number) => {
-    const put = (u: Span, v: Span, z: Span, colour: number) => place(alongX ? u : v, alongX ? v : u, z, colour);
-    put([from, to], [near, deep], [0.012, 2.1], 0xc6a071);
-    for (const u of [from + 0.1, to - 0.115]) put([u, u + 0.015], front, [0.1, 2.0], OAK_DARK);
-    put(rail, [Math.min(near, deep) - 0.004, Math.max(near, deep) + 0.004], [2.12, 2.17], STEEL);
-    put([handle - 0.016, handle + 0.016], front[0] < near ? [near - 0.035, near] : [deep, deep + 0.035], [0.75, 1.25], STEEL);
+  // Lever handles on both faces of the two doors in the closet, which stand open: to the dining room and to the bathroom.
+  const lever = (alongX: boolean, end: number, back: 1 | -1, [near, deep]: Span) => {
+    const put = (u: Span, v: Span, z: Span) => place(alongX ? u : v, alongX ? v : u, z, STEEL);
+    const arm: Span = back > 0 ? [end, end + 0.12] : [end - 0.12, end];
+    for (const [from, to, grip] of [[near - 0.045, near, near - 0.045], [deep, deep + 0.045, deep + 0.03]]) {
+      put([end - 0.01, end + 0.01], [from, to], [0.96, 0.98]);
+      put(arm, [grip, grip + 0.015], [0.96, 0.98]);
+    }
   };
-  sliding(false, [10.42, 11.36], [-1.77, -1.735], [-1.772, -1.77], [9.48, 11.38], 10.5);
-  // Lever handles of the hinged door to the laundry room, which stands open into the bedroom.
-  for (const [x, X] of [[-2.215, -2.17], [-2.13, -2.085]] as Span[]) {
-    place([x, X], [11.79, 11.81], [0.96, 0.98], STEEL);
-    place(x < -2.2 ? [x, x + 0.015] : [X - 0.015, X], [11.79, 11.91], [0.96, 0.98], STEEL);
-  }
+  lever(true, -0.575, 1, [9.5, 9.54]);
+  lever(false, 11.36, -1, [-0.44, -0.4]);
 
   // ================= Bathroom =================
   // Folding arm rests beside the toilet, rails and a folding seat in the shower, a mat and a call button.
@@ -239,9 +235,6 @@ export function elders(): Patch {
   }
   for (const d of [0.45, 0.7]) rod(at(walker, -0.235, 0.16, d), at(walker, 0.235, 0.16, d), 0.012, STEEL, 12);
 
-  // ================= Way through the laundry room at the back =================
-  handrail(p(-3.16, 12.85, 0.8), p(-3.16, 13.85, 0.8), [1, 0, 0]);
-  nightLight(-3.23, 1, 13.45);
   return patch;
 }
 

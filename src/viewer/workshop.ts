@@ -1,6 +1,6 @@
 import { add, type Vec3 } from './math.ts';
 import type { Patch } from './planting.ts';
-import { shapes, type Frame, type Span } from './shapes.ts';
+import { at, shapes, type Frame, type Span } from './shapes.ts';
 import { tools } from './suite.ts';
 
 const FLOOR = 3.36;
@@ -15,9 +15,13 @@ const CARD = 0xb48a5c;
 const NAVY = 0x25355c;
 const ORANGE = 0xd9692c;
 const GLOW = 0xfff3d2;
+const PRUSA = 0xfa6831;
 
-/** The shelves that divide the study, as [x, X] and [y, Y]. They end at the back wall; the way between the halves is along the windows. */
-export const DIVIDER: { x: Span; y: Span } = { x: [2.25, 2.75], y: [2.62, 4.38] };
+/**
+ * The shelves that divide the study, as [x, X] and [y, Y]: 120 cm along the back wall and 90 cm into the room. The way
+ * between the halves is in front of them, along the windows.
+ */
+export const DIVIDER: { x: Span; y: Span } = { x: [2, 3.2], y: [3.48, 4.38] };
 
 const random = (seed: number) => {
   const value = Math.sin(seed * 78.233) * 43758.5453;
@@ -25,9 +29,9 @@ const random = (seed: number) => {
 };
 
 /**
- * His half of the study on the second floor front right (x 0.415 to 5.28, y 1.16 to 4.39), with furniture after two
+ * Right half of the study on the second floor front right (x 0.415 to 5.28, y 1.16 to 4.39), with furniture after two
  * photos: a maker's bench on the back wall and a computer desk on the outer wall, in an L with shelves below the small
- * front window. The large slotted-angle shelves stand across the room and divide it from her half, see `herStudy`.
+ * front window. The large slotted-angle shelves next to the workbench divide it from the left half, see `leftStudy`.
  */
 export function workshop(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
@@ -66,6 +70,112 @@ export function workshop(): Patch {
     rod(shift(0.028), shift(0.033), radius, COAL);
     rod(shift(-0.028), shift(0.028), radius * 0.82, colour);
     rod(shift(-0.036), shift(0.036), radius * 0.28, GREY);
+  }
+
+  /** Tilted colour screen with a knob, as on both printers: its lower left corner in front, its width, and its height. */
+  function screenUnit(x: number, y: number, z: number) {
+    const frame: Frame = { origin: p(x, y, z), along: [0, 0.6, 0.8], across: [1, 0, 0], out: [0, -0.8, 0.6] };
+    board(frame, [0, 0.075], () => 0, () => 0.17, [-0.022, 0], COAL, 1);
+    board(frame, [0.008, 0.067], () => 0.034, () => 0.122, [0, 0.0008], 0x0d0e10, 1);
+    for (let i = 0; i < 3; i++) for (let k = 0; k < 2; k++) board(frame, [0.016 + k * 0.023, 0.032 + k * 0.023], () => 0.046 + i * 0.025, () => 0.062 + i * 0.025, [0.0008, 0.0014], (i + k) % 2 ? 0xd9dadb : PRUSA, 1);
+    board(frame, [0.012, 0.063], () => 0.008, () => 0.022, [0, 0.0008], PRUSA, 1);
+    const knob = (d: number) => at(frame, 0.042, 0.146, d);
+    rod(knob(0), knob(0.016), 0.012, BLACK);
+  }
+
+  /**
+   * Original Prusa MK4S after the maker's photos: 50 x 55 x 40 cm with the travel of its bed, and two spools on top.
+   * `m` is its middle, `f` its front and `z` the board it stands on.
+   */
+  function mk4s(m: number, f: number, z: number) {
+    const put = (x: Span, y: Span, [low, high]: Span, colour: number) => place([m + x[0], m + x[1]], [f + y[0], f + y[1]], [z + low, z + high], colour);
+    const q = (x: number, y: number, h: number) => p(m + x, f + y, z + h);
+    const both = [-1, 1];
+    // Base of extrusions between a front and a rear plate, and the frame standing on it.
+    for (const side of both) {
+      put([side * 0.1 - 0.015, side * 0.1 + 0.015], [0.04, 0.5], [0.02, 0.05], COAL);
+      bar(q(side * 0.07, 0.04, 0.07), q(side * 0.07, 0.5, 0.07), 0.01, STEEL);
+      put([side * 0.185 - 0.03, side * 0.185 + 0.03], [0.29, 0.302], [0, 0.385], BLACK);
+      put([side * 0.185 - 0.03, side * 0.185 + 0.03], [0.24, 0.29], [0, 0.045], COAL);
+      put([side * 0.19 - 0.03, side * 0.19 + 0.03], [0.24, 0.31], [0.375, 0.39], COAL);
+      bar(q(side * 0.2, 0.265, 0.04), q(side * 0.2, 0.265, 0.38), 0.009, STEEL);
+      bar(q(side * 0.18, 0.26, 0.04), q(side * 0.18, 0.26, 0.38), 0.007, 0x8a8c8e);
+      put([side * 0.195 - 0.032, side * 0.195 + 0.032], [0.235, 0.285], [0.205, 0.275], PRUSA);
+      for (const y of [0.04, 0.5]) put([side * 0.11 - 0.02, side * 0.11 + 0.02], [y - 0.012, y + 0.012], [0, 0.075], COAL);
+    }
+    for (const y of [0.03, 0.5]) put([-0.13, 0.13], [y, y + 0.012], [0.015, 0.06], BLACK);
+    put([-0.215, 0.215], [0.29, 0.302], [0.325, 0.385], BLACK);
+    put([-0.215, 0.215], [0.29, 0.302], [0, 0.035], BLACK);
+    // Heated bed with its steel sheet.
+    put([-0.127, 0.127], [0.13, 0.35], [0.088, 0.092], 0x8f8a55);
+    put([-0.125, 0.125], [0.115, 0.345], [0.092, 0.095], 0x4a4c4b);
+    for (const h of [0.218, 0.262]) bar(q(-0.19, 0.255, h), q(0.19, 0.255, h), 0.009, STEEL);
+    bar(q(-0.19, 0.262, 0.24), q(0.19, 0.262, 0.24), 0.006, COAL);
+    // Print head with its label and fan.
+    put([-0.06, 0.02], [0.19, 0.285], [0.215, 0.32], COAL);
+    put([-0.052, 0.006], [0.187, 0.19], [0.258, 0.31], BLACK);
+    put([-0.045, -0.002], [0.186, 0.187], [0.278, 0.288], WHITE);
+    put([-0.045, -0.002], [0.186, 0.187], [0.264, 0.275], PRUSA);
+    put([-0.068, 0.016], [0.17, 0.25], [0.14, 0.215], BLACK);
+    rod(q(-0.026, 0.168, 0.178), q(-0.026, 0.17, 0.178), 0.026, 0x0f1011);
+    rod(q(-0.02, 0.24, 0.105), q(-0.02, 0.24, 0.14), 0.006, 0xb99a5e);
+    // Power supply and electronics behind the frame, and the cable between them.
+    put([0.155, 0.215], [0.302, 0.41], [0.02, 0.235], COAL);
+    put([-0.215, -0.13], [0.302, 0.35], [0.03, 0.18], COAL);
+    for (let i = 0; i < 6; i++) {
+      const arc = (n: number) => q(-0.13 + 0.1 * Math.sin((n / 6) * Math.PI), 0.33, 0.05 + 0.1 * (1 - Math.cos((n / 6) * Math.PI)));
+      bar(arc(i), arc(i + 1), 0.011, BLACK);
+    }
+    // Holder on the top beam with an orange and a black spool, and the filament to the head.
+    put([-0.012, 0.012], [0.283, 0.309], [0.385, 0.53], COAL);
+    put([-0.09, 0.09], [0.287, 0.305], [0.495, 0.513], COAL);
+    spool(q(-0.052, 0.296, 0.498), [1, 0, 0], 0.1, PRUSA);
+    spool(q(0.052, 0.296, 0.498), [1, 0, 0], 0.1, 0x34373a);
+    bar(q(-0.052, 0.2, 0.498), q(-0.024, 0.235, 0.32), 0.003, PRUSA);
+    screenUnit(m - 0.15, f, z + 0.005);
+  }
+
+  /** Prusa CORE One after the maker's photos: 41.5 x 41.5 x 55.5 cm, with the screen standing out in front. `x` is its left side. */
+  function coreOne(x: number, f: number, z: number) {
+    const [w, d, h] = [0.415, 0.415, 0.555];
+    const put = (a: Span, b: Span, [low, high]: Span, colour: number) => place([x + a[0], x + a[1]], [f + b[0], f + b[1]], [z + low, z + high], colour);
+    const q = (a: number, b: number, c: number) => p(x + a, f + b, z + c);
+    const SHELL = 0x232426;
+    for (const a of [0.04, w - 0.04]) for (const b of [0.04, d - 0.04]) oval([x + a, f + b], [0.012, 0.012], [z, z + 0.012], COAL);
+    put([0, w], [0, d], [0.012, 0.065], SHELL);
+    put([0, w], [0, d], [h - 0.03, h], SHELL);
+    put([0, w], [d - 0.02, d], [0.065, h - 0.03], SHELL);
+    put([0, 0.02], [0, d], [0.065, h - 0.03], SHELL);
+    // Right side: a tinted window above, and below it the recess with the spool.
+    for (const b of [0, d - 0.03]) put([w - 0.025, w], [b, b + 0.03], [0.065, h - 0.03], SHELL);
+    put([w - 0.025, w], [0.03, d - 0.03], [0.35, 0.385], SHELL);
+    put([w - 0.012, w - 0.006], [0.03, d - 0.03], [0.385, h - 0.03], 0x3a3d40);
+    put([w - 0.1, w - 0.09], [0.02, d - 0.02], [0.065, 0.36], 0x1a1b1c);
+    put([w - 0.09, w - 0.025], [0.02, d - 0.02], [0.352, 0.36], 0x1a1b1c);
+    put([w - 0.09, w - 0.02], [0.03, 0.1], [0.325, 0.352], PRUSA);
+    spool(q(w - 0.047, 0.21, 0.18), [1, 0, 0], 0.1, PRUSA);
+    rod(q(w - 0.014, 0.21, 0.18), q(w - 0.002, 0.21, 0.18), 0.022, BLACK);
+    // Inside, seen through the door: gantry with the print head, bed on its screws, light, and a printed part.
+    bar(q(0.02, 0.12, 0.415), q(w - 0.05, 0.12, 0.415), 0.016, 0x4a4d50);
+    bar(q(0.02, 0.112, 0.415), q(w - 0.05, 0.112, 0.415), 0.006, STEEL);
+    put([0.13, 0.195], [0.05, 0.12], [0.42, 0.49], BLACK);
+    put([0.138, 0.187], [0.048, 0.05], [0.458, 0.468], WHITE);
+    put([0.138, 0.187], [0.048, 0.05], [0.443, 0.454], PRUSA);
+    put([0.14, 0.185], [0.05, 0.12], [0.37, 0.42], COAL);
+    rod(q(0.162, 0.048, 0.395), q(0.162, 0.05, 0.395), 0.017, GREY);
+    for (const a of [0.045, 0.29]) bar(q(a, 0.2, 0.07), q(a, 0.2, 0.39), 0.008, STEEL);
+    put([0.035, 0.3], [0.06, 0.29], [0.1, 0.106], 0x55575a);
+    put([0.09, 0.25], [0.056, 0.06], [0.088, 0.098], 0x9fdcff);
+    put([0.145, 0.185], [0.12, 0.17], [0.106, 0.226], PRUSA);
+    put([0.105, 0.225], [0.12, 0.17], [0.146, 0.186], PRUSA);
+    // Door frame: hinges and lettering on the left, the orange strip on the right.
+    for (const c of [0.12, 0.43]) put([0.004, 0.026], [-0.007, 0], [c, c + 0.045], GREY);
+    put([0.02, 0.026], [0, 0.006], [0.065, h - 0.03], BLACK);
+    put([0.03, 0.04], [0.002, 0.005], [0.1, 0.16], WHITE);
+    put([0.03, 0.04], [0.002, 0.005], [0.4, 0.445], PRUSA);
+    put([0.03, 0.04], [0.002, 0.005], [0.45, 0.485], WHITE);
+    put([w - 0.055, w - 0.025], [-0.008, 0.004], [0.06, h - 0.035], PRUSA);
+    screenUnit(x + 0.09, f - 0.029, z + 0.004);
   }
 
   /** Office chair with its back towards `away`. */
@@ -199,58 +309,47 @@ export function workshop(): Patch {
   for (const [a, b] of [[Math.cos(0.5), Math.sin(0.5)], [-Math.sin(0.5), Math.cos(0.5)]]) bar(p(sx - a * 0.15, sy - b * 0.15, 0.15), p(sx + a * 0.15, sy + b * 0.15, 0.15), 0.035, PLY);
   settle((x, y) => [x + 0.5, y]);
 
-  // ---- The large shelves, mirrored: their open side faces the workbench and the computer desk. ----
-  shelving([4.78, 5.28], [2.62, 4.38], 2.1, [0.12, 0.74, 1.42, 1.95]);
-  // Printers on the working level: a closed one with a dark glass front, and an open frame on a stone slab.
-  place([4.81, 5.22], [2.72, 3.14], [0.74, 1.24], 0x505355);
-  place([4.803, 4.81], [2.75, 3.11], [0.78, 1.17], 0x17191b);
-  place([4.8, 4.81], [2.95, 3.1], [1.18, 1.26], COAL);
-  place([4.798, 4.8], [2.96, 3.09], [1.19, 1.25], 0x3f5f86);
-  place([4.82, 5.24], [3.3, 3.76], [0.74, 0.78], 0xb3ada0);
-  place([4.86, 5.2], [3.35, 3.71], [0.8, 0.84], COAL);
-  place([4.88, 5.18], [3.38, 3.68], [0.86, 0.875], 0x3b3d40);
-  place([4.84, 4.86], [3.42, 3.56], [0.8, 0.86], COAL);
-  place([4.838, 4.84], [3.44, 3.52], [0.815, 0.85], 0x4a90d8);
-  for (const y of [3.34, 3.7]) place([5.06, 5.09], [y, y + 0.025], [0.8, 1.2], BLACK);
-  place([5.06, 5.09], [3.34, 3.725], [1.18, 1.21], BLACK);
-  for (const y of [3.335, 3.695]) place([5.045, 5.1], [y, y + 0.035], [1.02, 1.07], ORANGE);
-  bar(p(5.06, 3.36, 1.05), p(5.06, 3.71, 1.05), 0.012, STEEL);
-  place([5.02, 5.08], [3.48, 3.55], [1, 1.09], COAL);
-  spool(p(5.12, 3.5, 1.3), [0, 1, 0], 0.085, 0x3a3c3e);
-  spool(p(5.0, 4.05, 0.84), [1, 0, 0], 0.1, WHITE);
-  place([4.84, 5.2], [3.86, 3.95], [0.74, 0.98], BLACK);
-  // Boxes, a white bin and spools above; larger boxes on top.
-  for (let k = 0; k < 4; k++) for (const y of [3.78, 4.06]) {
-    place([4.84, 5.2], [y, y + 0.265], [1.42 + k * 0.105, 1.52 + k * 0.105], CARD);
-    place([4.838, 4.84], [y + 0.03, y + 0.1], [1.445 + k * 0.105, 1.49 + k * 0.105], WHITE);
+  // ---- The large shelves, drawn from their front left corner: x along the back wall, y towards it. ----
+  shelving([0, 1.2], [0, 0.9], 2.1, [0.12, 0.74, 1.52, 1.95]);
+  mk4s(0.36, 0.16, 0.74);
+  coreOne(0.73, 0.16, 0.74);
+  // Boxes, folders, a white bin and a black case above the printers; larger boxes on top.
+  for (let k = 0; k < 3; k++) for (const x of [0.05, 0.33]) {
+    place([x, x + 0.265], [0.1, 0.46], [1.52 + k * 0.105, 1.62 + k * 0.105], CARD);
+    place([x + 0.03, x + 0.1], [0.098, 0.1], [1.545 + k * 0.105, 1.59 + k * 0.105], WHITE);
   }
-  for (const [i, y] of [3.62, 3.67, 3.71].entries()) place([4.86, 5.16], [y, y + 0.035], [1.42, 1.8 - 0.03 * i], [0x2f78b8, 0x3a8cc8, 0x1f3f78][i]);
-  place([4.82, 5.12], [3.2, 3.58], [1.42, 1.64], WHITE);
-  place([4.818, 4.82], [3.33, 3.45], [1.56, 1.59], 0x9a9a96);
-  place([4.84, 5.16], [3.18, 3.56], [1.645, 1.84], CARD);
-  for (let k = 0; k < 4; k++) rod(p(5.02, 2.92, 1.425 + k * 0.075), p(5.02, 2.92, 1.49 + k * 0.075), 0.1 - 0.004 * k, [0x33363a, 0x6b3a2e, 0x46494c, 0x2a2b2d][k]);
-  place([4.82, 5.24], [3.82, 4.34], [1.95, 2.22], WHITE);
-  place([4.84, 5.22], [3.84, 4.3], [2.22, 2.32], 0xe4e2dd);
-  place([4.86, 5.2], [3.9, 4.24], [2.32, 2.4], WHITE);
-  place([4.82, 5.18], [3.72, 3.8], [1.95, 2.24], NAVY);
-  place([4.82, 5.2], [3.24, 3.64], [1.95, 2.02], CARD);
-  place([4.84, 5.2], [3.1, 3.62], [2.02, 2.1], WHITE);
-  place([4.82, 5.22], [2.68, 3.04], [1.95, 2.07], 0x3d4247);
-  place([4.84, 5.2], [2.7, 3.2], [2.1, 2.16], 0x8b9196);
-  // Tool cases, a canvas bag and a crate on the lowest board.
-  for (const [y, colour] of [[4.05, 0x24505c], [3.82, COAL]] as const) {
-    place([4.86, 5.2], [y, y + 0.2], [0.12, 0.44], colour);
-    place([4.85, 4.86], [y + 0.05, y + 0.15], [0.36, 0.39], 0xc23a2e);
+  for (const [i, x] of [0.63, 0.67, 0.71].entries()) place([x, x + 0.035], [0.12, 0.42], [1.52, 1.86 - 0.03 * i], [0x2f78b8, 0x3a8cc8, 0x1f3f78][i]);
+  place([0.78, 1.14], [0.1, 0.4], [1.52, 1.72], WHITE);
+  place([0.9, 1.02], [0.098, 0.1], [1.64, 1.67], 0x9a9a96);
+  place([0.79, 1.13], [0.12, 0.42], [1.725, 1.86], CARD);
+  place([0.8, 1.04], [0.5, 0.86], [1.52, 1.61], BLACK);
+  place([0.05, 0.57], [0.14, 0.56], [1.95, 2.22], WHITE);
+  place([0.07, 0.53], [0.16, 0.54], [2.22, 2.32], 0xe4e2dd);
+  place([0.13, 0.47], [0.18, 0.52], [2.32, 2.4], WHITE);
+  place([0.61, 0.69], [0.14, 0.5], [1.95, 2.24], NAVY);
+  place([0.73, 1.13], [0.14, 0.52], [1.95, 2.02], CARD);
+  place([0.72, 1.16], [0.16, 0.52], [2.02, 2.1], WHITE);
+  place([0.75, 1.11], [0.14, 0.54], [2.1, 2.22], 0x3d4247);
+  place([0.72, 1.16], [0.16, 0.52], [2.22, 2.28], 0x8b9196);
+  // A crate with spools, tool cases with a spool on them, and a canvas bag on the lowest board.
+  place([0.05, 0.47], [0.1, 0.5], [0.12, 0.4], COAL);
+  place([0.09, 0.43], [0.098, 0.1], [0.15, 0.37], CARD);
+  for (let k = 0; k < 4; k++) {
+    const [x, z] = [k < 2 ? 0.15 : 0.37, 0.405 + (k % 2) * 0.075];
+    rod(p(x, 0.28, z), p(x, 0.28, z + 0.065), 0.1 - 0.004 * k, [0x33363a, 0x6b3a2e, 0x46494c, 0x2a2b2d][k]);
   }
-  oval([5.02, 3.5], [0.15, 0.17], [0.12, 0.42], 0xddd3bd);
-  oval([5.02, 3.5], [0.153, 0.173], [0.34, 0.42], 0xe9e1cf);
-  place([4.83, 5.22], [2.74, 3.24], [0.12, 0.4], COAL);
-  place([4.828, 4.83], [2.78, 3.2], [0.15, 0.37], CARD);
-  // Hanging from the post at the way through, on the open side: a spool and a blue cup.
-  bar(p(4.78, 2.64, 1.2), p(4.66, 2.64, 1.2), 0.016, STEEL);
-  spool(p(4.73, 2.64, 1.2), [1, 0, 0], 0.09, 0x24262a);
-  oval([4.7, 2.69], [0.07, 0.07], [0.86, 1.02], 0x2a4fd0);
-  settle((x, y) => [DIVIDER.x[0] + 5.28 - x, y]);
+  for (const [x, colour] of [[0.5, COAL], [0.72, 0x24505c]] as const) {
+    place([x, x + 0.2], [0.1, 0.44], [0.12, 0.44], colour);
+    place([x + 0.05, x + 0.15], [0.09, 0.1], [0.36, 0.39], 0xc23a2e);
+  }
+  spool(p(0.7, 0.27, 0.542), [0, 1, 0], 0.1, WHITE);
+  oval([1.05, 0.3], [0.11, 0.17], [0.12, 0.42], 0xddd3bd);
+  oval([1.05, 0.3], [0.113, 0.173], [0.34, 0.42], 0xe9e1cf);
+  // Hanging from the front post on the side of the workbench: a spool and a blue cup.
+  bar(p(1.2, 0.02, 1.2), p(1.32, 0.02, 1.2), 0.016, STEEL);
+  spool(p(1.25, 0.02, 1.2), [1, 0, 0], 0.09, 0x24262a);
+  oval([1.28, 0.02], [0.07, 0.07], [0.86, 1.02], 0x2a4fd0);
+  settle((x, y) => [DIVIDER.x[0] + x, DIVIDER.y[0] + y]);
 
   // ---- Rack with dumbbells in front of the large windows. ----
   for (const z of [0.12, 0.42]) {

@@ -11,7 +11,6 @@ const WOOD = 0xc4a07a;
 const DARK = 0x5d4a33;
 const MIRROR = 0xa9bcc2;
 const TOWELS = [0xf1efe9, 0xc9d3cf, 0xdccfbd];
-const CLOTHES = [0x7b8c92, 0xd8d0c2, 0x59636b, 0xa98f7a, 0xe4e1d9, 0x6f7f6c, 0x8f7f86];
 
 /** Drawing helpers for one patch, with heights measured from the finished floor. */
 export function tools(patch: Patch, ground: number) {
@@ -43,29 +42,14 @@ export function suite(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
   const { place, oval } = tools(patch, FLOOR);
 
-  // Closet: 60 cm deep wardrobe with three doors on the garage wall.
-  place([-1.59, -0.145], [8.62, 9.2], [0, 2.3], WOOD);
-  for (let i = 0; i < 3; i++) {
-    const from = -1.59 + i * 0.4817;
-    place([from + 0.002, from + 0.4797], [9.202, 9.22], [0.06, 2.297], WOOD);
+  // Closet: 60 cm deep wardrobe with four doors along the garage wall. The rest stays free as the way from the bedroom to the dining room.
+  place([-1.59, 0.265], [8.62, 9.2], [0, 2.3], WOOD);
+  for (let i = 0; i < 4; i++) {
+    const from = -1.59 + i * 0.46375;
+    place([from + 0.002, from + 0.46175], [9.202, 9.22], [0.06, 2.297], WOOD);
     if (i) place([from - 0.002, from + 0.002], [9.2, 9.212], [0.06, 2.297], DARK);
-    place([from + 0.43, from + 0.442], [9.22, 9.245], [0.95, 1.25], METAL);
+    place(i % 2 ? [from + 0.022, from + 0.034] : [from + 0.43, from + 0.442], [9.22, 9.245], [0.95, 1.25], METAL);
   }
-  // Closet: 40 cm deep open unit on the wall between the houses, hanging space and shelves.
-  const open: Span = [-0.135, 0.265];
-  const bays = [8.62, 9.56, 10.5];
-  place([0.253, 0.265], [8.62, 10.5], [0, 2.3], WOOD);
-  for (const y of bays) place(open, [Math.max(8.62, y - 0.01), Math.min(10.5, y + 0.01)], [0, 2.3], WOOD);
-  for (const z of [0.06, 2.282]) place(open, [8.62, 10.5], [z, z + 0.018], WOOD);
-  for (const z of [0.5, 0.9, 1.3, 1.7]) place(open, [9.57, 10.49], [z, z + 0.018], WOOD);
-  place([0.055, 0.08], [8.63, 9.55], [1.95, 1.975], METAL);
-  for (let i = 0; i < 9; i++) {
-    const y = 9.28 + ((i * 0.028) % 0.25);
-    place([-0.1, 0.235], [y, y + 0.02], [i % 2 ? 0.95 : 0.8, 1.94], CLOTHES[i % CLOTHES.length]);
-  }
-  for (const [i, z] of [0.078, 0.518, 0.918, 1.318].entries())
-    for (const j of [0, 1]) place([-0.09, 0.22], [9.64 + j * 0.43, 9.98 + j * 0.43], [z, z + 0.12 + 0.05 * ((i + j) % 3)], CLOTHES[(i * 2 + j) % CLOTHES.length]);
-
   // Bathroom, dry side: 80 x 42 cm vanity with mirror on the bedroom side, toilet opposite.
   place([-1.6, -1.18], [10.8, 11.6], [0.35, 0.8], WOOD);
   place([-1.6, -1.17], [10.79, 11.61], [0.8, 0.83], WHITE);

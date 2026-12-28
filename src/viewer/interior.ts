@@ -202,8 +202,10 @@ export const SUITE_WALL = 4.51;
 /** Left faces of the shower screens in the second floor bathrooms. */
 export const UPPER_SCREENS = [-3.82, 4];
 
+/** Door from the walk-in closet of the parents to the dining room and kitchen, in line with the way from their bedroom. */
+const CLOSET_DOOR: Span = [9.5, 10.4];
 /** First floor doors in the wall between the houses. */
-const PARTY_DOORS: Span[] = [[1.36, 2.26], [13.96, 14.86]];
+const PARTY_DOORS: Span[] = [[1.36, 2.26], CLOSET_DOOR, [13.96, 14.86]];
 
 /** Wide arch between the houses on the second floor, from straight ahead at the top of the stairs towards the back. Heights are above the floor. */
 const ARCH = { at: [7.28, 11.68] as Span, spring: 1.65, crown: 2.75 };
@@ -318,22 +320,22 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   // Left: garage, then the rear room, the bedroom behind it, and its walk-in closet and bathroom. The garage ends in line with the right bedroom.
   one.across(right.y[1], [LEFT, party]);
   one.along(-1.72, [8.62, 12.63], [9.5, 10.4]);
-  one.across(12.63, [KITCHEN_X + OUTER, party], [-3.07, -2.17]);
+  one.across(12.63, [KITCHEN_X + OUTER, party]);
   one.wood([LEFT, -1.72], [8.62, 12.6]);
   one.wood([-1.6, party], [8.62, 10.61]);
   one.tiles([-1.6, party], [10.61, 12.63]);
   one.across(10.55, [-1.6, party], [-1.15, -0.4]);
-  one.leaf([-0.44, -0.4], [9.8, 10.55]);
+  // Both doors of the closet stay clear of the way through it: one opens into the bathroom, the other along the wardrobe.
+  one.leaf([-0.44, -0.4], [10.67, 11.42]);
+  one.leaf([party - 0.9, party], [CLOSET_DOOR[0], CLOSET_DOOR[0] + 0.04]);
   // Glass screen with a 70 cm wide way in without a door or a step, between the dry side and the 90 cm deep shower.
   const screen = (x: Span, z: Span, y: Span = [11.7, 11.73]) => box(main, x, y, [FIRST.floor + z[0], FIRST.floor + z[1]], SCREEN);
   box(main, [-1.6, party], [11.67, 11.76], [FIRST.floor, FIRST.floor + 0.024], SCREEN);
   screen([-1.6, party], [2.05, 2.08]);
   for (const x of [-1.6, -1.145, -0.415, party - 0.03]) screen([x, x + 0.03], [0.024, 2.05]);
   for (const x of [[-1.57, -1.145], [-0.385, party - 0.03]] as Span[]) box(patterned, x, [11.711, 11.719], [FIRST.floor + 0.024, FIRST.floor + 2.05], PATTERNED_GLASS, false);
-  // The door between the bedroom and the laundry room opens into the bedroom.
-  one.leaf([-2.17, -2.13], [11.73, 12.63]);
   one.wood([-3.23, party], [12.75, 17.9]);
-  // Wall between the houses, with a door from the garage to the living room and an open doorway from the kitchen to the laundry room.
+  // Wall between the houses, with a door from the garage to the living room, one from the parents' closet to the dining room, and an open doorway from the kitchen to the laundry room.
   let wallFrom = 1.01;
   for (const door of PARTY_DOORS) {
     box(main, PARTY_WALL, [wallFrom, door[0]], storeyHeight, PAINT);

@@ -20,8 +20,8 @@ const CLOTH = [0xb7c4c2, 0xd9cbb4, 0x8a9d84, 0xe9e3d8, 0x9db0b8];
 const LEVELS = [0.1, 0.62, 1.08, 1.52, 1.96];
 
 /**
- * Open shelves in the front corner of the laundry room, along the walls to the bathroom and to the kitchen. The way
- * from the kitchen to the parents' bedroom, 1.2 m wide, stays free next to them.
+ * Open shelves in the front corner of the laundry room, along the walls to the bathroom and to the kitchen. The
+ * space next to them, 1.2 m wide, stays free.
  */
 export function storeroom(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
