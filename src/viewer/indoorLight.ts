@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { BACK, KITCHEN_X } from './interior';
+import { BACK, DAYLIGHT, KITCHEN_X } from './interior';
 import { HEIGHTS, type WalkMap } from './walkMap';
 
 const VERTEX = `#include <begin_vertex>
@@ -32,6 +32,51 @@ float indoorOcclusion(vec3 p, vec3 n, bool upstairs) {
   return clamp(sum / 36. + edges, 0., 1.);
 }
 
+// Openings that let daylight in: [from, to, bottom, top], [wall, inwards x, inwards y, panes across] and the room.
+#define OPENINGS ${DAYLIGHT.length}
+uniform vec4 uOpening[OPENINGS], uFacing[OPENINGS], uRoom[OPENINGS];
+uniform float uSunny[OPENINGS];
+// The way of the light through the sunny windows. Lower than outdoors, so that it gets below the balcony roof.
+const vec3 RAY = vec3(.34, .75, -.57);
+
+/** Light of the sky from the windows of the room a point is in, and of the sun as a soft patch on what it meets. */
+vec3 daylight(vec3 p, vec3 n) {
+  vec3 sum = vec3(0.);
+  bool upstairs = p.z > 3.25;
+  for (int i = 0; i < OPENINGS; i++) {
+    vec4 room = uRoom[i], o = uOpening[i], f = uFacing[i];
+    if (p.x < room.x || p.x > room.y || p.y < room.z || p.y > room.w || upstairs != (o.z > 3.2)) continue;
+    vec3 way = vec3(f.yz, 0.);
+    float share = (o.y - o.x) * (o.w - o.z) / 3.;
+    for (int k = 0; k < 3; k++) {
+      float u = mix(o.x, o.y, (float(k) + .5) / 3.), z = (o.z + o.w) * .5;
+      vec3 to = (abs(f.y) > .5 ? vec3(f.x, u, z) : vec3(u, f.x, z)) - p;
+      float d = length(to);
+      to /= d;
+      sum += vec3(.94, .98, 1.) * 1.5 * share * max(0., .8 * dot(n, to) + .2) * max(0., -dot(way, to)) / (d * d + .7);
+    }
+    float slant = -dot(n, RAY);
+    if (uSunny[i] < .5 || slant <= 0.) continue;
+    float back = (p.y - f.x) / RAY.y;
+    vec3 q = p - RAY * back;
+    vec2 size = o.yw - o.xz, at = (q.xz - o.xz) / size;
+    vec2 blur = vec2(.02 + .012 * back) / size;
+    vec2 inside = smoothstep(-blur, blur, at) * smoothstep(-blur, blur, 1. - at);
+    float pane = abs(fract(at.x * f.w + .5) - .5) * size.x / f.w;
+    float bars = f.w < 1.5 ? 1. : mix(1., smoothstep(.01, .05 + .01 * back, pane), .8);
+    float lit = inside.x * inside.y * bars;
+    // Furniture between the point and the window.
+    if (uReady > .5 && lit > 0.) for (int k = 1; k <= 14; k++) {
+      vec3 s = mix(p, q, float(k) / 15.);
+      vec2 both = textureLod(uHeights, (s.xy - vec2(${HEIGHTS.origin[0].toFixed(2)}, ${HEIGHTS.origin[1].toFixed(2)})) / vec2(${HEIGHTS.size[0].toFixed(2)}, ${HEIGHTS.size[1].toFixed(2)}), .8).rg;
+      float top = upstairs ? ${HEIGHTS.floors[1].toFixed(2)} + both.g * ${HEIGHTS.reach.toFixed(2)} : ${HEIGHTS.floors[0].toFixed(2)} + both.r * ${HEIGHTS.reach.toFixed(2)};
+      if (s.y > f.x + .15) lit *= 1. - smoothstep(.02, .14, top - s.z);
+    }
+    sum += vec3(1., .93, .8) * 2.3 * lit * slant;
+  }
+  return sum;
+}
+
 bool isIndoors(vec3 p) {
   bool front = abs(p.x) < 5.3 && p.y > 1.08 && p.y < (p.x < .34 ? ${(BACK.left - 0.13).toFixed(2)} : ${(BACK.right - 0.13).toFixed(2)});
   bool rear = p.x > ${(KITCHEN_X + 0.13).toFixed(2)} && p.x < .34 && p.y > 12. && p.y < ${(BACK.kitchen - 0.13).toFixed(2)};
@@ -46,15 +91,27 @@ const LIGHT = `#include <lights_fragment_begin>
   if (isIndoors(spot)) {
     float open = 1. - .72 * uReady * indoorOcclusion(vIndoor, facing, spot.z > 3.25);
     // Large, warm light from above that the walls and the floor pass on.
-    vec3 soft = vec3(1., .965, .905) * (facing.z < 0. ? 2.75 - .5 * facing.z : 2.75 + .15 * facing.z);
-    irradiance = mix(irradiance, soft, uLamps) * mix(open, sqrt(open), .25);
+    vec3 soft = vec3(1., .968, .915) * (facing.z < 0. ? 3.45 - .8 * facing.z : 3.45 + .1 * facing.z);
+    float share = mix(open, sqrt(open), .25);
+    vec3 total = soft * share + daylight(spot, facing) * sqrt(share);
+    // Rolls off towards white instead of cutting off.
+    total /= pow(1. + pow(total / 4.6, vec3(4.)), vec3(.25));
+    irradiance = mix(irradiance * share, total, uLamps);
     reflectedLight.directDiffuse *= mix(1., .6, uLamps);
   }
 }`;
 
 /** Soft light inside the house: an even warm glow with gentle shadows in corners and around furniture. */
 export function createIndoorLight() {
-  const uniforms = { uHeights: { value: null as T.Texture | null }, uLamps: { value: 1 }, uReady: { value: 0 } };
+  const uniforms = {
+    uHeights: { value: null as T.Texture | null },
+    uLamps: { value: 1 },
+    uReady: { value: 0 },
+    uOpening: { value: DAYLIGHT.map(({ at, z }) => new T.Vector4(...at, ...z)) },
+    uFacing: { value: DAYLIGHT.map(({ wall, inwards, lights }) => new T.Vector4(wall, ...inwards, lights)) },
+    uRoom: { value: DAYLIGHT.map(({ room }) => new T.Vector4(...room.x, ...room.y)) },
+    uSunny: { value: DAYLIGHT.map(({ sunny }) => Number(sunny)) },
+  };
   return {
     /** Adds the light to a lit material, after any shader change of its own. */
     apply(material: T.Material) {

@@ -14,7 +14,7 @@ const TOWELS = [0xf1efe9, 0xc9d3cf, 0xdccfbd];
 const CLOTHES = [0x7b8c92, 0xd8d0c2, 0x59636b, 0xa98f7a, 0xe4e1d9, 0x6f7f6c, 0x8f7f86];
 
 /** Drawing helpers for one patch, with heights measured from the finished floor. */
-function tools(patch: Patch, ground: number) {
+export function tools(patch: Patch, ground: number) {
   const place = (x: Span, y: Span, [low, high]: Span, colour: number) => box(patch, x, y, [ground + low, ground + high], colour);
 
   /** Upright oval cylinder. */

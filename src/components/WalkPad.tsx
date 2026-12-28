@@ -11,7 +11,7 @@ const ARROWS: { step: Step; label: string; angle: number; place: string }[] = [
 /** Arrows to walk with, for as long as they are pressed. */
 export function WalkPad(props: { onHold: (step: Step, on: boolean) => void }) {
   return (
-    <div role="group" aria-label="走動" class="panel pointer-events-auto grid grid-cols-3 gap-[3px] self-end p-1.5 max-lg:mr-[2vw] lg:absolute lg:right-[18px] lg:bottom-0">
+    <div role="group" aria-label="走動" class="panel pointer-events-auto grid grid-cols-3 gap-[3px] self-end p-1.5 mr-[2vw] min-[1240px]:absolute min-[1240px]:right-[18px] min-[1240px]:bottom-0 min-[1240px]:mr-0">
       <For each={ARROWS}>
         {({ step, label, angle, place }) => (
           <button

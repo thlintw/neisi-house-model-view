@@ -74,6 +74,8 @@ export function createThreeRenderer({ points, faces, parts, cars }: Model, camer
   const orthographic = new T.OrthographicCamera(-1, 1, 1, -1, 0.025, 220);
   scene.fog = new T.FogExp2(0xd9e4ea, 0.011);
   const material = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.86 });
+  /** Window glass, which looks bright from inside. */
+  const glazing: T.MeshStandardMaterial[] = [];
 
   const indoor = createIndoorLight();
   const reflections = carReflections(renderer);
@@ -132,6 +134,7 @@ diffuseColor.a=.23+.07*ripple;
       partMaterial = new T.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.36, depthWrite: false, roughness: 0.05, envMap: reflections, envMapIntensity: 0.8 });
     if (name === 'patterned')
       partMaterial = new T.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false, roughness: 0.35, envMap: reflections, envMapIntensity: 0.4 });
+    if (name === 'panes' || name === 'patterned') glazing.push(partMaterial as T.MeshStandardMaterial);
     const mesh = new T.Mesh(geometry, partMaterial);
     meshes[name] = mesh;
     mesh.castShadow = !['crystal', 'panes', 'patterned'].includes(name);
@@ -163,7 +166,7 @@ diffuseColor.a=.23+.07*ripple;
   sun.position.set(-10, -11, 21);
   sun.target.position.set(0, 3, 0);
   sun.castShadow = true;
-  Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 0.5, far: 60 });
+  Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 19, bottom: -15, near: 0.5, far: 60 });
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.radius = 6;
@@ -178,6 +181,7 @@ diffuseColor.a=.23+.07*ripple;
     const view = camera.ortho ? orthographic : perspective;
     // Plans are lit by daylight alone, because the sun shines in from above.
     indoor.setLamps(!camera.ortho);
+    for (const each of glazing) each.emissive.setScalar(camera.walking ? 0.32 : 0);
     const ratio = innerWidth / innerHeight;
     const height = camera.size(ratio);
     const density = Math.min(devicePixelRatio || 1, 1.75, Math.sqrt(2900000 / (innerWidth * innerHeight)));

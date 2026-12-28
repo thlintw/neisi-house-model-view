@@ -50,8 +50,12 @@ const ROOMS: View[] = [
   { title: '餐廳', eye: [0.75, 8.85, 1.75], target: [3.3, 12.2, 0.95], span: 6.6, hidden: [], walk: true },
   { title: '更衣間', eye: [-1.62, 9.85, 1.75], target: [-0.35, 9.2, 1.15], span: 2.7, hidden: [], walk: true },
   { title: '浴廁', eye: [-0.78, 10.62, 1.75], target: [-0.76, 12.2, 1.25], span: 3.1, hidden: [], walk: true },
-  { title: '拱門', eye: [3.7, 10.9, 4.96], target: [0.3, 9.3, 4.65], span: 6.5, hidden: [], walk: true },
+  { title: '拱門', eye: [2.35, 10.95, 4.96], target: [0.3, 9.55, 4.7], span: 4.6, hidden: [], walk: true },
   { title: '閱讀區', eye: [-0.1, 6.5, 4.96], target: [-3.6, 10, 4.1], span: 7.2, hidden: [], walk: true },
+  { title: '音樂區', eye: [1.05, 9.15, 4.96], target: [3.9, 10.85, 4.15], span: 5.4, hidden: [], walk: true },
+  { title: '書房', eye: [0.95, 3.75, 4.96], target: [3.6, 2.3, 4.2], span: 5, hidden: [], walk: true },
+  { title: '左後房', eye: [-0.55, 13.15, 4.96], target: [-1.75, 16.2, 4.15], span: 5.6, hidden: [], walk: true },
+  { title: '右後房', eye: [1.25, 13.4, 4.96], target: [3.7, 14.8, 4.2], span: 4.9, hidden: [], walk: true },
   { title: '臥榻', eye: [-0.05, 1.5, 4.96], target: [-3.6, 2.9, 3.9], span: 5.8, hidden: [], walk: true },
 ];
 
