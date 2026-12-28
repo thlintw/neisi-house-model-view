@@ -12,7 +12,6 @@ const BORDER = 0x56674f;
 const WOOD = 0xc39c70;
 const SHELF = 0xb98f63;
 const SEAM = 0x6b5036;
-const LINEN = 0xf0ece2;
 const CUSHIONS = [0x5f7a80, 0xd9cdb8, 0xb5735a, 0x7d8b69];
 const BOOKS = [0x8c4a3f, 0x3f5a6b, 0xd8cdb6, 0x5d6f55, 0xc49a4f, 0x2f3a42, 0xa7b0ad, 0x74505f, 0xe6e0d2];
 
@@ -84,15 +83,6 @@ export function tatami(): Patch {
     place([u - size / 2 + 0.05, u + size / 2 - 0.05], [v - size / 2 + 0.05, v + size / 2 - 0.05], [HEIGHT + 0.05, HEIGHT + 0.075], colour);
   };
 
-  /** Futon with its head at the lower x, two pillows and a folded quilt. */
-  function futon(x: number, [y, Y]: Span) {
-    place([x, x + 1.98], [y, Y], [HEIGHT, HEIGHT + 0.12], LINEN);
-    place([x + 0.62, x + 1.99], [y - 0.015, Y + 0.015], [HEIGHT + 0.12, HEIGHT + 0.18], 0x9fb0ad);
-    place([x + 0.62, x + 0.86], [y - 0.02, Y + 0.02], [HEIGHT + 0.18, HEIGHT + 0.205], LINEN);
-    const middle = (y + Y) / 2;
-    for (const v of [middle - 0.68, middle + 0.08]) place([x + 0.08, x + 0.5], [v, v + 0.6], [HEIGHT + 0.12, HEIGHT + 0.22], 0xfaf8f2);
-  }
-
   // Reading room: 14 mats (3.64 x 6.37 m) and a wall of books, with a 1.5 m passage left along the other wall.
   const room = ROOM;
   const mats = { x: [-4.98, -1.34] as Span, y: [6.17, 12.54] as Span };
@@ -163,7 +153,7 @@ export function tatami(): Patch {
     place([-4.88, -4.6], [v - 0.14, v + 0.14], [HEIGHT + 1.12, HEIGHT + 1.42], 0xfbf1d8);
   }
 
-  // Front bedroom: an L along the washroom wall and the whole outer wall, up to the front wall below the old air
+  // Main bedroom, furnished in master.ts: an L along the washroom wall and the whole outer wall, up to the front wall below the old air
   // conditioner opening. The floor stays free in front of the balcony door and on the way to it from the washroom.
   const [left, edge, end] = BED.x;
   const [front, open, rear] = BED.y;
@@ -176,11 +166,5 @@ export function tatami(): Patch {
   lay([left, edge - TRIM], [front, open + TRIM], 2, 2, [[0, 0, 2, 1], [0, 1, 2, 1]]);
   drawers(true, [edge, end], open, -1, 3);
   drawers(false, [front, open], edge, 1, 2);
-  futon(-5.2, [open + 0.2, rear - 0.16]);
-  for (const [i, u] of [-2.95, -2.35, -1.75].entries()) place([u, u + 0.55], [rear - 0.18, rear - 0.02], [HEIGHT, HEIGHT + 0.45], CUSHIONS[(i * 2) % 4 + (i > 1 ? 1 : 0)]);
-  // Seat below the air conditioner opening, looking out through the balcony door.
-  cushion(-4.7, 1.75, CUSHIONS[3], 0.6);
-  place([left + 0.02, left + 0.18], [1.47, 2.03], [HEIGHT, HEIGHT + 0.45], CUSHIONS[1]);
-
   return patch;
 }

@@ -6,7 +6,9 @@ import { storage } from './furniture.ts';
 import { BACK, interior, KITCHEN_X, PARTY_WALL } from './interior.ts';
 import { kitchen, type KitchenData } from './kitchen.ts';
 import { ceilingLights, rooms as upperRooms } from './rooms.ts';
+import { kitchenware, kitchenwareHung } from './kitchenware.ts';
 import { living, livingCeiling } from './living.ts';
+import { master, masterCeiling } from './master.ts';
 import { music } from './music.ts';
 import { storeroom } from './storeroom.ts';
 import { suite, upperSuites } from './suite.ts';
@@ -129,14 +131,14 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
   const additions: Record<string, number[]> = {
     main: append(rooms.main),
     upper: [...append(rooms.upper), ...append(livingCeiling()), ...append(diningHung()), ...append(eldersCeiling())],
-    roof: [...indices, ...append(rooms.roof), ...append(ceilingLights())],
+    roof: [...indices, ...append(rooms.roof), ...append(ceilingLights()), ...append(masterCeiling())],
     panes: append(rooms.panes),
     patterned: append(rooms.patterned),
-    kitchen: append(units.base),
+    kitchen: [...append(units.base), ...append(kitchenware())],
     kitchenSteel: append(units.steel),
-    kitchenHung: append(units.hung),
+    kitchenHung: [...append(units.hung), ...append(kitchenwareHung())],
     living: [...append(dining()), ...append(suite()), ...append(elders()), ...append(storeroom()), ...append(living()), ...append(storage())],
-    livingUpper: [...append(upperSuites()), ...append(tatami()), ...append(upperRooms()), ...append(music()), ...append(workshop())],
+    livingUpper: [...append(upperSuites()), ...append(tatami()), ...append(master()), ...append(upperRooms()), ...append(music()), ...append(workshop())],
     canopy: append(canopy()),
     plants: leaves,
     cars: vehicles,

@@ -58,7 +58,7 @@ const ROOMS: View[] = [
   { title: '書房', eye: [2.35, 1.75, 4.96], target: [4.25, 3.95, 4.3], span: 4.9, hidden: [], walk: true },
   { title: '左後房', eye: [-0.55, 13.15, 4.96], target: [-1.75, 16.2, 4.15], span: 5.6, hidden: [], walk: true },
   { title: '右後房', eye: [1.25, 13.4, 4.96], target: [3.7, 14.8, 4.2], span: 4.9, hidden: [], walk: true },
-  { title: '臥榻', eye: [-0.05, 1.5, 4.96], target: [-3.6, 2.9, 3.9], span: 5.8, hidden: [], walk: true },
+  { title: '主臥', eye: [-0.05, 1.5, 4.96], target: [-3.6, 2.9, 3.9], span: 5.8, hidden: [], walk: true },
 ];
 
 export const VIEWS = [...OVERALL, ...ROOMS];
