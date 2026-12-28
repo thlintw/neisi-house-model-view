@@ -40,12 +40,13 @@ export function tatami(): Patch {
     return value - Math.floor(value);
   };
 
-  /** A mat with cloth borders along its two long sides. */
-  function mat([x, X]: Span, [y, Y]: Span, i: number) {
+  /** A mat with cloth borders along its two long sides, or a plain one without. */
+  function mat([x, X]: Span, [y, Y]: Span, i: number, plain: boolean) {
     const [u, v]: Span[] = [[x + 0.002, X - 0.002], [y + 0.002, Y - 0.002]];
     const cloth = 0.028;
     const bed = (a: Span, b: Span, colour: number) => place(a, b, [HEIGHT - 0.03, HEIGHT], colour);
-    if (X - x > Y - y) {
+    if (plain) bed(u, v, RUSH[i % 3]);
+    else if (X - x > Y - y) {
       bed(u, [v[0] + cloth, v[1] - cloth], RUSH[i % 3]);
       for (const from of [v[0], v[1] - cloth]) bed(u, [from, from + cloth], BORDER);
     } else {
@@ -58,9 +59,9 @@ export function tatami(): Patch {
   const rim = (x: Span, y: Span) => place(x, y, [HEIGHT - 0.03, HEIGHT], WOOD);
 
   /** Lays mats given in half-mat cells over an area of `columns` by `rows` cells. */
-  function lay(x: Span, y: Span, columns: number, rows: number, mats: number[][]) {
+  function lay(x: Span, y: Span, columns: number, rows: number, mats: number[][], plain = false) {
     const [w, h] = [(x[1] - x[0]) / columns, (y[1] - y[0]) / rows];
-    for (const [i, [c, r, across, along]] of mats.entries()) mat([x[0] + c * w, x[0] + (c + across) * w], [y[0] + r * h, y[0] + (r + along) * h], i);
+    for (const [i, [c, r, across, along]] of mats.entries()) mat([x[0] + c * w, x[0] + (c + across) * w], [y[0] + r * h, y[0] + (r + along) * h], i, plain);
   }
 
   /** Drawer fronts in a side of a platform: outlines and a grip per drawer. */
@@ -162,8 +163,8 @@ export function tatami(): Patch {
   rim([edge - TRIM, end], [open, open + TRIM]);
   rim([end - TRIM, end], [open + TRIM, rear]);
   rim([edge - TRIM, edge], [front, open]);
-  lay([left, end - TRIM], [open + TRIM, rear], 5, 2, FIVE_MATS);
-  lay([left, edge - TRIM], [front, open + TRIM], 2, 2, [[0, 0, 2, 1], [0, 1, 2, 1]]);
+  lay([left, end - TRIM], [open + TRIM, rear], 5, 2, FIVE_MATS, true);
+  lay([left, edge - TRIM], [front, open + TRIM], 2, 2, [[0, 0, 2, 1], [0, 1, 2, 1]], true);
   drawers(true, [edge, end], open, -1, 3);
   drawers(false, [front, open], edge, 1, 2);
   return patch;
