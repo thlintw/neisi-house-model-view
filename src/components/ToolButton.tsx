@@ -6,6 +6,8 @@ interface Props {
   pressed?: boolean;
   /** Set for buttons that open a panel. */
   expanded?: boolean;
+  /** Id of that panel. */
+  controls?: string;
   class?: string;
   onClick: () => void;
   children: JSX.Element;
@@ -21,6 +23,7 @@ export function ToolButton(props: Props) {
       aria-label={props.label}
       aria-pressed={aria(props.pressed)}
       aria-expanded={aria(props.expanded)}
+      aria-controls={props.expanded ? props.controls : undefined}
       class={['rounded-[10px] transition-colors hover:bg-hover aria-pressed:bg-accent aria-pressed:text-white', props.class]}
       onClick={() => props.onClick()}
     >

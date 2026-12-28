@@ -2,6 +2,7 @@ import { createSignal, createStore, onSettled, Show } from 'solid-js';
 import { Header } from './components/Header';
 import { Hint } from './components/Hint';
 import { LayerPanel } from './components/LayerPanel';
+import { RoomMenu } from './components/RoomMenu';
 import { Toolbar } from './components/Toolbar';
 import { ViewNav } from './components/ViewNav';
 import { WalkPad } from './components/WalkPad';
@@ -16,10 +17,16 @@ export function App() {
   const [active, setActive] = createSignal(0);
   const [panning, setPanning] = createSignal(false);
   const [panelOpen, setPanelOpen] = createSignal(false);
+  const [roomsOpen, setRoomsOpen] = createSignal(false);
   const walking = () => !!VIEWS[active()].walk;
   const [layers, setLayers] = createStore(layersFor(0));
 
+  function closePanels() {
+    setPanelOpen(false);
+    setRoomsOpen(false);
+  }
   function selectView(index: number) {
+    setRoomsOpen(false);
     setActive(index);
     setLayers(() => layersFor(index));
     viewer?.setView(index);
@@ -43,7 +50,7 @@ export function App() {
     const fail = (message: string) => setStatus(`無法開啟模型：${message}`);
     const onError = (e: ErrorEvent) => fail(e.message);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPanelOpen(false);
+      if (e.key === 'Escape') closePanels();
       if (e.key === 'Home') selectView(0);
     };
     window.addEventListener('error', onError);
@@ -52,7 +59,7 @@ export function App() {
       onReady: () => setStatus(''),
       onError: fail,
       onRenderer: setRenderer,
-      onPointerDown: () => setPanelOpen(false),
+      onPointerDown: closePanels,
     });
     return () => {
       window.removeEventListener('error', onError);
@@ -70,7 +77,10 @@ export function App() {
         layersOpen={panelOpen()}
         onZoom={(ratio) => viewer?.zoom(ratio)}
         onPan={() => setPanMode(!panning())}
-        onLayers={() => setPanelOpen((open) => !open)}
+        onLayers={() => {
+          setRoomsOpen(false);
+          setPanelOpen((open) => !open);
+        }}
         onReset={reset}
       />
       <div class="pointer-events-none fixed inset-x-0 bottom-[calc(24px+env(safe-area-inset-bottom))] flex flex-col items-center gap-3 max-wide:bottom-[calc(10px+env(safe-area-inset-bottom))]">
@@ -80,6 +90,15 @@ export function App() {
         <Hint walking={walking()} />
         <ViewNav active={active()} onSelect={selectView} />
       </div>
+      <RoomMenu
+        open={roomsOpen()}
+        active={active()}
+        onToggle={() => {
+          setPanelOpen(false);
+          setRoomsOpen((open) => !open);
+        }}
+        onSelect={selectView}
+      />
       <LayerPanel open={panelOpen()} layers={layers} onToggle={toggleLayer} />
       <div role="status" class="panel fixed top-1/2 left-1/2 max-w-[90vw] -translate-x-1/2 -translate-y-1/2 p-4 empty:hidden">
         {status()}
