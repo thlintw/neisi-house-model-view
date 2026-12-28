@@ -16,20 +16,30 @@ const NAVY = 0x25355c;
 const ORANGE = 0xd9692c;
 const GLOW = 0xfff3d2;
 
+/** The shelves that divide the study, as [x, X] and [y, Y]. They end at the back wall; the way between the halves is along the windows. */
+export const DIVIDER: { x: Span; y: Span } = { x: [2.25, 2.75], y: [2.62, 4.38] };
+
 const random = (seed: number) => {
   const value = Math.sin(seed * 78.233) * 43758.5453;
   return value - Math.floor(value);
 };
 
 /**
- * Study on the second floor front right (x 0.415 to 5.28, y 1.16 to 4.39), after two photos: a maker's bench in
- * the back right corner and a computer desk diagonally opposite, each in an L with black slotted-angle shelves.
+ * His half of the study on the second floor front right (x 0.415 to 5.28, y 1.16 to 4.39), with furniture after two
+ * photos: a maker's bench on the back wall and a computer desk on the outer wall, in an L with shelves below the small
+ * front window. The large slotted-angle shelves stand across the room and divide it from her half, see `herStudy`.
  */
 export function workshop(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
   const { place, oval } = tools(patch, FLOOR);
   const { bar, rod, board, face } = shapes(patch);
   const p = (x: number, y: number, z: number): Vec3 => [x, y, FLOOR + z];
+
+  /** Moves everything drawn since the last call to its place in the room. Each group is drawn as it stands in the photos. */
+  let settled = 0;
+  function settle(move: (x: number, y: number) => [number, number]) {
+    for (; settled < patch.vertices.length; settled += 3) [patch.vertices[settled], patch.vertices[settled + 1]] = move(patch.vertices[settled], patch.vertices[settled + 1]);
+  }
 
   /** Slotted-angle shelving: posts with keyholes, and boards in steel edges at the given heights. */
   function shelving([x, X]: Span, [y, Y]: Span, height: number, levels: number[]) {
@@ -78,7 +88,7 @@ export function workshop(): Patch {
     }
   }
 
-  // ---- Back right corner: the workbench against the back wall, its shelves on the outer wall. ----
+  // ---- The workbench against the back wall. ----
   const back = 4.39;
   const TOP = 0.75;
   // Top with a cut corner at its free end, on a black frame.
@@ -91,7 +101,7 @@ export function workshop(): Patch {
   const flag = (points: [number, number][], colour: number, depth: number) => face(points.map(([x, z]) => p(x, back - depth, z)), colour);
   const NAVY_FLAG = 0x003865;
   const unit = 1.8 / 800;
-  const [flagLeft, flagTop] = [2.42, 2.62];
+  const [flagLeft, flagTop] = [2.71, 2.62];
   place([flagLeft, flagLeft + 1.8], [back - 0.006, back], [flagTop - 531 * unit, flagTop], NAVY_FLAG);
   /** Triangle on the middle line of the flag: half its width, and the heights of its base and its tip. */
   const triangle = (half: number, base: number, tip: number, colour: number, depth: number) =>
@@ -178,6 +188,18 @@ export function workshop(): Patch {
   place([4.3, 4.66], [3.8, 4.34], [0, 0.68], COAL);
   for (const z of [0.14, 0.28, 0.42, 0.55]) place([4.3, 4.66], [3.797, 3.8], [z, z + 0.004], GREY);
 
+  // Round wooden stool.
+  const [sx, sy] = [3.45, 3.3];
+  oval([sx, sy], [0.17, 0.17], [0.43, 0.465], PLY);
+  for (let i = 0; i < 4; i++) {
+    const angle = i * 1.5708 + 0.5;
+    const [a, b] = [Math.cos(angle), Math.sin(angle)];
+    bar(p(sx + a * 0.1, sy + b * 0.1, 0.43), p(sx + a * 0.18, sy + b * 0.18, 0), 0.04, PLY);
+  }
+  for (const [a, b] of [[Math.cos(0.5), Math.sin(0.5)], [-Math.sin(0.5), Math.cos(0.5)]]) bar(p(sx - a * 0.15, sy - b * 0.15, 0.15), p(sx + a * 0.15, sy + b * 0.15, 0.15), 0.035, PLY);
+  settle((x, y) => [x + 0.5, y]);
+
+  // ---- The large shelves, mirrored: their open side faces the workbench and the computer desk. ----
   shelving([4.78, 5.28], [2.62, 4.38], 2.1, [0.12, 0.74, 1.42, 1.95]);
   // Printers on the working level: a closed one with a dark glass front, and an open frame on a stone slab.
   place([4.81, 5.22], [2.72, 3.14], [0.74, 1.24], 0x505355);
@@ -224,11 +246,13 @@ export function workshop(): Patch {
   oval([5.02, 3.5], [0.153, 0.173], [0.34, 0.42], 0xe9e1cf);
   place([4.83, 5.22], [2.74, 3.24], [0.12, 0.4], COAL);
   place([4.828, 4.83], [2.78, 3.2], [0.15, 0.37], CARD);
-  // Hanging from the front post: a spool, a blue cup and a bag.
-  bar(p(4.8, 2.62, 1.2), p(4.8, 2.5, 1.2), 0.016, STEEL);
-  spool(p(4.8, 2.57, 1.2), [0, 1, 0], 0.09, 0x24262a);
-  oval([4.8, 2.55], [0.07, 0.07], [0.86, 1.02], 0x2a4fd0);
-  // Rack with dumbbells next to it.
+  // Hanging from the post at the way through, on the open side: a spool and a blue cup.
+  bar(p(4.78, 2.64, 1.2), p(4.66, 2.64, 1.2), 0.016, STEEL);
+  spool(p(4.73, 2.64, 1.2), [1, 0, 0], 0.09, 0x24262a);
+  oval([4.7, 2.69], [0.07, 0.07], [0.86, 1.02], 0x2a4fd0);
+  settle((x, y) => [DIVIDER.x[0] + 5.28 - x, y]);
+
+  // ---- Rack with dumbbells in front of the large windows. ----
   for (const z of [0.12, 0.42]) {
     place([4.92, 5.26], [1.72, 2.46], [z, z + 0.03], BLACK);
     for (let i = 0; i < 4; i++) {
@@ -239,17 +263,9 @@ export function workshop(): Patch {
     }
   }
   for (const y of [1.72, 2.43]) place([4.92, 5.26], [y, y + 0.03], [0, 0.45], BLACK);
-  // Round wooden stool.
-  const [sx, sy] = [4.05, 3.3];
-  oval([sx, sy], [0.17, 0.17], [0.43, 0.465], PLY);
-  for (let i = 0; i < 4; i++) {
-    const angle = i * 1.5708 + 0.5;
-    const [a, b] = [Math.cos(angle), Math.sin(angle)];
-    bar(p(sx + a * 0.1, sy + b * 0.1, 0.43), p(sx + a * 0.18, sy + b * 0.18, 0), 0.04, PLY);
-  }
-  for (const [a, b] of [[Math.cos(0.5), Math.sin(0.5)], [-Math.sin(0.5), Math.cos(0.5)]]) bar(p(sx - a * 0.15, sy - b * 0.15, 0.15), p(sx + a * 0.15, sy + b * 0.15, 0.15), 0.035, PLY);
+  settle((x, y) => [3.24 + y - 1.72, 1.2 + 5.26 - x]);
 
-  // ---- Front left corner: the computer desk on the wall between the houses, its shelves next to the room door. ----
+  // ---- The computer desk on the outer wall. ----
   const wall = 0.415;
   const DESK = 0.75;
   // Butcher block top in strips.
@@ -306,12 +322,14 @@ export function workshop(): Patch {
   place([wall + 0.42, wall + 0.424], [2.0, 2.35], [0.05, 0.2], ORANGE);
   for (let i = 0; i < 6; i++) place([wall + 0.1, wall + 0.44], [1.93 + i * 0.082, 2.012 + i * 0.082], [0.27, 0.43], [0xb9b8b4, 0x3e4042][i % 2]);
 
-  // Shelves at a right angle to the wall. Their back, which one sees from the door, has a white pegboard.
+  chair(1.62, 2.05, 1);
+
+  // ---- Its shelves on the front wall. Their white pegboard ends below the small window, so that light still comes in between the boards. ----
   const S: Span = [2.84, 3.29];
   const X: Span = [wall + 0.01, wall + 1.23];
   shelving(X, S, 2, [0.14, 0.74, 1.44, 1.86]);
-  place([X[0] + 0.04, X[1] - 0.04], [S[1] - 0.014, S[1] - 0.006], [0.08, 1.84], 0xe6e3dc);
-  for (let i = 0; i < 21; i++) for (let k = 0; k < 16; k++) place([X[0] + 0.08 + i * 0.052, X[0] + 0.088 + i * 0.052], [S[1] - 0.006, S[1] - 0.005], [0.9 + k * 0.056, 0.908 + k * 0.056], 0x8d8b86);
+  place([X[0] + 0.04, X[1] - 0.04], [S[1] - 0.014, S[1] - 0.006], [0.08, 1.42], 0xe6e3dc);
+  for (let i = 0; i < 21; i++) for (let k = 0; k < 9; k++) place([X[0] + 0.08 + i * 0.052, X[0] + 0.088 + i * 0.052], [S[1] - 0.006, S[1] - 0.005], [0.9 + k * 0.056, 0.908 + k * 0.056], 0x8d8b86);
   // Warm light strip below the third board.
   place([X[0] + 0.05, X[1] - 0.05], [S[0] + 0.03, S[0] + 0.05], [1.374, 1.384], GLOW);
   // White computer with a dark side, tablet, game console with its controller.
@@ -351,6 +369,6 @@ export function workshop(): Patch {
     const arc = (n: number) => p(X[1] + 0.035, 3.055 - 0.075 * Math.cos((n / 10) * Math.PI), 0.62 + 0.11 * Math.sin((n / 10) * Math.PI));
     bar(arc(i), arc(i + 1), 0.018, COAL);
   }
-  chair(1.62, 2.05, 1);
+  settle((x, y) => [wall + 5.28 - x, 1.2 + S[1] - y]);
   return patch;
 }

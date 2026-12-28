@@ -23,7 +23,7 @@ const order = (a: number, b: number): Span => [Math.min(a, b), Math.max(a, b)];
 export function ceilingLights(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
   const { oval } = tools(patch, FLOOR);
-  for (const [u, v] of [[-1.5, 15.2], [2.9, 14.5], [3, 2.5], [3.2, 10.6]]) oval([u, v], [0.24, 0.24], [3.19, 3.27], 0xfffaf0);
+  for (const [u, v] of [[-1.5, 15.2], [2.9, 14.5], [1.35, 2.5], [3.85, 2.5], [3.2, 10.6]]) oval([u, v], [0.24, 0.24], [3.19, 3.27], 0xfffaf0);
   return patch;
 }
 
