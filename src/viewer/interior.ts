@@ -210,6 +210,8 @@ const ARCH = { at: [7.28, 11.68] as Span, spring: 1.65, crown: 2.75 };
 
 /** Opening of the door to the back yard, where the photo has the fridge. */
 export const YARD_DOOR: Span = [0.47, 1.4];
+/** The same door from the laundry room, on the other side of the wall between the houses. */
+export const LAUNDRY_DOOR: Span = [-0.72, 0.21];
 
 const RIGHT_ROOMS: Span = [PARTY_WALL[1], 5.28];
 const LEFT_ROOMS: Span = [-5.28, PARTY_WALL[0]];
@@ -271,14 +273,14 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
     outer([KITCHEN_X, KITCHEN_X + OUTER], [BACK.left - OUTER, BACK.kitchen]);
   }
 
-  /** White half-glazed door in the back wall of the kitchen, from the left end of the wall to the door's right jamb. */
-  function yardDoor(along: Span, across: Span, [floor, ceiling]: Span) {
-    const [from, to] = YARD_DOOR;
+  /** Back wall with a white half-glazed door to the yard. `handle` is the side of the leaf away from the party wall. */
+  function yardDoor(along: Span, across: Span, [floor, ceiling]: Span, [from, to]: Span, handle: 'left' | 'right') {
     const sill = floor + 0.02;
     const head = sill + DOOR_HEIGHT;
     const jamb = 0.045;
     const place = (x: Span, y: Span, z: Span, colour: number, patch = main) => box(patch, x, y, z, colour, false);
     place([along[0], from], across, [floor, ceiling], FACADE);
+    if (along[1] > to) place([to, along[1]], across, [floor, ceiling], FACADE);
     place([from, to], across, [head, ceiling], FACADE, upper);
     place([from, to], across, [floor, sill], KITCHEN);
     const frame: Span = [across[0] - 0.015, across[1] + 0.015];
@@ -294,8 +296,9 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
     place(inner, depth, [sill + 0.008, glass[0]], DOOR_WHITE);
     place(inner, depth, [glass[1], head - jamb - 0.004], DOOR_WHITE);
     place(inner, [depth[0] + 0.015, depth[0] + 0.025], glass, PATTERNED_GLASS, patterned);
-    for (const y of [depth[0] - 0.045, depth[1] + 0.03]) place([leaf[1] - 0.16, leaf[1] - 0.04], [y, y + 0.015], [sill + 0.96, sill + 0.98], RAIL);
-    for (const y of [[depth[0] - 0.045, depth[0]], [depth[1], depth[1] + 0.045]] as const) place([leaf[1] - 0.06, leaf[1] - 0.04], y, [sill + 0.96, sill + 0.98], RAIL);
+    const grip = (near: number, far: number): Span => (handle === 'right' ? [leaf[1] - far, leaf[1] - near] : [leaf[0] + near, leaf[0] + far]);
+    for (const y of [depth[0] - 0.045, depth[1] + 0.03]) place(grip(0.04, 0.16), [y, y + 0.015], [sill + 0.96, sill + 0.98], RAIL);
+    for (const y of [[depth[0] - 0.045, depth[0]], [depth[1], depth[1] + 0.045]] as const) place(grip(0.04, 0.06), y, [sill + 0.96, sill + 0.98], RAIL);
   }
 
   // The only staircase is on the right: the garage replaced the left one and its bathroom.
@@ -307,9 +310,9 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   shell(one);
   const storeyHeight: Span = [FIRST.floor, FIRST.ceiling];
   windowWall(main, patterned, true, [LEFT, KITCHEN_X], [BACK.left - OUTER, BACK.left], storeyHeight, [ELDERS_WINDOW], BACK.left - OUTER, 1, 0.015, PATTERNED_GLASS);
-  one.outer([KITCHEN_X + OUTER, party], [BACK.kitchen - OUTER, BACK.kitchen]);
+  yardDoor([KITCHEN_X + OUTER, party], [BACK.kitchen - OUTER, BACK.kitchen], storeyHeight, LAUNDRY_DOOR, 'left');
   const back = BACK.right - OUTER;
-  yardDoor([PARTY, YARD_DOOR[1]], [back, BACK.right], storeyHeight);
+  yardDoor([PARTY, YARD_DOOR[1]], [back, BACK.right], storeyHeight, YARD_DOOR, 'right');
   windowWall(main, patterned, true, [YARD_DOOR[1], RIGHT], [back, BACK.right], storeyHeight, KITCHEN_BACK_WINDOWS, back, 1, 0.015, PATTERNED_GLASS);
   windowWall(main, patterned, false, [1.01, BACK.right], [RIGHT, RIGHT + OUTER], storeyHeight, KITCHEN_RIGHT_WINDOWS, RIGHT, 1, 0.015, PATTERNED_GLASS);
   // Left: garage, then the rear room, the bedroom behind it, and its walk-in closet and bathroom. The garage ends in line with the right bedroom.
@@ -327,8 +330,10 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   screen([-1.6, party], [2.05, 2.08]);
   for (const x of [-1.6, -1.145, -0.415, party - 0.03]) screen([x, x + 0.03], [0.024, 2.05]);
   for (const x of [[-1.57, -1.145], [-0.385, party - 0.03]] as Span[]) box(patterned, x, [11.711, 11.719], [FIRST.floor + 0.024, FIRST.floor + 2.05], PATTERNED_GLASS, false);
+  // The door between the bedroom and the laundry room opens into the bedroom.
+  one.leaf([-2.17, -2.13], [11.73, 12.63]);
   one.wood([-3.23, party], [12.75, 17.9]);
-  // Wall between the houses, with a door from the garage to the living room and an open doorway from the kitchen to the storage space.
+  // Wall between the houses, with a door from the garage to the living room and an open doorway from the kitchen to the laundry room.
   let wallFrom = 1.01;
   for (const door of PARTY_DOORS) {
     box(main, PARTY_WALL, [wallFrom, door[0]], storeyHeight, PAINT);

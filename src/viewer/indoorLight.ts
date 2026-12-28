@@ -77,9 +77,10 @@ vec3 daylight(vec3 p, vec3 n) {
   return sum;
 }
 
+// The limits at the back lie behind the leaves of the yard doors, whose faces would flicker right on them.
 bool isIndoors(vec3 p) {
-  bool front = abs(p.x) < 5.3 && p.y > 1.08 && p.y < (p.x < .34 ? ${(BACK.left - 0.13).toFixed(2)} : ${(BACK.right - 0.13).toFixed(2)});
-  bool rear = p.x > ${(KITCHEN_X + 0.13).toFixed(2)} && p.x < .34 && p.y > 12. && p.y < ${(BACK.kitchen - 0.13).toFixed(2)};
+  bool front = abs(p.x) < 5.3 && p.y > 1.08 && p.y < (p.x < .34 ? ${(BACK.left - 0.13).toFixed(2)} : ${(BACK.right - 0.1).toFixed(2)});
+  bool rear = p.x > ${(KITCHEN_X + 0.13).toFixed(2)} && p.x < .34 && p.y > 12. && p.y < ${(BACK.kitchen - 0.1).toFixed(2)};
   return (front || rear) && p.z > .1 && p.z < 6.64;
 }
 `;

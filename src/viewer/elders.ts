@@ -153,15 +153,16 @@ export function elders(): Patch {
   rod(p(-3.6, 8.78, 0.02), p(-3.6, 8.78, 1.5), 0.011, BRASS, 12);
   turned(-3.6, 8.78, [[0.15, 1.42], [0.1, 1.64], [0.095, 1.64], [0.145, 1.42]], GLOW, 26);
   // Chest of drawers with family pictures between the closet and the way to the kitchen.
+  // It is 34 cm deep, so that the open bedroom door fits in front of it.
   const chest: Span = [11.46, 12.5];
-  place([-2.12, -1.72], chest, [0.08, 0.84], OAK);
-  place([-2.14, -1.72], [chest[0] - 0.01, chest[1] + 0.01], [0.84, 0.865], OAK_DARK);
-  place([-2.08, -1.72], [chest[0] + 0.03, chest[1] - 0.03], [0, 0.08], OAK_DARK);
+  place([-2.06, -1.72], chest, [0.08, 0.84], OAK);
+  place([-2.08, -1.72], [chest[0] - 0.01, chest[1] + 0.01], [0.84, 0.865], OAK_DARK);
+  place([-2.02, -1.72], [chest[0] + 0.03, chest[1] - 0.03], [0, 0.08], OAK_DARK);
   for (let k = 0; k < 4; k++)
     for (const [a, b] of [[chest[0], 11.98], [11.98, chest[1]]]) {
       const z = 0.09 + k * 0.187;
-      place([-2.136, -2.12], [a + 0.004, b - 0.004], [z, z + 0.182], 0xc9a176);
-      place([-2.152, -2.136], [(a + b) / 2 - 0.06, (a + b) / 2 + 0.06], [z + 0.11, z + 0.122], BRASS);
+      place([-2.076, -2.06], [a + 0.004, b - 0.004], [z, z + 0.182], 0xc9a176);
+      place([-2.092, -2.076], [(a + b) / 2 - 0.06, (a + b) / 2 + 0.06], [z + 0.11, z + 0.122], BRASS);
     }
   for (const [y, w, h, colour] of [[11.6, 0.13, 0.18, 0xb7c4c2], [11.78, 0.18, 0.13, 0xd3a77e], [11.95, 0.12, 0.16, 0x9db8c2]] as const) {
     place([-1.9, -1.885], [y - w / 2, y + w / 2], [0.865, 0.865 + h], BRASS);
@@ -188,7 +189,7 @@ export function elders(): Patch {
   nightLight(left + 0.018, 1, 9.1);
   nightLight(0.265, -1, 10.9);
 
-  // Doors that slide along the wall, with long handles: to the closet and to the storage space.
+  // Door to the closet that slides along the wall, with a long handle.
   const sliding = (alongX: boolean, [from, to]: Span, [near, deep]: Span, front: Span, rail: Span, handle: number) => {
     const put = (u: Span, v: Span, z: Span, colour: number) => place(alongX ? u : v, alongX ? v : u, z, colour);
     put([from, to], [near, deep], [0.012, 2.1], 0xc6a071);
@@ -197,7 +198,11 @@ export function elders(): Patch {
     put([handle - 0.016, handle + 0.016], front[0] < near ? [near - 0.035, near] : [deep, deep + 0.035], [0.75, 1.25], STEEL);
   };
   sliding(false, [10.42, 11.36], [-1.77, -1.735], [-1.772, -1.77], [9.48, 11.38], 10.5);
-  sliding(true, [-2.15, -1.2], [12.765, 12.8], [12.8, 12.802], [-3.1, -1.18], -2.07);
+  // Lever handles of the hinged door to the laundry room, which stands open into the bedroom.
+  for (const [x, X] of [[-2.215, -2.17], [-2.13, -2.085]] as Span[]) {
+    place([x, X], [11.79, 11.81], [0.96, 0.98], STEEL);
+    place(x < -2.2 ? [x, x + 0.015] : [X - 0.015, X], [11.79, 11.91], [0.96, 0.98], STEEL);
+  }
 
   // ================= Bathroom =================
   // Folding arm rests beside the toilet, rails and a folding seat in the shower, a mat and a call button.
@@ -222,9 +227,20 @@ export function elders(): Patch {
     face([p(a, wave(i), 0.06), p(b, wave(i + 1), 0.06), p(b, wave(i + 1), 2.03), p(a, wave(i), 2.03)], 0xdde6e4, i % 2 ? 1 : 0.92);
   }
 
-  // ================= Way through the storage space at the back =================
-  handrail(p(0.195, 12.95, 0.8), p(0.195, 13.85, 0.8), [-1, 0, 0]);
-  nightLight(0.265, -1, 13.8);
+  // Walking frame next to the bench in the bedroom, clear of the door.
+  const walker = standing(-3.5, 12.28);
+  for (const u of [-0.24, 0.24]) {
+    for (const v of [-0.2, 0.2]) {
+      rod(at(walker, u, v, 0.03), at(walker, u * 0.96, v * 0.7, 0.82), 0.013, STEEL, 12);
+      rod(at(walker, u, v, 0), at(walker, u, v, 0.04), 0.019, CHARCOAL, 12);
+    }
+    rod(at(walker, u * 0.96, -0.15, 0.82), at(walker, u * 0.96, 0.15, 0.82), 0.018, CHARCOAL, 12);
+    rod(at(walker, u, -0.18, 0.3), at(walker, u, 0.18, 0.3), 0.01, STEEL, 10);
+  }
+  for (const d of [0.45, 0.7]) rod(at(walker, -0.235, 0.16, d), at(walker, 0.235, 0.16, d), 0.012, STEEL, 12);
+
+  // ================= Way through the laundry room at the back =================
+  handrail(p(-3.16, 12.85, 0.8), p(-3.16, 13.85, 0.8), [1, 0, 0]);
   nightLight(-3.23, 1, 13.45);
   return patch;
 }
@@ -235,7 +251,7 @@ export function eldersCeiling(): Patch {
   const { place, oval } = tools(patch, FLOOR);
   const { turned, cushion } = kit(patch);
   const ceiling = 3.01;
-  for (const [x, y, r] of [[-3.2, 10.7, 0.3], [-1.5, 15.6, 0.3], [-0.9, 9.9, 0.16], [-0.7, 11.2, 0.15]]) {
+  for (const [x, y, r] of [[-3.2, 10.7, 0.3], [-0.9, 9.9, 0.16], [-0.7, 11.2, 0.15]]) {
     turned(x, y, [[r, ceiling - 0.001], [r, ceiling - 0.05], [r - 0.02, ceiling - 0.055]], OAK, 36);
     oval([x, y], [r - 0.02, r - 0.02], [ceiling - 0.07, ceiling - 0.03], GLOW);
   }
