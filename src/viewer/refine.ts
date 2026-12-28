@@ -5,6 +5,7 @@ import { kitchen, type KitchenData } from './kitchen.ts';
 import { ceilingLights, rooms as upperRooms } from './rooms.ts';
 import { music } from './music.ts';
 import { suite, upperSuites } from './suite.ts';
+import { workshop } from './workshop.ts';
 import { tatami } from './tatami.ts';
 import { hedge, treeLeaves, type Patch } from './planting.ts';
 
@@ -137,7 +138,7 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     kitchenSteel: append(units.steel),
     kitchenHung: append(units.hung),
     living: [...append(dining()), ...append(suite()), ...append(television()), ...append(storage())],
-    livingUpper: [...append(upperSuites()), ...append(tatami()), ...append(upperRooms()), ...append(music())],
+    livingUpper: [...append(upperSuites()), ...append(tatami()), ...append(upperRooms()), ...append(music()), ...append(workshop())],
     plants: leaves,
     cars: vehicles,
     hedge: shrubs,

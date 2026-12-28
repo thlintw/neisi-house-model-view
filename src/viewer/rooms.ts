@@ -27,7 +27,7 @@ export function ceilingLights(): Patch {
   return patch;
 }
 
-/** Furniture of the second floor study (front right) and the two teenagers' rooms at the back. */
+/** Furniture of the two teenagers' rooms at the back of the second floor, and shelves for the music corner. */
 export function rooms(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
   const { place, oval } = tools(patch, FLOOR);
@@ -211,54 +211,5 @@ export function rooms(): Patch {
 
   // Sheet music in the music corner, on the wall to the stairs.
   bookcase(true, [2.1, 4.1], 8.62, 0.32, [0, 0.95], 3, 2, WALNUT);
-
-  // Study at the front right (4.87 x 3.23 m): a wall of books, the desk in front of it facing the balcony.
-  {
-    const [left, right, back] = [0.415, 5.28, 4.39];
-    bookcase(true, [1.72, right], back, -0.34, [0, 2.6], 5, 7, WALNUT);
-    // Rug, and a desk of 180 x 80 cm.
-    place([2.1, 4.75], [1.95, 3.75], [0, 0.01], 0xcfc9bb);
-    place([2.17, 4.68], [2.02, 3.68], [0.01, 0.013], 0x8d9a98);
-    const desk = { x: [2.55, 4.35] as Span, y: [2.15, 2.95] as Span };
-    place(desk.x, desk.y, [0.71, 0.75], WALNUT);
-    for (const x of [desk.x[0] + 0.05, desk.x[1] - 0.09]) {
-      for (const y of [desk.y[0] + 0.06, desk.y[1] - 0.1]) place([x, x + 0.04], [y, y + 0.04], [0.013, 0.71], DARK);
-      place([x, x + 0.04], [desk.y[0] + 0.06, desk.y[1] - 0.06], [0.67, 0.71], DARK);
-    }
-    place([desk.x[0] + 0.14, desk.x[1] - 0.14], [desk.y[0] + 0.07, desk.y[0] + 0.09], [0.35, 0.7], WALNUT);
-    // Wide monitor, keyboard, mouse, lamp and papers. The chair stands on the side of the books.
-    place([3.33, 3.57], [2.24, 2.42], [0.75, 0.76], DARK);
-    place([3.43, 3.47], [2.3, 2.33], [0.76, 0.95], DARK);
-    place([3.05, 3.85], [2.32, 2.35], [0.86, 1.24], 0x24282b);
-    place([3.06, 3.84], [2.35, 2.352], [0.87, 1.23], 0x39464e);
-    place([3.24, 3.66], [2.6, 2.73], [0.75, 0.765], 0xd9dbdb);
-    place([3.74, 3.8], [2.62, 2.72], [0.75, 0.775], 0xd9dbdb);
-    oval([2.75, 2.35], [0.08, 0.08], [0.75, 0.77], DARK);
-    place([2.74, 2.76], [2.34, 2.36], [0.77, 1.18], DARK);
-    place([2.7, 2.98], [2.31, 2.39], [1.16, 1.2], DARK);
-    place([3.98, 4.2], [2.45, 2.76], [0.75, 0.78], PAPER[4]);
-    place([3.99, 4.2], [2.46, 2.75], [0.78, 0.8], LINEN);
-    deskChair(3.45, 3.3, 1, 0x4a4f50);
-    // Low cabinet with a printer on the wall between the houses.
-    place([left, left + 0.4], [1.55, 3.35], [0.08, 0.72], WALNUT);
-    for (const y of [2.15, 2.75]) place([left + 0.4, left + 0.402], [y - 0.002, y + 0.002], [0.09, 0.71], DARK);
-    for (const y of [2.05, 2.25, 2.85]) place([left + 0.4, left + 0.415], [y - 0.006, y + 0.006], [0.45, 0.6], METAL);
-    place([left + 0.03, left + 0.38], [1.7, 2.12], [0.72, 0.9], 0xe4e5e4);
-    place([left + 0.38, left + 0.46], [1.76, 2.06], [0.77, 0.78], WHITE);
-    oval([left + 0.2, 3.1], [0.09, 0.09], [0.72, 0.88], 0xc98d6b);
-    for (const [a, b, r, z] of [[0, 0, 0.15, 0.88], [0.04, 0.05, 0.13, 1.02], [-0.03, -0.03, 0.1, 1.15]]) oval([left + 0.2 + a, 3.1 + b], [r, r], [z, z + 0.16], 0x64805a);
-    picture(left, 1, 2.45, 1.25, [0.9, 0.6], 0x7f9aa0);
-    // Reading corner beside the balcony door: armchair, footstool and lamp.
-    const TEAL = 0x5f7a80;
-    place([4.42, 5.22], [1.3, 2.02], [0.1, 0.42], TEAL);
-    place([5.02, 5.22], [1.3, 2.02], [0.42, 0.92], TEAL);
-    for (const y of [1.3, 1.9]) place([4.42, 5.02], [y, y + 0.12], [0.42, 0.6], TEAL);
-    place([4.45, 5.02], [1.43, 1.89], [0.42, 0.5], 0x708b90);
-    place([4.88, 5.01], [1.48, 1.84], [0.5, 0.82], 0xd8b574);
-    for (const x of [4.45, 5.15]) for (const y of [1.33, 1.95]) place([x, x + 0.04], [y, y + 0.04], [0, 0.1], WALNUT);
-    oval([5.08, 2.24], [0.13, 0.13], [0, 0.02], DARK);
-    place([5.07, 5.09], [2.23, 2.25], [0.02, 1.45], DARK);
-    oval([5.08, 2.24], [0.17, 0.17], [1.42, 1.68], 0xfbf1d8);
-  }
   return patch;
 }

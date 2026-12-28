@@ -1,15 +1,7 @@
-import { add, cross, len, mul, sub, type Vec3 } from './math.ts';
+import { add, cross, mul, sub, type Vec3 } from './math.ts';
 import type { Patch } from './planting.ts';
+import { at, shapes, type Frame } from './shapes.ts';
 import { tools } from './suite.ts';
-
-type Span = readonly [number, number];
-/** Local axes of an instrument: along its length, across it, and out of its top. */
-interface Frame {
-  origin: Vec3;
-  along: Vec3;
-  across: Vec3;
-  out: Vec3;
-}
 
 const FLOOR = 3.36;
 const EBONY = 0x1d1e20;
@@ -21,114 +13,51 @@ const VARNISH = 0xa4562c;
 const STEEL = 0x9a9d9e;
 const TEAL = 0x5f7a80;
 
-const smooth = (from: number, to: number, value: number) => {
-  const t = Math.max(0, Math.min(1, (value - from) / (to - from)));
-  return t * t * (3 - 2 * t);
-};
-
-/** Music corner on the second floor right, facing the arch: a baby grand, a cello and a place to play it. */
+/** Music corner on the second floor right, facing the arch: a digital piano, a cello and a place to play it. */
 export function music(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
   const { place, oval } = tools(patch, FLOOR);
 
-  function face(corners: Vec3[], colour: number, shade = 1) {
-    const base = patch.vertices.length;
-    patch.vertices.push(...corners.flat());
-    const [red, green, blue] = [16, 8, 0].map((bits) => Math.round(((colour >> bits) & 255) * shade));
-    const tint = (0xff000000 | (blue << 16) | (green << 8) | red) >>> 0;
-    patch.faces.push(base, base + 3, base + 6, tint, base, base + 6, base + 9, tint);
-  }
-  const at = ({ origin, along, across, out }: Frame, u: number, v: number, d: number) => add(origin, add(mul(along, u), add(mul(across, v), mul(out, d))));
+  const { face, bar, board } = shapes(patch);
 
-  /** Square bar between two points. */
-  function bar(from: Vec3, to: Vec3, size: number, colour: number) {
-    const way = mul(sub(to, from), 1 / len(sub(to, from)));
-    const side = cross(way, Math.abs(way[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1]);
-    const a = mul(side, size / 2 / len(side));
-    const b = cross(way, a);
-    const ring = (p: Vec3) => [add(add(p, a), b), add(sub(p, a), b), sub(sub(p, a), b), sub(add(p, a), b)];
-    const [low, high] = [ring(from), ring(to)];
-    for (let i = 0; i < 4; i++) face([low[i], low[(i + 1) % 4], high[(i + 1) % 4], high[i]], colour, 0.88 + 0.04 * i);
-    face(low, colour);
-    face(high, colour);
+  // Digital home piano the size of a Roland RP701, 137 x 46 x 103 cm with its music rest, on the outer wall.
+  const [low, high] = [11, 12.366];
+  const [player, rear] = [4.767, 5.23];
+  for (const y of [low, high - 0.03]) {
+    place([4.98, rear], [y, y + 0.03], [0.04, 0.62], EBONY);
+    place([player + 0.03, rear], [y - 0.004, y + 0.034], [0, 0.04], EBONY);
+    place([player + 0.035, player + 0.075], [y, y + 0.03], [0.04, 0.62], EBONY);
   }
-
-  /** Board whose edges `low` and `high` change along its length. */
-  function board(frame: Frame, [from, to]: Span, low: (u: number) => number, high: (u: number) => number, [d, D]: Span, colour: number, steps = 40, rimOnly = false) {
-    for (let i = 0; i < steps; i++) {
-      const [u, w] = [from + ((to - from) * i) / steps, from + ((to - from) * (i + 1)) / steps];
-      for (const edge of [low, high]) face([at(frame, u, edge(u), d), at(frame, w, edge(w), d), at(frame, w, edge(w), D), at(frame, u, edge(u), D)], colour, 0.88);
-      if (rimOnly) continue;
-      for (const [level, shade] of [[d, 0.8], [D, 1]]) face([at(frame, u, low(u), level), at(frame, w, low(w), level), at(frame, w, high(w), level), at(frame, u, high(u), level)], colour, shade);
-    }
-    if (rimOnly) return;
-    for (const u of [from, to]) face([at(frame, u, low(u), d), at(frame, u, high(u), d), at(frame, u, high(u), D), at(frame, u, low(u), D)], colour, 0.92);
+  place([5.19, 5.21], [low + 0.03, high - 0.03], [0.24, 0.62], LACQUER);
+  place([player, rear], [low, high], [0.62, 0.71], EBONY);
+  for (const y of [low, high - 0.07]) place([player, 4.955], [y, y + 0.07], [0.71, 0.775], EBONY);
+  // 52 white and 36 black keys. Seen by the pianist the lowest note is at the left, so towards the back wall.
+  const [first, last] = [low + 0.07, high - 0.07];
+  const key = (last - first) / 52;
+  for (let i = 0; i < 52; i++) place([player + 0.025, 4.945], [first + i * key + 0.0008, first + (i + 1) * key - 0.0008], [0.71, 0.745], IVORY);
+  for (let i = 0; i < 51; i++) if (![1, 4].includes(i % 7)) place([4.85, 4.945], [last - (i + 1) * key - 0.006, last - (i + 1) * key + 0.006], [0.745, 0.757], EBONY);
+  place([4.943, 4.95], [first, last], [0.745, 0.75], 0x7c2f33);
+  // Control panel with buttons and a small display, and the lid slid back into the top.
+  place([4.95, 5.05], [low, high], [0.71, 0.785], LACQUER);
+  place([5.05, rear], [low, high], [0.71, 0.8], EBONY);
+  place([4.985, 5.015], [11.65, 11.72], [0.785, 0.787], 0x9cc4d8);
+  for (const y of [11.44, 11.49, 11.54, 11.59, 11.78, 11.83, 11.88, 11.93]) place([4.993, 5.007], [y - 0.012, y + 0.012], [0.785, 0.789], STEEL);
+  oval([5, 12.24], [0.012, 0.012], [0.785, 0.79], IVORY);
+  // Music rest with an open score.
+  const rest: Frame = { origin: [5.08, 11.683, FLOOR + 0.8], along: [0.35, 0, 0.937], across: [0, 1, 0], out: [-0.937, 0, 0.35] };
+  board(rest, [0, 0.242], () => -0.42, () => 0.42, [-0.012, 0], EBONY, 1);
+  board(rest, [0, 0.012], () => -0.42, () => 0.42, [0, 0.03], EBONY, 1);
+  for (const side of [-1, 1]) {
+    board(rest, [0.012, 0.236], () => Math.min(0, side * 0.2), () => Math.max(0, side * 0.2), [0.001, 0.004], side > 0 ? IVORY : 0xebe6da, 1);
+    for (let i = 0; i < 5; i++) board(rest, [0.035 + i * 0.038, 0.046 + i * 0.038], () => side * 0.1 - 0.08, () => side * 0.1 + 0.08, [0.004, 0.0045], 0x8d8d8d, 1);
   }
-
-  // Baby grand, 148 x 160 cm. The pianist looks at the outer wall; the lid opens towards the room.
-  const WIDTH = 1.48;
-  const LENGTH = 1.38;
-  const piano: Frame = { origin: [3.52, 11.02, FLOOR], along: [1, 0, 0], across: [0, 1, 0], out: [0, 0, 1] };
-  const tail = (u: number) => 0.2 * (1 - Math.sqrt(Math.max(0, 1 - Math.max(0, (u - LENGTH + 0.2) / 0.2) ** 2)));
-  const curve = (u: number) => 0.78 * smooth(0.3, 1.2, u) + tail(u);
-  const straight = (u: number) => WIDTH - tail(u);
-  board(piano, [0, LENGTH], curve, straight, [0.66, 0.9], EBONY);
-  board(piano, [0, LENGTH], curve, straight, [0.9, 1], EBONY, 40, true);
-  board(piano, [0.02, LENGTH - 0.02], (u) => curve(u) + 0.025, (u) => straight(u) - 0.025, [0.9, 0.985], LACQUER, 40, true);
-  for (const edge of [curve, straight]) {
-    const inner = edge === curve ? 0.025 : -0.025;
-    for (let i = 0; i < 40; i++) {
-      const [u, w] = [(LENGTH * i) / 40, (LENGTH * (i + 1)) / 40];
-      face([at(piano, u, edge(u), 1), at(piano, w, edge(w), 1), at(piano, w, edge(w) + inner, 1), at(piano, u, edge(u) + inner, 1)], EBONY);
-    }
-  }
-  // Soundboard, iron frame and strings.
-  board(piano, [0.03, LENGTH - 0.04], (u) => curve(u) + 0.03, (u) => straight(u) - 0.03, [0.9, 0.905], SPRUCE);
-  place([3.7, 3.78], [11.06, 12.46], [0.905, 0.95], BRASS);
-  for (let i = 0; i < 5; i++) {
-    const v = 0.2 + i * 0.27;
-    let end = LENGTH - 0.08;
-    while (end > 0.4 && curve(end) + 0.05 > v) end -= 0.02;
-    bar(at(piano, 0.2, v, 0.94), at(piano, end, Math.min(v, straight(end) - 0.05), 0.94), 0.022, BRASS);
-  }
-  for (let i = 0; i < 30; i++) {
-    const v = 0.08 + i * 0.045;
-    let end = LENGTH - 0.07;
-    while (end > 0.32 && curve(end) + 0.04 > v) end -= 0.02;
-    bar(at(piano, 0.24, v, 0.925), at(piano, end, Math.min(v, straight(end) - 0.05), 0.925), 0.003, 0xe3ddcf);
-  }
-  // Lid: the front part folded back, the rest propped open from the straight side.
-  const tilt = 0.62;
-  const lid: Frame = { ...piano, origin: at(piano, 0, WIDTH, 1.01), across: [0, Math.cos(tilt), -Math.sin(tilt)], out: [0, Math.sin(tilt), Math.cos(tilt)] };
-  board(lid, [0.36, LENGTH + 0.015], (u) => curve(u) - WIDTH - 0.015, (u) => straight(u) - WIDTH, [0, 0.022], EBONY);
-  board(lid, [0.37, 0.7], () => -WIDTH + 0.12, () => -0.02, [0.024, 0.046], EBONY, 1);
-  bar(at(piano, 0.62, 0.24, 0.98), at(lid, 0.62, 0.42 - WIDTH, 0), 0.018, EBONY);
-  // Keyboard: 52 white and 36 black keys between the cheeks, with the fallboard and the music desk behind.
-  place([3.24, 3.52], [11.02, 12.5], [0.6, 0.68], EBONY);
-  for (const y of [11.02, 12.41]) place([3.24, 3.52], [y, y + 0.09], [0.68, 0.84], EBONY);
-  const key = 1.3 / 52;
-  for (let i = 0; i < 52; i++) place([3.27, 3.42], [11.11 + i * key + 0.0008, 11.11 + (i + 1) * key - 0.0008], [0.68, 0.715], IVORY);
-  // Seen by the pianist the lowest note is at the left, so towards the back wall.
-  for (let i = 0; i < 51; i++) if (![1, 4].includes(i % 7)) place([3.325, 3.42], [12.41 - (i + 1) * key - 0.006, 12.41 - (i + 1) * key + 0.006], [0.715, 0.727], EBONY);
-  place([3.42, 3.44], [11.11, 12.41], [0.68, 0.86], EBONY);
-  place([3.44, 3.52], [11.02, 12.5], [0.68, 1], EBONY);
-  bar([3.66, 11.42, FLOOR + 1.1], [3.66, 12.1, FLOOR + 1.1], 0.012, EBONY);
-  place([3.62, 3.64], [11.42, 12.1], [1, 1.2], EBONY);
-  for (const y of [11.56, 11.77]) place([3.612, 3.619], [y, y + 0.2], [1.01, 1.27], IVORY);
-  // Legs on casters, and the pedals.
-  for (const [u, v] of [[0.06, 0.1], [0.06, WIDTH - 0.1], [LENGTH - 0.28, WIDTH - 0.28]]) {
-    const [x, y] = [3.52 + u, 11.02 + v];
-    place([x - 0.055, x + 0.055], [y - 0.055, y + 0.055], [0.07, 0.66], EBONY);
-    oval([x, y], [0.045, 0.045], [0.015, 0.07], BRASS);
-    oval([x, y], [0.07, 0.07], [0, 0.015], LACQUER);
-  }
-  place([3.66, 3.72], [11.62, 11.9], [0.06, 0.13], EBONY);
-  for (const y of [11.65, 11.87]) place([3.68, 3.7], [y - 0.01, y + 0.01], [0.13, 0.66], EBONY);
-  for (const y of [11.68, 11.76, 11.84]) place([3.53, 3.66], [y - 0.012, y + 0.012], [0.075, 0.09], BRASS);
+  // Pedal board between the side panels.
+  place([5.06, 5.19], [low + 0.03, high - 0.03], [0.05, 0.15], EBONY);
+  for (const y of [11.603, 11.683, 11.763]) place([4.94, 5.06], [y - 0.012, y + 0.012], [0.075, 0.09], BRASS);
   // Bench.
-  place([2.62, 2.97], [11.38, 12.14], [0.4, 0.49], LACQUER);
-  place([2.61, 2.98], [11.37, 12.15], [0.49, 0.53], 0x3a3532);
-  for (const x of [2.64, 2.9]) for (const y of [11.4, 12.07]) place([x, x + 0.05], [y, y + 0.05], [0, 0.4], LACQUER);
+  place([4.1, 4.42], [11.403, 11.963], [0.4, 0.47], EBONY);
+  place([4.09, 4.43], [11.393, 11.973], [0.47, 0.51], 0x3a3532);
+  for (const x of [4.115, 4.365]) for (const y of [11.418, 11.908]) place([x, x + 0.04], [y, y + 0.04], [0, 0.4], EBONY);
 
   // Full-size cello, leaning back in its stand and turned to the arch.
   const lean = 0.2;
