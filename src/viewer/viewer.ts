@@ -3,8 +3,11 @@ import type { createCanvasRenderer } from './canvasRenderer';
 import { attachControls } from './controls';
 import { loadModel } from './model';
 import type { Model } from './refine';
+import { PLATFORMS } from './tatami';
 import type { createThreeRenderer } from './threeRenderer';
 import { layersFor, type LayerKey } from './views';
+import { createWalker } from './walker';
+import { createWalkMap, type WalkMap } from './walkMap';
 
 interface Events {
   onReady: () => void;
@@ -26,6 +29,8 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
   let queued = false;
   let disposed = false;
   let settleTimer: number | undefined;
+  let walkMap: WalkMap | undefined;
+  let mapTimer: number | undefined;
 
   function releaseThree() {
     three?.canvas.remove();
@@ -85,12 +90,24 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
     }
   }
 
+  /** Built once, shortly after the first picture or when somebody already walks. */
+  function ground() {
+    if (!walkMap && model) {
+      walkMap = createWalkMap(model, PLATFORMS);
+      // The soft light indoors takes its shadows from the same map.
+      three?.setHeights(walkMap);
+      requestDraw();
+    }
+    return walkMap;
+  }
+
   async function start() {
     // Download the model and Three.js side by side.
     const threeModule = import('./threeRenderer').catch((error) => void console.warn(error));
     model = await loadModel();
     const module = await threeModule;
     if (disposed) return;
+    mapTimer = window.setTimeout(ground, 300);
     try {
       if (!module) return void fallback();
       three = module.createThreeRenderer(model, camera);
@@ -104,13 +121,15 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
     }
   }
 
-  const controls = attachControls(canvas, { camera, onChange: requestDraw, onPointerDown: events.onPointerDown });
+  const walker = createWalker(camera, ground, requestDraw);
+  const controls = attachControls(canvas, { camera, onChange: requestDraw, onPointerDown: events.onPointerDown, onWalk: walker.nudge });
   window.addEventListener('resize', requestDraw);
 
   start().catch((error: Error) => events.onError(error.message));
 
   return {
     setView(index: number) {
+      walker.stop();
       camera.setView(index);
       layers = layersFor(index);
       requestDraw();
@@ -119,11 +138,14 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
       layers = { ...layers, [key]: on };
       requestDraw();
     },
+    walk: walker.hold,
     zoom: controls.zoom,
     setPanMode: controls.setPanMode,
     dispose() {
       disposed = true;
       clearTimeout(settleTimer);
+      clearTimeout(mapTimer);
+      walker.dispose();
       window.removeEventListener('resize', requestDraw);
       releaseThree();
     },

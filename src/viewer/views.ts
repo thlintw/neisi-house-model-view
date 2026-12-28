@@ -28,25 +28,39 @@ export interface View {
   span: number;
   hidden: LayerKey[];
   ortho?: boolean;
-  /** Orbit around the eye instead of the target. */
+  /** Seen by a person: dragging turns the head, the arrows walk, and the eyes stay 1.6 m above the floor. */
   walk?: boolean;
 }
 
-export const VIEWS: View[] = [
+/** Views of the whole house, by the first row of buttons. */
+const OVERALL: View[] = [
   { title: '正面', eye: [0, -15, 4.1], target: [0, -1.2, 3.18], span: 16, hidden: ['opposite'] },
   { title: '巷道', eye: [4.8, -6.6, 1.69], target: [-3, -2.25, 2.35], span: 17, hidden: [] },
   { title: '庭院', eye: [-1.6, -3.7, 1.7], target: [3.7, -2.1, 1.15], span: 7, hidden: ['opposite'] },
-  { title: '車庫', eye: [-2.7, -3.25, 1.66], target: [-2.66, 5, 1.21], span: 8, hidden: ['opposite'] },
-  { title: '客廳', eye: [2.95, 1.35, 1.6], target: [2.75, 4.6, 0.95], span: 5.8, hidden: ['opposite'], walk: true },
-  { title: '廚房', eye: [0.85, 12.2, 1.75], target: [3.6, 15.2, 1.05], span: 6.2, hidden: ['opposite'], walk: true },
-  { title: '餐廳', eye: [0.75, 8.85, 1.8], target: [3.3, 12.2, 0.95], span: 6.6, hidden: ['opposite'], walk: true },
-  { title: '更衣間', eye: [-1.62, 9.85, 1.65], target: [-0.35, 9.2, 1.15], span: 2.7, hidden: ['opposite'], walk: true },
-  { title: '浴廁', eye: [-1.5, 10.74, 2.0], target: [-0.4, 11.95, 0.85], span: 3.5, hidden: ['opposite'], walk: true },
-  { title: '閱讀區', eye: [-0.1, 6.5, 5.25], target: [-3.6, 10, 4.1], span: 7.2, hidden: ['opposite'], walk: true },
-  { title: '臥榻', eye: [0.1, 1.5, 5.4], target: [-3.6, 2.9, 3.9], span: 5.8, hidden: ['opposite'], walk: true },
   { title: '一樓', eye: [0, 8.1, 24], target: [0, 8.11, 0], span: 21.5, hidden: ['roof', 'upper', 'canopy', 'neighbors', 'opposite', 'beam'], ortho: true },
   { title: '二樓', eye: [0, 8.1, 24], target: [0, 8.11, 3.34], span: 21.5, hidden: ['roof', 'neighbors', 'opposite', 'canopy'], ortho: true },
   { title: '鳥瞰', eye: [10, -17, 23], target: [0, 4.8, 1.7], span: 26, hidden: ['opposite'] },
+];
+
+/** Views of one room, by the second row: from the eyes of a person who can walk on, 1.6 m above the floor. */
+const ROOMS: View[] = [
+  { title: '車庫', eye: [-2.7, -3.25, 1.72], target: [-2.66, 5, 1.21], span: 8, hidden: [], walk: true },
+  { title: '客廳', eye: [2.95, 1.35, 1.75], target: [2.75, 4.6, 0.95], span: 5.8, hidden: [], walk: true },
+  { title: '廚房', eye: [0.85, 12.2, 1.75], target: [3.6, 15.2, 1.05], span: 6.2, hidden: [], walk: true },
+  { title: '餐廳', eye: [0.75, 8.85, 1.75], target: [3.3, 12.2, 0.95], span: 6.6, hidden: [], walk: true },
+  { title: '更衣間', eye: [-1.62, 9.85, 1.75], target: [-0.35, 9.2, 1.15], span: 2.7, hidden: [], walk: true },
+  { title: '浴廁', eye: [-0.78, 10.62, 1.75], target: [-0.76, 12.2, 1.25], span: 3.1, hidden: [], walk: true },
+  { title: '拱門', eye: [3.7, 10.9, 4.96], target: [0.3, 9.3, 4.65], span: 6.5, hidden: [], walk: true },
+  { title: '閱讀區', eye: [-0.1, 6.5, 4.96], target: [-3.6, 10, 4.1], span: 7.2, hidden: [], walk: true },
+  { title: '臥榻', eye: [-0.05, 1.5, 4.96], target: [-3.6, 2.9, 3.9], span: 5.8, hidden: [], walk: true },
+];
+
+export const VIEWS = [...OVERALL, ...ROOMS];
+
+/** Button rows; `first` is the index in VIEWS of the first view. */
+export const VIEW_GROUPS = [
+  { title: '整體視角', views: OVERALL, first: 0 },
+  { title: '各空間視角', views: ROOMS, first: OVERALL.length },
 ];
 
 export function layersFor(index: number): Layers {

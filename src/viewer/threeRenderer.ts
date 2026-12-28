@@ -1,8 +1,10 @@
 import * as T from 'three';
 import type { Camera } from './camera';
 import { carColour, type CarPart } from './cars';
+import { createIndoorLight } from './indoorLight';
 import type { Model } from './refine';
 import { isPartVisible, type Layers } from './views';
+import type { WalkMap } from './walkMap';
 
 function oakTexture() {
   const canvas = document.createElement('canvas');
@@ -73,6 +75,7 @@ export function createThreeRenderer({ points, faces, parts, cars }: Model, camer
   scene.fog = new T.FogExp2(0xd9e4ea, 0.011);
   const material = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.86 });
 
+  const indoor = createIndoorLight();
   const reflections = carReflections(renderer);
   for (const [name, [start, end]] of Object.entries(parts)) {
     if (name === 'glass' || name === 'cars' || start === end) continue;
@@ -148,6 +151,12 @@ diffuseColor.a=.23+.07*ripple;
   }
   scene.add(meshes.cars);
 
+  const lit = new Set<T.Material>();
+  scene.traverse((object) => {
+    if (object instanceof T.Mesh) lit.add(object.material);
+  });
+  for (const each of lit) indoor.apply(each);
+
   const sky = new T.HemisphereLight(0xe6f1ff, 0xffe3ca, 1.36);
   sky.position.set(0, 0, 1);
   const sun = new T.DirectionalLight(0xffefd6, 2.15);
@@ -167,6 +176,8 @@ diffuseColor.a=.23+.07*ripple;
   function render(show: Layers) {
     const { eye, U } = camera.basis();
     const view = camera.ortho ? orthographic : perspective;
+    // Plans are lit by daylight alone, because the sun shines in from above.
+    indoor.setLamps(!camera.ortho);
     const ratio = innerWidth / innerHeight;
     const height = camera.size(ratio);
     const density = Math.min(devicePixelRatio || 1, 1.75, Math.sqrt(2900000 / (innerWidth * innerHeight)));
@@ -192,5 +203,13 @@ diffuseColor.a=.23+.07*ripple;
     renderer.render(scene, view);
   }
 
-  return { canvas, render, dispose: () => renderer.dispose() };
+  return {
+    canvas,
+    render,
+    setHeights: (map: WalkMap) => indoor.setHeights(map),
+    dispose() {
+      indoor.dispose();
+      renderer.dispose();
+    },
+  };
 }

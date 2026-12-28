@@ -1,5 +1,9 @@
 import { add, clamp, cross, len, mul, sub, type Vec3 } from './math';
 import { VIEWS } from './views';
+import type { Feet, WalkMap } from './walkMap';
+
+/** Eyes of the walking person above the floor. */
+const EYES = 1.6;
 
 export function createCamera() {
   let view = VIEWS[0];
@@ -8,6 +12,9 @@ export function createCamera() {
   let yaw = 0;
   let pitch = 0;
   let span = view.span;
+  /** Where the person of a walking view stands, and how wide they look. */
+  let feet: Feet = { x: 0, y: 0, z: 0 };
+  let lens = 1;
 
   function setView(index: number) {
     view = VIEWS[index];
@@ -17,6 +24,8 @@ export function createCamera() {
     yaw = Math.atan2(offset[0], -offset[1]);
     pitch = Math.asin(offset[2] / distance);
     span = view.span;
+    feet = { x: view.eye[0], y: view.eye[1], z: view.eye[2] - EYES };
+    lens = 1;
   }
 
   function basis() {
@@ -36,11 +45,14 @@ export function createCamera() {
 
   /** Visible height in world units at the target, for a viewport of the given aspect. */
   function size(aspect: number) {
-    return view.ortho ? Math.max(span / aspect, span) : Math.max(distance * 0.92, (distance * view.span) / len(sub(view.eye, view.target)) / aspect);
+    if (view.ortho) return Math.max(span / aspect, span);
+    const height = Math.max(distance * 0.92, (distance * view.span) / len(sub(view.eye, view.target)) / aspect);
+    return view.walk ? Math.min(height, distance * 2) * lens : height;
   }
 
   function zoom(ratio: number) {
     if (view.ortho) span = clamp(span * ratio, 1, 70);
+    else if (view.walk) lens = clamp(lens * ratio, 0.35, 1.3);
     else distance = clamp(distance * ratio, 0.25, 85);
   }
 
@@ -54,11 +66,41 @@ export function createCamera() {
     const { eye } = basis();
     yaw -= dx * 0.006;
     pitch = clamp(pitch + dy * 0.006, -1.52, 1.5707);
-    if (view.walk) target = add(eye, mul(basis().F, distance));
+    if (view.walk) look(eye);
+  }
+
+  /** Puts the eyes of the person at a point, looking the same way. */
+  function look(eye: Vec3) {
+    target = add(eye, mul(basis().F, distance));
+  }
+
+  function walk(map: WalkMap, forward: number, side: number) {
+    const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+    feet = map.move(feet, side * c - forward * s, side * s + forward * c);
+    look([feet.x, feet.y, basis().eye[2]]);
+  }
+
+  /** Brings the eyes to their height above the floor, and tells whether they are still on the way. */
+  function settle(seconds: number) {
+    if (!view.walk) return false;
+    const { eye } = basis();
+    const gap = feet.z + EYES - eye[2];
+    const done = Math.abs(gap) < 0.003;
+    look([eye[0], eye[1], eye[2] + (done ? gap : gap * (1 - Math.exp(-seconds * 9)))]);
+    return !done;
+  }
+
+  function turn(angle: number) {
+    const { eye } = basis();
+    yaw -= angle;
+    look(eye);
   }
 
   return {
     setView,
+    walk,
+    settle,
+    turn,
     basis,
     size,
     zoom,
@@ -66,6 +108,9 @@ export function createCamera() {
     orbit,
     get ortho() {
       return !!view.ortho;
+    },
+    get walking() {
+      return !!view.walk;
     },
     get distance() {
       return distance;

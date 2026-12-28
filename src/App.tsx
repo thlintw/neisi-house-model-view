@@ -1,11 +1,12 @@
-import { createSignal, createStore, onSettled } from 'solid-js';
+import { createSignal, createStore, onSettled, Show } from 'solid-js';
 import { Header } from './components/Header';
 import { Hint } from './components/Hint';
 import { LayerPanel } from './components/LayerPanel';
 import { Toolbar } from './components/Toolbar';
 import { ViewNav } from './components/ViewNav';
+import { WalkPad } from './components/WalkPad';
 import { createViewer, type Viewer } from './viewer/viewer';
-import { layersFor, type LayerKey } from './viewer/views';
+import { layersFor, VIEWS, type LayerKey } from './viewer/views';
 
 export function App() {
   let canvas!: HTMLCanvasElement;
@@ -15,6 +16,7 @@ export function App() {
   const [active, setActive] = createSignal(0);
   const [panning, setPanning] = createSignal(false);
   const [panelOpen, setPanelOpen] = createSignal(false);
+  const walking = () => !!VIEWS[active()].walk;
   const [layers, setLayers] = createStore(layersFor(0));
 
   function selectView(index: number) {
@@ -72,7 +74,10 @@ export function App() {
         onReset={reset}
       />
       <div class="pointer-events-none fixed inset-x-0 bottom-[calc(24px+env(safe-area-inset-bottom))] flex flex-col items-center gap-3 max-wide:bottom-[calc(10px+env(safe-area-inset-bottom))]">
-        <Hint />
+        <Show when={walking()}>
+          <WalkPad onHold={(step, on) => viewer?.walk(step, on)} />
+        </Show>
+        <Hint walking={walking()} />
         <ViewNav active={active()} onSelect={selectView} />
       </div>
       <LayerPanel open={panelOpen()} layers={layers} onToggle={toggleLayer} />

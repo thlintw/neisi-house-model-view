@@ -5,10 +5,12 @@ interface Options {
   camera: Camera;
   onChange: () => void;
   onPointerDown: () => void;
+  /** Walks by a distance in metres, in the views of a person. */
+  onWalk: (forward: number, side: number) => void;
 }
 
 /** Mouse and touch navigation on the canvas. */
-export function attachControls(canvas: HTMLCanvasElement, { camera, onChange, onPointerDown }: Options) {
+export function attachControls(canvas: HTMLCanvasElement, { camera, onChange, onPointerDown, onWalk }: Options) {
   const pointers = new Map<number, [number, number]>();
   let panMode = false;
 
@@ -17,6 +19,7 @@ export function attachControls(canvas: HTMLCanvasElement, { camera, onChange, on
     onChange();
   }
   function pan(dx: number, dy: number) {
+    if (camera.walking) return onWalk(dy * 0.008, -dx * 0.008);
     camera.pan(dx, dy, canvas.clientWidth, canvas.clientHeight);
     onChange();
   }
@@ -48,9 +51,11 @@ export function attachControls(canvas: HTMLCanvasElement, { camera, onChange, on
   canvas.onpointerup = canvas.onpointercancel = (e) => void pointers.delete(e.pointerId);
   canvas.onwheel = (e) => {
     e.preventDefault();
+    if (camera.walking) return onWalk(-e.deltaY * 0.002, 0);
     zoom(Math.exp(clamp(e.deltaY * 0.0015, -0.45, 0.45)));
   };
   canvas.ondblclick = (e) => {
+    if (camera.walking) return;
     pan(canvas.clientWidth / 2 - e.clientX, canvas.clientHeight / 2 - e.clientY);
     zoom(0.65);
   };

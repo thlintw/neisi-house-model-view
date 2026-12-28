@@ -64,6 +64,33 @@ function sheet(patch: Patch, [x, X]: Span, [y, Y]: Span, z: number, rgb: number,
   patch.faces.push(base, base + 3, base + 6, colour, base, base + 6, base + 9, colour);
 }
 
+/**
+ * Wall above a round-headed opening in a wall running front to back: half an ellipse from height `spring` to
+ * `crown`, solid up to `top`. The top has its own colour, to mark the opening in the plan view.
+ */
+function archHead(patch: Patch, [x, X]: Span, [y, Y]: Span, [spring, crown]: Span, top: number, wall: number, cap: number) {
+  const segments = 64;
+  const radius = (Y - y) / 2;
+  const face = (corners: number[][], shade: number, rgb = wall) => {
+    const base = patch.vertices.length;
+    patch.vertices.push(...corners.flat());
+    const [red, green, blue] = [16, 8, 0].map((bits) => Math.round(((rgb >> bits) & 255) * shade));
+    const colour = (0xff000000 | (blue << 16) | (green << 8) | red) >>> 0;
+    patch.faces.push(base, base + 3, base + 6, colour, base, base + 6, base + 9, colour);
+  };
+  const point = (i: number) => {
+    const angle = (Math.PI * i) / segments;
+    return [y + radius - radius * Math.cos(angle), spring + (crown - spring) * Math.sin(angle)];
+  };
+  for (let i = 0; i < segments; i++) {
+    const [[a, low], [b, high]] = [point(i), point(i + 1)];
+    face([[x, a, top], [x, b, top], [x, b, high], [x, a, low]], 0.9);
+    face([[X, a, low], [X, b, high], [X, b, top], [X, a, top]], 0.92);
+    face([[x, a, low], [x, b, high], [X, b, high], [X, a, low]], 0.86);
+    face([[x, a, top], [X, a, top], [X, b, top], [x, b, top]], 1, cap);
+  }
+}
+
 /** Wooden floor. The boards follow one grid for the whole house, so that they line up through doorways. */
 function boards(patch: Patch, x: Span, y: Span, bottom: number, top: number) {
   box(patch, x, y, [bottom, top - 0.003], JOINT);
@@ -156,6 +183,9 @@ export const UPPER_SCREENS = [-3.82, 4];
 
 /** First floor doors in the wall between the houses. */
 const PARTY_DOORS: Span[] = [[1.36, 2.26], [13.96, 14.86]];
+
+/** Wide arch between the houses on the second floor, from straight ahead at the top of the stairs towards the back. Heights are above the floor. */
+const ARCH = { at: [7.28, 11.68] as Span, spring: 1.65, crown: 2.75 };
 
 /** Opening of the door to the back yard, where the photo has the fridge. */
 export const YARD_DOOR: Span = [0.47, 1.4];
@@ -312,7 +342,11 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   shell(two);
   two.outer([PARTY, RIGHT], [BACK.right - OUTER, BACK.right]);
   windowWall(upper, panes, true, [LEFT, RIGHT], [1.01, 1.16], [SECOND.floor, SECOND.ceiling], FRONT_WINDOWS, 1.01, 1, 0.06, GLASS);
-  box(upper, PARTY_WALL, [1.16, BACK.kitchen], [SECOND.floor, SECOND.ceiling], PAINT);
+  for (const y of [[1.16, ARCH.at[0]], [ARCH.at[1], BACK.kitchen]] as Span[]) box(upper, PARTY_WALL, y, [SECOND.floor, SECOND.ceiling], PAINT);
+  two.wood(PARTY_WALL, ARCH.at);
+  // Unlike the lintels this stays with the walls, so that the arch also shows with the roof hidden.
+  const upstairs = SECOND.floor + 0.02;
+  archHead(upper, PARTY_WALL, ARCH.at, [upstairs + ARCH.spring, upstairs + ARCH.crown], SECOND.ceiling, PAINT, OAK);
   // Left: bedroom, bathroom, family room, rear bedroom.
   two.across(SUITE_WALL - WALL, [LEFT, party], [-0.75, 0.15]);
   two.along(-2.84, [SUITE_WALL, 5.96], [5.21, 5.93]);

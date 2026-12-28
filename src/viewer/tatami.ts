@@ -22,6 +22,16 @@ const FOURTEEN_MATS = [0, 3, 6].flatMap((row) => [[0, row, 2, 1], [2, row, 2, 1]
 
 const FIVE_MATS = [[0, 0, 2, 1], [0, 1, 2, 1], [2, 0, 1, 2], [3, 0, 2, 1], [3, 1, 2, 1]];
 
+const ROOM = { x: [-5.28, -1.28] as Span, y: [6.08, 12.63] as Span };
+/** Day bed: left end, inner edge and right end in x; front wall, inner edge and rear wall in y. */
+const BED = { x: [-5.28, -3.95, -0.95], y: [1.16, SUITE_WALL - 0.12 - 1.82 - TRIM, SUITE_WALL - 0.12] };
+/** The platforms as [x, X, y, Y], for walking onto them. */
+export const PLATFORMS = [
+  [...ROOM.x, ...ROOM.y],
+  [BED.x[0], BED.x[2], BED.y[1], BED.y[2]],
+  [BED.x[0], BED.x[1], BED.y[0], BED.y[1]],
+] as [number, number, number, number][];
+
 /** Raised tatami floors on the second floor left: the reading room, and an L-shaped day bed in the front bedroom. */
 export function tatami(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
@@ -84,7 +94,7 @@ export function tatami(): Patch {
   }
 
   // Reading room: 14 mats (3.64 x 6.37 m) and a wall of books, with a 1.5 m passage left along the other wall.
-  const room = { x: [-5.28, -1.28] as Span, y: [6.08, 12.63] as Span };
+  const room = ROOM;
   const mats = { x: [-4.98, -1.34] as Span, y: [6.17, 12.54] as Span };
   base(room.x, room.y);
   rim(room.x, [room.y[0], mats.y[0]]);
@@ -155,8 +165,8 @@ export function tatami(): Patch {
 
   // Front bedroom: an L along the washroom wall and the whole outer wall, up to the front wall below the old air
   // conditioner opening. The floor stays free in front of the balcony door and on the way to it from the washroom.
-  const [left, edge, end] = [-5.28, -3.95, -0.95];
-  const [front, open, rear] = [1.16, SUITE_WALL - 0.12 - 1.82 - TRIM, SUITE_WALL - 0.12];
+  const [left, edge, end] = BED.x;
+  const [front, open, rear] = BED.y;
   base([left, end], [open, rear]);
   base([left, edge], [front, open]);
   rim([edge - TRIM, end], [open, open + TRIM]);
