@@ -1,3 +1,4 @@
+import { canopy } from './canopy.ts';
 import { carFaces, type CarMesh } from './cars.ts';
 import { dining, diningHung } from './dining.ts';
 import { elders, eldersCeiling } from './elders.ts';
@@ -136,6 +137,7 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     kitchenHung: append(units.hung),
     living: [...append(dining()), ...append(suite()), ...append(elders()), ...append(storeroom()), ...append(living()), ...append(storage())],
     livingUpper: [...append(upperSuites()), ...append(tatami()), ...append(upperRooms()), ...append(music()), ...append(workshop())],
+    canopy: append(canopy()),
     plants: leaves,
     cars: vehicles,
     hedge: shrubs,
@@ -161,7 +163,8 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     if (name === 'main') segment(name, [a, 8344]);
     else if (name === 'upper') segment(name, [a, 9440], [9656, 9776], [10280, 10292], [17492, 17864], [34664, 35372], [42572, 42944], [42992, 43016]);
     else if (name === 'rear') continue;
-    else if (name === 'cars') segment(name);
+    // The V35 sunshade replaces the canopy over the garage entrance.
+    else if (name === 'cars' || name === 'canopy') segment(name);
     // Only the curtains; the sofa, the table and the lamp are replaced.
     else if (name === 'living') segment(name, [200088, 201560], [202172, b]);
     // Plain wall without the V16 cladding boards.

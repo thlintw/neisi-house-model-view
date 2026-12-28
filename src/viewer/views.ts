@@ -5,7 +5,7 @@ export const LAYER_NAMES = {
   roof: '屋頂與拱面',
   upper: '二樓與樓板',
   front: '白門與落地窗',
-  canopy: '車庫雨棚',
+  canopy: '前庭遮陽板',
   cars: 'Tiguan 與 Solterra',
   living: '家具與衛浴',
   kitchen: '右側廚房與中島',
