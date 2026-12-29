@@ -26,7 +26,8 @@ const random = (seed: number) => {
  * Left part of the study on the second floor front left (x -5.28 to 0.265, y 1.16 to 4.39), with furniture after two
  * photos. Along the outer wall stand the large shelves (120 x 90 cm), below the old air conditioner opening, and the
  * maker's bench with the flag above it. The computer desk of 160 x 80 cm is on the wall to the bathroom. Beside it, long
- * shelves of 150 x 30 cm stand out from that wall and divide the desk from the room door. For the right part see
+ * shelves of 150 x 30 cm stand out from that wall and divide the desk from the room door. A chest of drawers
+ * stands on the same wall between them and the door. For the right part see
  * `rightStudy`.
  */
 export function workshop(): Patch {
@@ -297,7 +298,7 @@ export function workshop(): Patch {
   for (const z of [0.14, 0.28, 0.42, 0.55]) place([4.28, 4.64], [3.797, 3.8], [z, z + 0.004], GREY);
 
   // Round wooden stool.
-  const [sx, sy] = [3.95, 3.3];
+  const [sx, sy] = [3.5, 3.3];
   oval([sx, sy], [0.17, 0.17], [0.43, 0.465], PLY);
   for (let i = 0; i < 4; i++) {
     const angle = i * 1.5708 + 0.5;
@@ -421,7 +422,7 @@ export function workshop(): Patch {
   for (let i = 0; i < 6; i++) place([wall + 0.1, wall + 0.44], [1.93 + i * 0.082, 2.012 + i * 0.082], [0.27, 0.43], [0xb9b8b4, 0x3e4042][i % 2]);
 
   chair(1.67, 2.05, 1);
-  settle((x, y) => [y - 5.155, back + wall - x]);
+  settle((x, y) => [y - 5.355, back + wall - x]);
 
   // ---- The long shelves, 150 x 30 cm, square to the wall between the desk and the room door. Their front faces the desk, and a
   // white pegboard closes the back. Drawn against the back wall. ----
@@ -482,6 +483,23 @@ export function workshop(): Patch {
     const loop = (n: number) => p(X[0] + 1.18 + 0.075 * Math.sin((n / 6) * Math.PI), rear + 0.025, 1.2 + 0.1 * Math.cos((n / 6) * Math.PI));
     bar(loop(i), loop(i + 1), 0.02, ORANGE);
   }
-  settle((x, y) => [-1.895 - back + y, back + X[0] - x]);
+  settle((x, y) => [-2.095 - back + y, back + X[0] - x]);
+
+  // ---- Chest of drawers on the bathroom wall between the long shelves and the room door, 75 x 42 x 80 cm. ----
+  const [c, C, chestFront] = [-1.8, -1.05, back - 0.42];
+  place([c + 0.03, C - 0.03], [chestFront + 0.05, back], [0, 0.06], COAL);
+  place([c + 0.005, C - 0.005], [chestFront + 0.02, back], [0.06, 0.775], WHITE);
+  place([c, C], [chestFront, back], [0.775, 0.8], PLY);
+  for (let k = 0; k < 4; k++) {
+    const z = 0.064 + k * 0.178;
+    place([c + 0.008, C - 0.008], [chestFront + 0.002, chestFront + 0.018], [z, z + 0.173], WHITE);
+    place([c + 0.295, c + 0.455], [chestFront - 0.012, chestFront + 0.002], [z + 0.125, z + 0.137], BLACK);
+  }
+  // On it: a tray for keys, and two books.
+  place([c + 0.42, c + 0.68], [back - 0.31, back - 0.13], [0.8, 0.812], BENCH);
+  oval([c + 0.5, back - 0.22], [0.045, 0.045], [0.812, 0.845], NAVY);
+  place([c + 0.58, c + 0.65], [back - 0.24, back - 0.21], [0.812, 0.82], STEEL);
+  place([c + 0.08, c + 0.3], [back - 0.3, back - 0.14], [0.8, 0.825], GREY);
+  place([c + 0.09, c + 0.28], [back - 0.29, back - 0.15], [0.825, 0.845], 0xd9cbb4);
   return patch;
 }
