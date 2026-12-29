@@ -51,7 +51,7 @@ const ROOMS: View[] = [
   { title: '餐廳', eye: [0.8, 9.45, 1.75], target: [4.1, 10.95, 0.95], span: 6.6, hidden: [], walk: true },
   { title: '孝親房', eye: [-2.1, 9.8, 1.75], target: [-4.6, 11.2, 0.85], span: 5, hidden: [], walk: true },
   { title: '洗衣間', eye: [-0.95, 14.2, 1.75], target: [-1.15, 17.2, 0.95], span: 5, hidden: [], walk: true },
-  { title: '儲藏貨架', eye: [-1.55, 15.3, 1.75], target: [-0.75, 12.9, 1.05], span: 3.6, hidden: [], walk: true },
+  { title: '儲藏貨架', eye: [-1.3, 15.6, 1.75], target: [-1.45, 12.9, 1.05], span: 4.4, hidden: [], walk: true },
   { title: '更衣間', eye: [-1.62, 9.9, 1.75], target: [0.2, 9.6, 1.15], span: 2.7, hidden: [], walk: true },
   { title: '浴廁', eye: [-0.78, 10.62, 1.75], target: [-0.76, 12.2, 1.25], span: 3.1, hidden: [], walk: true },
   { title: '拱門', eye: [2.35, 10.95, 4.96], target: [0.3, 9.55, 4.7], span: 4.6, hidden: [], walk: true },

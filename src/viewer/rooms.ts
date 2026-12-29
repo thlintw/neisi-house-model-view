@@ -144,21 +144,21 @@ export function rooms(): Patch {
     for (const [r, low, high] of [[0.36, 0, 0.1], [0.41, 0.1, 0.24], [0.37, 0.24, 0.36], [0.28, 0.36, 0.46]]) oval([u, v], [r, r], [low, high], colour);
   };
 
-  // Teenager's room at the back left (3.5 x 5.15 m), in dusty pink and white: the bed in the corner by the window.
+  // Teenager's room at the back left (3.5 x 5.15 m), in grass green and white: the bed in the corner by the window.
   {
     const [left, right, front, back] = [-3.23, 0.265, 12.75, 17.9];
-    const PINK = 0xd9a5a0;
-    place([left, left + 0.006], [front + 0.62, back], [0.02, 1.25], 0xe7c9c3);
-    curtains([-2.35, -0.55], back, 0xf1dfd9);
+    const GRASS = 0x94b266;
+    place([left, left + 0.006], [front + 0.62, back], [0.02, 1.25], 0xc9d8ab);
+    curtains([-2.35, -0.55], back, 0xe6edd6);
     // Single bed, 120 x 200 cm, with drawers below.
     place([left + 0.02, left + 1.27], [15.78, 17.72], [0, 0.32], WHITE);
-    place([left + 0.02, left + 1.27], [17.72, 17.77], [0, 0.95], PINK);
+    place([left + 0.02, left + 1.27], [17.72, 17.77], [0, 0.95], GRASS);
     place([left + 0.04, left + 1.25], [15.8, 17.72], [0.32, 0.5], LINEN);
-    place([left + 0.03, left + 1.27], [15.79, 17.1], [0.5, 0.57], 0xe3b9b3);
+    place([left + 0.03, left + 1.27], [15.79, 17.1], [0.5, 0.57], 0xb0c888);
     place([left + 0.03, left + 1.27], [16.92, 17.12], [0.57, 0.595], LINEN);
-    place([left + 0.03, left + 1.27], [15.9, 16.35], [0.57, 0.59], 0x9fae9f);
+    place([left + 0.03, left + 1.27], [15.9, 16.35], [0.57, 0.59], 0xe8d9a8);
     place([left + 0.3, left + 1], [17.25, 17.66], [0.5, 0.63], LINEN);
-    place([left + 0.45, left + 0.8], [17.12, 17.24], [0.56, 0.86], PINK);
+    place([left + 0.45, left + 0.8], [17.12, 17.24], [0.56, 0.86], GRASS);
     for (const v of [15.79, 16.76]) {
       place([left + 1.27, left + 1.272], [v + 0.02, v + 0.94], [0.04, 0.044], DARK);
       place([left + 1.27, left + 1.285], [v + 0.4, v + 0.56], [0.2, 0.215], METAL);
@@ -167,42 +167,42 @@ export function rooms(): Patch {
     place([-1.93, -1.55], [17.36, 17.76], [0.12, 0.5], OAK);
     oval([-1.74, 17.56], [0.06, 0.06], [0.5, 0.66], WHITE);
     oval([-1.74, 17.56], [0.12, 0.12], [0.66, 0.86], 0xfbf1d8);
-    homework([-1.45, 0.15], back, OAK, PINK);
+    homework([-1.45, 0.15], back, OAK, GRASS);
     wardrobe(true, [left + 0.01, left + 1.81], front, 1, WHITE);
-    vanity(right, -1, [14.05, 15.05], WHITE, PINK);
+    vanity(right, -1, [14.05, 15.05], WHITE, GRASS);
     bookcase(false, [15.35, 16.75], right, -0.3, [0, 1.15], 2, 3, WHITE, 0.8);
     oval([right - 0.15, 15.6], [0.07, 0.07], [1.15, 1.27], 0xc98d6b);
     for (const [a, b, r] of [[0, 0, 0.13], [0.03, 0.05, 0.1]]) oval([right - 0.15 - a, 15.6 + b], [r, r], [1.27 + b * 2, 1.45 + b * 2], 0x6f8a62);
-    oval([-1.55, 15.1], [0.85, 0.85], [0, 0.012], 0xf0e4dc);
-    oval([-1.55, 15.1], [0.72, 0.72], [0.012, 0.016], 0xe6cfc7);
-    beanBag(-2.7, 14.6, 0xb9c4b4);
-    for (const [v, z, w, h, colour] of [[16.2, 1.45, 0.4, 0.55, 0xc4b7d0], [16.7, 1.5, 0.32, 0.42, 0xe2c08f], [17.12, 1.42, 0.36, 0.5, 0x9db4b8]]) picture(left, 1, v, z, [w, h], colour);
+    oval([-1.55, 15.1], [0.85, 0.85], [0, 0.012], 0xe9eedb);
+    oval([-1.55, 15.1], [0.72, 0.72], [0.012, 0.016], 0xcddab2);
+    beanBag(-2.7, 14.6, 0x86a05e);
+    for (const [v, z, w, h, colour] of [[16.2, 1.45, 0.4, 0.55, 0xa9c07f], [16.7, 1.5, 0.32, 0.42, 0xe2c08f], [17.12, 1.42, 0.36, 0.5, 0x9db4b8]]) picture(left, 1, v, z, [w, h], colour);
   }
 
-  // Teenager's room at the back right (4.87 x 3.3 m), in lavender and oak: the bed lengthwise along the front wall.
+  // Teenager's room at the back right (4.87 x 3.3 m), in powder blue and oak: the bed lengthwise along the front wall.
   {
     const [left, right, front, back] = [0.415, 5.28, 12.81, 16.1];
-    const LAVENDER = 0xa99bc4;
-    place([right - 0.006, right], [front, back], [0.02, 1.25], 0xd3cbe0);
-    curtains([1.95, 3.95], back, 0xe6e0ee);
+    const POWDER = 0x8fb4d0;
+    place([right - 0.006, right], [front, back], [0.02, 1.25], 0xc3d8e6);
+    curtains([1.95, 3.95], back, 0xe0eaf1);
     place([3.24, 5.2], [front + 0.03, front + 1.28], [0, 0.32], OAK);
     place([5.2, 5.25], [front + 0.03, front + 1.28], [0, 0.95], OAK);
     place([3.26, 5.2], [front + 0.05, front + 1.26], [0.32, 0.5], LINEN);
-    place([3.25, 4.6], [front + 0.04, front + 1.28], [0.5, 0.57], 0xc3b9d6);
+    place([3.25, 4.6], [front + 0.04, front + 1.28], [0.5, 0.57], 0xacc9de);
     place([4.4, 4.62], [front + 0.04, front + 1.28], [0.57, 0.595], LINEN);
-    place([3.35, 3.8], [front + 0.04, front + 1.28], [0.57, 0.59], 0xd8c79a);
+    place([3.35, 3.8], [front + 0.04, front + 1.28], [0.57, 0.59], 0xe6dcc0);
     place([4.73, 5.14], [front + 0.3, front + 1], [0.5, 0.63], LINEN);
-    for (const [i, u] of [3.45, 3.95].entries()) place([u, u + 0.42], [front + 0.04, front + 0.18], [0.57, 0.95], [LAVENDER, 0xe8dcc0][i]);
+    for (const [i, u] of [3.45, 3.95].entries()) place([u, u + 0.42], [front + 0.04, front + 0.18], [0.57, 0.95], [POWDER, 0xe8dcc0][i]);
     place([4.86, 5.26], [14.14, 14.52], [0.12, 0.5], OAK);
     oval([5.06, 14.33], [0.06, 0.06], [0.5, 0.66], WHITE);
     oval([5.06, 14.33], [0.12, 0.12], [0.66, 0.86], 0xfbf1d8);
-    homework([2.15, 3.75], back, OAK, LAVENDER);
+    homework([2.15, 3.75], back, OAK, POWDER);
     wardrobe(false, [14.18, 15.98], left, 1, WHITE);
-    vanity(right, -1, [14.95, 15.85], OAK, LAVENDER);
+    vanity(right, -1, [14.95, 15.85], OAK, POWDER);
     bookcase(true, [1.72, 3.02], front, 0.3, [0, 1.5], 2, 4, OAK, 0.8);
-    place([2.05, 4.05], [14.3, 15.05], [0, 0.012], 0xe4deea);
-    place([2.12, 3.98], [14.37, 14.98], [0.012, 0.015], 0xcfc6dd);
-    for (const [u, z, w, h, colour] of [[3.55, 1.5, 0.36, 0.5, 0xd9a5a0], [4.05, 1.45, 0.45, 0.6, 0x9db4b8], [4.55, 1.52, 0.32, 0.42, 0xe2c08f]] as const) {
+    place([2.05, 4.05], [14.3, 15.05], [0, 0.012], 0xe2ebf1);
+    place([2.12, 3.98], [14.37, 14.98], [0.012, 0.015], 0xbfd5e4);
+    for (const [u, z, w, h, colour] of [[3.55, 1.5, 0.36, 0.5, 0xa9c6dc], [4.05, 1.45, 0.45, 0.6, 0x9db4b8], [4.55, 1.52, 0.32, 0.42, 0xe2c08f]] as const) {
       place([u - w / 2, u + w / 2], [front, front + 0.02], [z, z + h], WHITE);
       place([u - w / 2 + 0.03, u + w / 2 - 0.03], [front + 0.02, front + 0.023], [z + 0.03, z + h - 0.03], colour);
     }

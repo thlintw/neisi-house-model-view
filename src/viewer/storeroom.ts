@@ -20,14 +20,14 @@ const CLOTH = [0xb7c4c2, 0xd9cbb4, 0x8a9d84, 0xe9e3d8, 0x9db0b8];
 const LEVELS = [0.1, 0.62, 1.08, 1.52, 1.96];
 
 /**
- * Open shelves in the front corner of the laundry room, along the walls to the bathroom and to the kitchen. The
- * space next to them, 1.2 m wide, stays free.
+ * Open shelves in the front corner of the laundry room, along the whole wall to the bathroom and round the corner
+ * along the wall to the kitchen.
  */
 export function storeroom(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
   const { place, oval } = tools(patch, FLOOR);
   const { cushion, turned } = kit(patch);
-  const [west, east, front, back] = [-2, 0.265, 12.75, 13.88];
+  const [end, west, east, front, back] = [-3.23, -2, 0.265, 12.75, 13.88];
 
   /**
    * Shelves along one wall. Returns a way to place things in them: u runs along the wall from the start of the
@@ -143,6 +143,27 @@ export function storeroom(): Patch {
     for (let k = 1; k < 6; k++) pantry.put([u + (k * w) / 6 - 0.004, u + (k * w) / 6 + 0.004], [0.38, 0.384], [z + 0.015, Z - 0.015], CHARCOAL);
     pantry.put([u + w / 2 - 0.07, u + w / 2 + 0.07], [0.384, 0.4], [z + h / 2 - 0.012, z + h / 2 + 0.012], CHARCOAL);
   }
+
+  // ---- The same wall on to the outer wall, 1.2 m: things for the house and the yard. ----
+  const spare = shelves(true, [end, west], front, 1, 0.4, 2);
+  const S = spare.bay;
+  carton(spare, 0.07, LEVELS[0], [0.48, 0.34, 0.38], 0xc49b6b);
+  bin(spare, S + 0.06, LEVELS[0], [0.5, 0.33, 0.36], TEAL);
+  for (const k of [0, 1]) basket(spare, 0.05 + k * 0.28, LEVELS[1], [0.26, 0.32, 0.22], CLOTH[k * 2]);
+  bin(spare, S + 0.06, LEVELS[1], [0.5, 0.33, 0.28], 0xd8d3c7);
+  folded(spare, 0.07, LEVELS[2], 0.48, 0.33, 6, 1);
+  // Bottles for cleaning.
+  for (let k = 0; k < 5; k++) {
+    const [x, y] = spare.spot(S + 0.1 + k * 0.105, 0.16 + 0.08 * (k % 2));
+    const z = LEVELS[2];
+    const h = 0.2 + 0.06 * random(k + 5);
+    turned(x, y, [[0, z], [0.042, z], [0.042, z + h * 0.7], [0.018, z + h * 0.85]], [0x7fa9b8, 0xe6e2d6, 0x9db98f, 0xd9b25a, 0xb9c8bb][k], 18);
+    turned(x, y, [[0.02, z + h * 0.84], [0.02, z + h], [0, z + h]], k % 2 ? CHARCOAL : WHITE, 14);
+  }
+  for (const k of [0, 1]) bin(spare, 0.05 + k * 0.28, LEVELS[3], [0.26, 0.32, 0.27], [0xc3d0d2, 0xd8d3c7][k]);
+  basket(spare, S + 0.06, LEVELS[3], [0.5, 0.32, 0.24], CLOTH[1]);
+  carton(spare, 0.07, LEVELS[4], [0.48, 0.34, 0.24]);
+  bin(spare, S + 0.06, LEVELS[4], [0.5, 0.33, 0.24], 0xb9c8bb);
 
   // ---- Along the kitchen wall up to the doorway, 70 cm: bedding and season boxes. ----
   const linen = shelves(false, [front + 0.42, back], east, -1, 0.4, 1);

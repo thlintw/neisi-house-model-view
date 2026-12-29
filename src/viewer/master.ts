@@ -2,7 +2,6 @@ import { kitAt } from './furnish.ts';
 import { PARTY_WALL, SUITE_WALL } from './interior.ts';
 import type { Vec3 } from './math.ts';
 import type { Patch } from './planting.ts';
-import { at } from './shapes.ts';
 import { BED } from './tatami.ts';
 
 const FLOOR = 3.36;

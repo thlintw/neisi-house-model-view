@@ -33,9 +33,10 @@ const STEEL = 0xb9bbbb;
 const WOOD = 0xcfae7e;
 /**
  * Finished-back island (美背中島) where the bedroom wall was: drawers towards the kitchen, and one
- * continuous 18 mm panel towards the dining room that the worktop covers. `rear` is the back of the carcasses.
+ * continuous 18 mm panel towards the dining room that the worktop covers. `rear` is the back of the carcasses,
+ * level with the side of the tall oven unit, so that the island stands in line with it.
  */
-const ISLAND = { x: [1.415, 3.515] as Span, rear: 12.46, panel: 0.018, overhang: 0.0045 };
+const ISLAND = { x: [1.615, 3.715] as Span, rear: 12.815, panel: 0.018, overhang: 0.0045 };
 const FRIDGE = 0xc9cdce;
 const FRIDGE_Y: Span = [12.09, 12.79];
 const SEAM = 0x5d4a33;
@@ -56,9 +57,9 @@ const BASE: { name: string; run: Run; at: number; width: number; worktop?: boole
   { name: 'A1-250', run: 'right', at: 14.58, width: 0.25, worktop: true },
   { name: 'A3-2-900', run: 'right', at: 14.33, width: 0.9, worktop: true },
   { name: 'H1-600', run: 'right', at: 13.415, width: 0.6 },
-  { name: 'A2-1-600', run: 'island', at: 3.515, width: 0.6 },
-  { name: 'A3-2-900', run: 'island', at: 2.915, width: 0.9 },
-  { name: 'A3-1-600', run: 'island', at: 2.015, width: 0.6 },
+  { name: 'A2-1-600', run: 'island', at: 3.715, width: 0.6 },
+  { name: 'A3-2-900', run: 'island', at: 3.115, width: 0.9 },
+  { name: 'A3-1-600', run: 'island', at: 2.215, width: 0.6 },
 ];
 
 /** L-shaped kitchen with an island. `hung` holds what plan views leave out: wall units and the hood. */

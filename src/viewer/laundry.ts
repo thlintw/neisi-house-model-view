@@ -30,7 +30,7 @@ const AIRER = { rods: [-2.72, -2.16], y: [14.95, 16.65] as Span, z: 1.98 };
 /**
  * Laundry and drying room at the back of the first floor left. The dryer stands on the washing machine at the back
  * wall, next to a small sink; the rest of that wall is left free for the door to the yard. Clothes are folded at a
- * table along the wall to the kitchen. The way from the kitchen to the parents' bedroom stays free in front of the airer.
+ * table along the wall to the kitchen. The only loose thing on the floor is the stool at that table.
  */
 export function laundry(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
@@ -147,12 +147,13 @@ export function laundry(): Patch {
   place(table.x, table.y, [table.z - 0.035, table.z], OAK);
   for (const x of [table.x[0] + 0.03, EAST - 0.07]) for (const y of [table.y[0] + 0.03, table.y[1] - 0.07]) place([x, x + 0.04], [y, y + 0.04], [0, table.z - 0.035], OAK_DARK);
   for (const x of [table.x[0] + 0.035, EAST - 0.05]) place([x, x + 0.02], [table.y[0] + 0.07, table.y[1] - 0.07], [table.z - 0.095, table.z - 0.035], OAK_DARK);
-  // Dark and light laundry below its far end; the near end stays free for the knees.
+  // A basket on a board below its far end; the near end stays free for the knees.
   place([table.x[0] + 0.05, EAST - 0.02], [15.9, 15.92], [0, 0.65], OAK);
   place([table.x[0] + 0.05, EAST - 0.02], [15.92, table.y[1] - 0.07], [0.34, 0.358], OAK);
-  for (const [i, z] of [0.01, 0.358].entries()) {
+  {
+    const z = 0.358;
     basket([table.x[0] + 0.07, EAST - 0.05], [15.94, 16.36], z, 0.2);
-    for (let k = 0; k < 3; k++) cushion(standing(table.x[0] + 0.17 + k * 0.145, 16.15), [-0.075, 0.075], [-0.16, 0.16], [z + 0.13, z + 0.25 + 0.015 * (k % 2)], 0.045, i ? [WHITE, CREAM, CLOTH[0]][k] : [TEAL, 0x59605f, CLAY][k]);
+    for (let k = 0; k < 3; k++) cushion(standing(table.x[0] + 0.17 + k * 0.145, 16.15), [-0.075, 0.075], [-0.16, 0.16], [z + 0.13, z + 0.25 + 0.015 * (k % 2)], 0.045, [WHITE, CREAM, CLOTH[0]][k]);
   }
   // Folded piles at the wall, a folding board, and a shirt half folded on it.
   pile(EAST - 0.31, 15.0, table.z, 0.28, 0.32, 5, 2);
@@ -167,8 +168,9 @@ export function laundry(): Patch {
   for (const [i, y] of [15.0, 15.36, 15.72].entries()) pile(EAST - 0.25, y, 1.448, 0.23, 0.3, 5 + (i % 2), i + 1);
   basket([EAST - 0.25, EAST - 0.02], [16.08, 16.42], 1.448, 0.2);
 
-  // Low stools with round seats, 42 cm high: two at the table and one at the airer.
-  for (const [x, y, seat] of [[-0.56, 15.2, TEAL], [-0.56, 15.68, CREAM], [-1.5, 16.15, CLAY]] as const) {
+  // One low stool with a round seat, 42 cm high, at the free end of the table.
+  {
+    const [x, y, seat] = [-0.56, 15.42, CREAM];
     for (let i = 0; i < 4; i++) {
       const [c, d] = [Math.cos(i * 1.571 + 0.785), Math.sin(i * 1.571 + 0.785)];
       bar(p(x + 0.16 * c, y + 0.16 * d, 0), p(x + 0.11 * c, y + 0.11 * d, 0.37), 0.028, OAK_DARK);
@@ -210,20 +212,11 @@ export function laundry(): Patch {
   for (const [i, line] of wash.entries())
     for (const [k, [kind, colour]] of line.entries()) hang(AIRER.rods[i], AIRER.y[0] + 0.17 + (k * (AIRER.y[1] - AIRER.y[0] - 0.34)) / (line.length - 1), kind, colour);
 
-  // ---- Left wall: dehumidifier below the airer, and an ironing board on a hook. ----
-  const dry = standing(WEST + 0.17, 15.8);
-  cushion(dry, [-0.13, 0.13], [-0.19, 0.19], [0.03, 0.58], 0.03, WHITE);
-  for (let i = 0; i < 9; i++) place([WEST + 0.299, WEST + 0.303], [15.67, 15.93], [0.3 + i * 0.024, 0.312 + i * 0.024], 0x8f9496);
-  place([WEST + 0.299, WEST + 0.303], [15.67, 15.93], [0.09, 0.22], 0xb9cdd2);
-  for (const y of [15.66, 15.94]) for (const x of [0.08, 0.26]) oval([WEST + x, y], [0.018, 0.018], [0, 0.035], CHARCOAL);
+  // ---- Left wall: an ironing board on a hook. The floor below the airer stays empty. ----
   place([WEST + 0.02, WEST + 0.05], [14.2, 14.55], [0.25, 1.4], CLOTH[0]);
   place([WEST + 0.02, WEST + 0.05], [14.27, 14.48], [1.4, 1.56], CLOTH[0]);
   for (const y of [14.26, 14.47]) bar(p(WEST + 0.065, y, 0.12), p(WEST + 0.065, 14.735 - (y - 14), 1.2), 0.018, STEEL);
   rod(p(WEST, 14.375, 1.6), p(WEST + 0.06, 14.375, 1.6), 0.01, CHARCOAL, 12);
-
-  // Folding ladder between the airer and the tall cabinet.
-  for (const y of [16.82, 17.14]) bar(p(WEST + 0.2, y, 0), p(WEST + 0.05, y, 1.5), 0.035, STEEL);
-  for (let i = 1; i < 6; i++) place([WEST + 0.145 - i * 0.025, WEST + 0.235 - i * 0.025], [16.82, 17.14], [i * 0.25, i * 0.25 + 0.025], CHARCOAL);
 
   // ---- Between the table and the door to the yard: a rail with hooks for cleaning things. ----
   place([EAST - 0.02, EAST], [16.55, 17.6], [1.62, 1.72], OAK);
@@ -239,14 +232,11 @@ export function laundry(): Patch {
   bar(p(x, pan, 1.42), p(x, pan, 1.62), 0.02, CLAY);
   // Cordless vacuum cleaner on its charger.
   place([EAST - 0.03, EAST], [vacuum - 0.07, vacuum + 0.07], [0.9, 1.25], WHITE);
-  bar(p(x - 0.03, vacuum, 0.1), p(x - 0.03, vacuum, 0.98), 0.032, 0x9a5fa8);
+  bar(p(x - 0.03, vacuum, 0.18), p(x - 0.03, vacuum, 0.98), 0.032, 0x9a5fa8);
   rod(p(x - 0.03, vacuum, 0.98), p(x - 0.03, vacuum, 1.22), 0.055, STEEL, 18);
   bar(p(x - 0.05, vacuum, 1.24), p(x - 0.15, vacuum, 1.16), 0.035, CHARCOAL);
-  place([x - 0.13, x + 0.02], [vacuum - 0.12, vacuum + 0.12], [0, 0.06], CHARCOAL);
+  place([x - 0.13, x + 0.02], [vacuum - 0.12, vacuum + 0.12], [0.12, 0.18], CHARCOAL);
 
-  // Basket on the floor, next to the airer.
-  basket([-1.72, -1.26], [15.5, 15.82], 0, 0.26);
-  for (const [k, colour] of [CLOTH[3], CLOTH[4], CLOTH[1]].entries()) cushion(standing(-1.62 + k * 0.13, 15.66), [-0.08, 0.08], [-0.13, 0.13], [0.2, 0.31 + 0.02 * (k % 2)], 0.045, colour);
   return patch;
 }
 

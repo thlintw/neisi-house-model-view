@@ -260,14 +260,14 @@ export function dining(): Patch {
   bar(p(2.35, back + 0.035, 1.86), p(2.32, back + 0.035, 1.96), 0.006, CHARCOAL);
   // On the island: a chopping board with bread, and a pot of herbs.
   const slab = 0.9;
-  const cutting = standing(2.15, 12.72, 0.25);
+  const cutting = standing(2.35, 13.075, 0.25);
   board(cutting, [-0.19, 0.19], () => -0.12, () => 0.12, [slab, slab + 0.02], OAK_DARK, 1);
   cushion(cutting, [-0.13, 0.1], [-0.05, 0.05], [slab + 0.02, slab + 0.1], 0.035, 0xc58d4f);
   for (let i = 0; i < 4; i++) bar(at(cutting, -0.09 + i * 0.05, -0.035, slab + 0.101), at(cutting, -0.07 + i * 0.05, 0.035, slab + 0.101), 0.006, 0xe6c492);
-  turned(2.9, 12.7, [[0.05, slab], [0.065, slab + 0.1], [0.06, slab + 0.1], [0, slab + 0.085]], WHITE, 20);
+  turned(3.1, 13.055, [[0.05, slab], [0.065, slab + 0.1], [0.06, slab + 0.1], [0, slab + 0.085]], WHITE, 20);
   for (let i = 0; i < 26; i++) {
     const [a, r] = [i * 2.4, 0.03 + 0.07 * random(i + 90)];
-    leaf(p(2.9, 12.7, slab + 0.09), p(2.9 + r * Math.cos(a), 12.7 + r * Math.sin(a), slab + 0.14 + 0.12 * random(i + 12)), 0.02, [0x6f9a5c, 0x86ad70][i % 2]);
+    leaf(p(3.1, 13.055, slab + 0.09), p(3.1 + r * Math.cos(a), 13.055 + r * Math.sin(a), slab + 0.14 + 0.12 * random(i + 12)), 0.02, [0x6f9a5c, 0x86ad70][i % 2]);
   }
   return patch;
 }

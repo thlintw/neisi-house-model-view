@@ -164,23 +164,23 @@ export function kitchenware(): Patch {
   }
 
   // ---- On the island: a tray with a carafe, lemons, and an open cookbook. ----
-  place([3.12, 3.42], [12.66, 12.92], [TOP, TOP + 0.015], OAK_DARK);
-  turned(3.2, 12.8, [[0, TOP + 0.015], [0.05, TOP + 0.015], [0.055, TOP + 0.1], [0.028, TOP + 0.19], [0.036, TOP + 0.24], [0.03, TOP + 0.24]], 0xb9d0d2, 22);
-  for (const [x, y] of [[3.32, 12.73], [3.35, 12.84]]) turned(x, y, [[0, TOP + 0.015], [0.028, TOP + 0.015], [0.034, TOP + 0.11], [0.03, TOP + 0.11], [0, TOP + 0.03]], 0xcfdedd, 16);
-  const recipe = standing(2.55, 12.86, 0.12);
+  place([3.32, 3.62], [13.015, 13.275], [TOP, TOP + 0.015], OAK_DARK);
+  turned(3.4, 13.155, [[0, TOP + 0.015], [0.05, TOP + 0.015], [0.055, TOP + 0.1], [0.028, TOP + 0.19], [0.036, TOP + 0.24], [0.03, TOP + 0.24]], 0xb9d0d2, 22);
+  for (const [x, y] of [[3.52, 13.085], [3.55, 13.195]]) turned(x, y, [[0, TOP + 0.015], [0.028, TOP + 0.015], [0.034, TOP + 0.11], [0.03, TOP + 0.11], [0, TOP + 0.03]], 0xcfdedd, 16);
+  const recipe = standing(2.75, 13.215, 0.12);
   for (const side of [-1, 1]) {
     for (let i = 0; i < 4; i++) {
       const lift = (n: number) => TOP + 0.006 + 0.016 * Math.sin((n / 4) * Math.PI) ** 0.8 + 0.004;
       const [u, w] = [i, i + 1].map((n) => side * 0.042 * n);
       face([at(recipe, u, -0.11, lift(i)), at(recipe, w, -0.11, lift(i + 1)), at(recipe, w, 0.11, lift(i + 1)), at(recipe, u, 0.11, lift(i))], 0xfaf7ee);
     }
-    for (let k = 0; k < 6; k++) if (side < 0 || k < 2) place([2.55 + side * 0.085 - 0.05, 2.55 + side * 0.085 + 0.05], [12.79 + k * 0.022, 12.793 + k * 0.022], [TOP + 0.026, TOP + 0.0275], 0x8d8a82);
+    for (let k = 0; k < 6; k++) if (side < 0 || k < 2) place([2.75 + side * 0.085 - 0.05, 2.75 + side * 0.085 + 0.05], [13.145 + k * 0.022, 13.148 + k * 0.022], [TOP + 0.026, TOP + 0.0275], 0x8d8a82);
   }
-  place([2.6, 2.69], [12.86, 12.94], [TOP + 0.026, TOP + 0.0275], 0xd98a4a);
-  turned(1.68, 12.75, [[0.05, TOP], [0.055, TOP + 0.03], [0.13, TOP + 0.07], [0.125, TOP + 0.072], [0.05, TOP + 0.036], [0, TOP + 0.034]], CREAM, 28);
+  place([2.8, 2.89], [13.215, 13.295], [TOP + 0.026, TOP + 0.0275], 0xd98a4a);
+  turned(1.88, 13.105, [[0.05, TOP], [0.055, TOP + 0.03], [0.13, TOP + 0.07], [0.125, TOP + 0.072], [0.05, TOP + 0.036], [0, TOP + 0.034]], CREAM, 28);
   for (let i = 0; i < 6; i++) {
     const [a, r, z] = [i * 1.26, i < 5 ? 0.062 : 0, TOP + (i < 5 ? 0.085 : 0.12)];
-    cushion(standing(1.68 + r * Math.cos(a), 12.75 + r * Math.sin(a), a), [-0.038, 0.038], [-0.028, 0.028], [z - 0.028, z + 0.028], 0.026, i % 3 === 2 ? 0x9dba4c : 0xeccb45);
+    cushion(standing(1.88 + r * Math.cos(a), 13.105 + r * Math.sin(a), a), [-0.038, 0.038], [-0.028, 0.028], [z - 0.028, z + 0.028], 0.026, i % 3 === 2 ? 0x9dba4c : 0xeccb45);
   }
 
   // ---- Open oak rack on the wall between the houses, with baskets, crockery and a microgreen tray. ----
@@ -263,8 +263,8 @@ export function kitchenwareHung(): Patch {
   const { place, oval } = tools(patch, FLOOR);
   const { rod, cushion, turned } = kit(patch);
   // Two lamps over the island.
-  for (const x of [2.0, 2.93]) {
-    const [y, z] = [12.75, 1.95];
+  for (const x of [2.2, 3.13]) {
+    const [y, z] = [13.105, 1.95];
     oval([x, y], [0.045, 0.045], [CEILING - 0.025, CEILING - 0.001], CHARCOAL);
     rod(p(x, y, z + 0.2), p(x, y, CEILING - 0.02), 0.004, CHARCOAL, 8);
     turned(x, y, [[0, z + 0.24], [0.022, z + 0.235], [0.026, z + 0.17]], BRASS, 16);
