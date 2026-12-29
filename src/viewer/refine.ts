@@ -17,7 +17,9 @@ import { storeroom } from './storeroom.ts';
 import { suite, upperSuites } from './suite.ts';
 import { wallArt } from './wallArt.ts';
 import { workshop } from './workshop.ts';
+import { CEILING_LAMPS, outdoorLamps } from './outdoor.ts';
 import { rightStudy } from './rightStudy.ts';
+import { shutter } from './shutter.ts';
 import { tatami } from './tatami.ts';
 import { hedge, treeLeaves, type Patch } from './planting.ts';
 
@@ -132,10 +134,13 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
   const shrubs = append(hedge(faces));
   const vehicles = append(carFaces(cars));
   const rooms = interior();
+  const outside = outdoorLamps();
   const units = kitchen(kitchenData, kitchenBuffer);
   const additions: Record<string, number[]> = {
     main: append(rooms.main),
     upper: [...append(rooms.upper), ...append(livingCeiling()), ...append(diningHung()), ...append(eldersCeiling()), ...append(laundryCeiling()), ...append(garageCeiling())],
+    front: append(outside.yard),
+    shutter: append(shutter()),
     roof: [...indices, ...append(rooms.roof), ...append(ceilingLights()), ...append(masterCeiling())],
     panes: append(rooms.panes),
     patterned: append(rooms.patterned),
@@ -145,7 +150,7 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     living: [...append(dining()), ...append(suite()), ...append(elders()), ...append(laundry()), ...append(storeroom()), ...append(wallArt()), ...append(living()), ...append(storage()), ...append(garage())],
     livingUpper: [...append(upperSuites()), ...append(tatami()), ...append(master()), ...append(upperRooms()), ...append(music()), ...append(lounge()), ...append(workshop()), ...append(rightStudy())],
     canopy: append(canopy()),
-    plants: leaves,
+    plants: [...leaves, ...append(outside.garden)],
     cars: vehicles,
     hedge: shrubs,
   };
@@ -166,9 +171,9 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
   for (const [name, [start, end]] of Object.entries(V16_PARTS)) {
     const a = start / 4;
     const b = end / 4;
-    // The old staircase, the first floor wall between the houses, the wide floor boards, the painted-on windows, the empty second floor and the solid rear blocks give way to the interior.
+    // The left outer wall upstairs, the old staircase, the first floor wall between the houses, the wide floor boards, the painted-on windows, the empty second floor and the solid rear blocks give way to the interior.
     if (name === 'main') segment(name, [a, 8344]);
-    else if (name === 'upper') segment(name, [a, 9440], [9656, 9776], [10280, 10292], [17492, 17864], [34664, 35372], [42572, 42944], [42992, 43016]);
+    else if (name === 'upper') segment(name, [a, 9440], [9656, 9776], [10280, 10292], [17492, 17864], [34664, 35372], [42572, 42944], [43004, 43016]);
     else if (name === 'rear') continue;
     // The V35 sunshade replaces the canopy over the garage entrance.
     else if (name === 'cars' || name === 'canopy') segment(name);
@@ -180,6 +185,7 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     else segment(name, [a, b]);
   }
   segment('hedge');
+  segment('shutter');
   segment('livingUpper');
   segment('kitchen');
   segment('kitchenSteel');
@@ -192,6 +198,15 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
 
   for (let i = parts.roof[0]; i < parts.roof[1]; i += 4)
     if ([0, 1, 2].every((j) => Math.abs(points[result[i + j] + 2] - 6.81) < 0.001)) result[i + 3] = 0xff87988a;
+  // Opal glass for the ceiling lamps in front of the house, which are timber coloured in V16.
+  const { spots, radius, levels, thick, colour } = CEILING_LAMPS;
+  const opal = (0xff000000 | ((colour & 255) << 16) | (colour & 0xff00) | (colour >> 16)) >>> 0;
+  const inLamp = (v: number) => {
+    const [x, y, z] = [points[v], points[v + 1], points[v + 2]];
+    return levels.some((low) => z > low - 0.005 && z < low + thick + 0.005) && spots.some(([u, w]) => Math.hypot(x - u, y - w) < radius + 0.005);
+  };
+  for (const part of ['upper', 'roof'])
+    for (let i = parts[part][0]; i < parts[part][1]; i += 4) if (inLamp(result[i]) && inLamp(result[i + 1]) && inLamp(result[i + 2])) result[i + 3] = opal;
   for (let i = parts.oak[0]; i < parts.oak[1]; i += 4) {
     const shade = (Math.floor((i - parts.oak[0]) / 48) * 7) % 13;
     result[i + 3] = 0xff98c1df + shade * 65793;

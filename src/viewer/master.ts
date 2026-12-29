@@ -1,8 +1,9 @@
-import { kitAt, random } from './furnish.ts';
+import { kitAt } from './furnish.ts';
 import { PARTY_WALL, SUITE_WALL } from './interior.ts';
 import type { Vec3 } from './math.ts';
 import type { Patch } from './planting.ts';
 import { at } from './shapes.ts';
+import { BED } from './tatami.ts';
 
 const FLOOR = 3.36;
 /** Top of the tatami platform, see tatami.ts. */
@@ -18,78 +19,69 @@ const SAND = 0xd9cdb8;
 const STONE = 0xb9b3a6;
 const GREY = 0x8d9292;
 const CHARCOAL = 0x3b3c3c;
-const BRANCH = 0x6b5a48;
-const LEAVES = [0x7d8b69, 0x8c9a77, 0x6f7f5e];
 const p = (x: number, y: number, z: number): Vec3 => [x, y, FLOOR + z];
 
 /** Plain furniture of the main bedroom on the second floor front right in oak, linen and paper, on and around the L-shaped tatami platform. */
 export function master(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
-  const { place, face, rod, cushion, turned, leaf, stand } = kitAt(patch, FLOOR);
+  const { place, face, rod, cushion, turned, stand } = kitAt(patch, FLOOR);
   const { left, right, front, rear } = ROOM;
 
   // Headboard of upright slats, with a ledge that hides a strip of light.
-  place([right - 0.02, right], [2.52, rear], [MAT, 1.15], OAK_DARK);
-  for (let y = 2.535; y < rear - 0.03; y += 0.052) place([right - 0.042, right - 0.02], [y, y + 0.032], [MAT, 1.15], OAK);
-  place([right - 0.09, right], [2.52, rear], [1.15, 1.175], OAK);
-  place([right - 0.02, right - 0.004], [2.56, rear - 0.04], [1.175, 1.182], GLOW);
+  const head = BED.x[0] + 0.03;
+  place([head, right], [rear - 0.02, rear], [MAT, 1.15], OAK_DARK);
+  for (let x = head + 0.012; x < right - 0.03; x += 0.052) place([x, x + 0.032], [rear - 0.042, rear - 0.02], [MAT, 1.15], OAK);
+  place([head, right], [rear - 0.09, rear], [1.15, 1.175], OAK);
+  place([head + 0.04, right - 0.04], [rear - 0.02, rear - 0.004], [1.175, 1.182], GLOW);
 
-  // Bed: futon on two layers, plain linen.
-  const [y, Y] = [2.72, 4.24];
-  const width = Y - y;
-  const bed = stand(5.18, Y, Math.PI);
-  cushion(bed, [0, 1.98], [0, width], [MAT, MAT + 0.1], 0.035, WHITE);
-  cushion(bed, [0.62, 2.0], [-0.03, width + 0.03], [MAT + 0.08, MAT + 0.195], 0.05, LINEN);
+  // Bed: futon on two layers, plain linen, with the head on the washroom wall.
+  const width = 1.8;
+  const bed = stand(3.43, rear - 0.045, -Math.PI / 2);
+  cushion(bed, [0, 1.94], [0, width], [MAT, MAT + 0.1], 0.035, WHITE);
+  cushion(bed, [0.62, 1.96], [-0.03, width + 0.03], [MAT + 0.08, MAT + 0.195], 0.05, LINEN);
   cushion(bed, [0.52, 0.86], [-0.032, width + 0.032], [MAT + 0.1, MAT + 0.21], 0.045, WHITE);
-  cushion(bed, [1.5, 1.92], [-0.036, width + 0.036], [MAT + 0.1, MAT + 0.215], 0.045, STONE);
-  for (const v of [0.08, 0.8]) cushion(bed, [0.06, 0.45], [v, v + 0.64], [MAT + 0.09, MAT + 0.21], 0.055, v < 0.5 ? WHITE : SAND);
+  cushion(bed, [1.46, 1.88], [-0.036, width + 0.036], [MAT + 0.1, MAT + 0.215], 0.045, STONE);
+  for (const v of [0.13, 0.97]) cushion(bed, [0.06, 0.45], [v, v + 0.7], [MAT + 0.09, MAT + 0.21], 0.055, v < 0.5 ? WHITE : SAND);
 
   /** Small lamp: a paper cylinder on an oak foot. */
   function lamp(x: number, v: number, z: number) {
     turned(x, v, [[0, z], [0.06, z], [0.06, z + 0.025], [0, z + 0.025]], OAK);
     turned(x, v, [[0.055, z + 0.025], [0.085, z + 0.04], [0.085, z + 0.24], [0.055, z + 0.255], [0, z + 0.255]], GLOW);
   }
-  // Bedside: an oak block with the lamp.
-  place([4.92, 5.24], [2.3, 2.56], [MAT, MAT + 0.16], OAK);
-  lamp(5.12, 2.43, MAT + 0.16);
 
-  // Rear wall: one long shelf with a few things, the rest stays empty. It ends clear of the washroom door.
-  const vase = 1.98;
-  place([1.7, 3.1], [rear - 0.2, rear], [1.2, 1.235], OAK);
-  turned(vase, rear - 0.1, [[0, 1.235], [0.05, 1.235], [0.075, 1.29], [0.07, 1.36], [0.026, 1.42], [0.03, 1.45]], STONE);
-  for (let i = 0; i < 3; i++) {
-    let from = p(vase, rear - 0.1, 1.42);
-    for (let k = 1; k < 6; k++) {
-      const to = p(vase + (i - 1.2) * 0.045 * k, rear - 0.1 - 0.008 * k, 1.42 + (0.1 - 0.012 * i) * k);
-      rod(from, to, 0.004 - 0.0005 * k, BRANCH, 6);
-      for (const side of [-1, 1]) if (k > 1) leaf(to, [to[0] + side * 0.055, to[1] - 0.02 * random(i + k), to[2] + 0.035], 0.014, LEAVES[(i + k) % 3]);
-      from = to;
-    }
+  // Wardrobe on the washroom wall, 160 x 60 cm, between the door and the bed: two linen coloured sliding doors in an oak frame.
+  const robe = { x: [BED.x[0] - 1.64, BED.x[0] - 0.04], y: [rear - 0.6, rear], top: 2.4 } as const;
+  const board = 0.025;
+  place([robe.x[0] + board, robe.x[1] - board], [robe.y[0] + 0.07, rear], [0.06, robe.top - board], SAND);
+  for (const x of [robe.x[0], robe.x[1] - board]) place([x, x + board], robe.y, [0, robe.top], OAK);
+  place(robe.x, robe.y, [robe.top - board, robe.top], OAK);
+  place([robe.x[0] + board, robe.x[1] - board], [robe.y[0] + 0.03, rear], [0, 0.06], OAK_DARK);
+  const halfway = (robe.x[0] + robe.x[1]) / 2;
+  for (const [i, x] of ([[robe.x[0] + board, halfway + 0.02], [halfway - 0.02, robe.x[1] - board]] as const).entries()) {
+    // The right door runs behind the left one.
+    const face = robe.y[0] + 0.008 + 0.03 * i;
+    place(x, [face, face + 0.024], [0.065, robe.top - board - 0.004], LINEN);
+    for (const u of [x[0], x[1] - 0.022]) place([u, u + 0.022], [face - 0.004, face], [0.065, robe.top - board - 0.004], OAK);
+    const grip = i ? x[1] - 0.075 : x[0] + 0.045;
+    place([grip, grip + 0.03], [face - 0.002, face], [0.95, 1.2], OAK_DARK);
   }
-  turned(2.82, rear - 0.1, [[0.03, 1.235], [0.07, 1.27], [0.072, 1.285], [0.03, 1.25], [0, 1.25]], CHARCOAL);
-  place([2.38, 2.62], [rear - 0.17, rear - 0.03], [1.235, 1.255], GREY);
-  place([2.4, 2.6], [rear - 0.165, rear - 0.04], [1.255, 1.272], WHITE);
 
-  // Low round table with a pot and two cups, and two flat cushions.
-  const [tx, ty] = [2.4, 3.48];
-  const top = MAT + 0.3;
-  turned(tx, ty, [[0, top - 0.028], [0.35, top - 0.028], [0.36, top - 0.014], [0.355, top], [0, top]], OAK, 48);
+  // Low round table with a pot and two cups in front of the seat by the window.
+  const [tx, ty] = [4.32, 1.72];
+  const top = MAT + 0.26;
+  turned(tx, ty, [[0, top - 0.028], [0.24, top - 0.028], [0.25, top - 0.014], [0.245, top], [0, top]], OAK, 48);
   for (let i = 0; i < 3; i++) {
     const a = 0.5 + i * 2.094;
-    rod(p(tx + 0.27 * Math.cos(a), ty + 0.27 * Math.sin(a), MAT), p(tx + 0.22 * Math.cos(a), ty + 0.22 * Math.sin(a), top - 0.02), 0.018, OAK_DARK, 14);
+    rod(p(tx + 0.19 * Math.cos(a), ty + 0.19 * Math.sin(a), MAT), p(tx + 0.15 * Math.cos(a), ty + 0.15 * Math.sin(a), top - 0.02), 0.018, OAK_DARK, 14);
   }
   turned(tx - 0.08, ty + 0.03, [[0, top], [0.05, top], [0.066, top + 0.04], [0.05, top + 0.08], [0.012, top + 0.088], [0.012, top + 0.102], [0, top + 0.104]], CHARCOAL);
   rod(p(tx - 0.02, ty + 0.03, top + 0.045), p(tx + 0.03, ty + 0.03, top + 0.075), 0.008, CHARCOAL, 10);
   for (const [dx, dy] of [[0.11, -0.07], [0.13, 0.08]]) turned(tx + dx, ty + dy, [[0.022, top], [0.032, top + 0.03], [0.033, top + 0.055], [0.029, top + 0.055], [0, top + 0.035]], WHITE, 20);
-  for (const [dy, colour] of [[-0.6, SAND], [0.6, GREY]]) cushion(stand(tx, ty + dy), [-0.25, 0.25], [-0.25, 0.25], [MAT, MAT + 0.055], 0.026, colour);
 
   // Seat by the window: a legless chair with a throw of light.
   const seat = stand(4.9, 1.74, Math.PI / 2);
   cushion(seat, [-0.25, 0.25], [-0.1, 0.42], [MAT, MAT + 0.08], 0.035, SAND);
   cushion({ ...seat, across: [-0.98, 0, 0.2], out: [0.2, 0, 0.98] }, [-0.24, 0.24], [-0.15, -0.08], [MAT + 0.02, MAT + 0.52], 0.032, SAND);
-
-  // Step up to the platform.
-  place([1.95, 2.75], [2.18, 2.48], [0, 0.225], OAK);
 
   // Low chest without handles on the wall between the houses: two rows of drawers, shadow gaps between them.
   const [c, C, edge] = [1.95, 3.15, left + 0.34];
@@ -98,6 +90,9 @@ export function master(): Patch {
   place([left, edge], [c, C], [0.6, 0.625], OAK);
   for (const z of [0.08, 0.34]) for (let i = 0; i < 2; i++) place([edge - 0.012, edge], [c + 0.6 * i + (i ? 0.004 : 0), c + 0.6 * (i + 1) - (i ? 0 : 0.004)], [z, z + 0.245], OAK);
   lamp(left + 0.17, 2.2, 0.625);
+  place([left + 0.06, left + 0.26], [2.72, 2.98], [0.625, 0.645], GREY);
+  place([left + 0.07, left + 0.25], [2.74, 2.96], [0.645, 0.662], WHITE);
+  turned(left + 0.16, 2.52, [[0.03, 0.625], [0.07, 0.66], [0.072, 0.675], [0.03, 0.64], [0, 0.64]], CHARCOAL);
   // A plain print above it: one ink circle on paper.
   place([left, left + 0.025], [2.45, 2.99], [1.05, 1.79], OAK);
   place([left + 0.025, left + 0.027], [2.47, 2.97], [1.07, 1.77], 0xf8f5ee);

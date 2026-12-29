@@ -81,15 +81,6 @@ export function upperSuites(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
   const { place, oval } = tools(patch, 3.36);
   const wall = SUITE_WALL;
-  /** Round disc facing the room, for the washer door. */
-  function porthole([u, height]: Span, radius: number, [from, to]: Span, colour: number) {
-    const rings = 40;
-    for (let i = 0; i < rings; i++) {
-      const [low, high] = [i, i + 1].map((k) => height - radius + (2 * radius * k) / rings);
-      const half = Math.sqrt(Math.max(0, radius ** 2 - ((low + high) / 2 - height) ** 2));
-      place([u - half, u + half], [from, to], [low, high], colour);
-    }
-  }
   /** Folded towels side by side on a shelf. */
   function towels(from: number, to: number, z: number) {
     const count = Math.max(1, Math.round((to - from) / 0.25));
@@ -107,18 +98,17 @@ export function upperSuites(): Patch {
       return [Math.min(a, b), Math.max(a, b)];
     };
 
-    // Japanese style washroom. Next to the bathroom door a 60 cm front-loading washer on its pan, with a cabinet above.
-    const washer = span(-0.76, -0.14);
-    const middle = (washer[0] + washer[1]) / 2;
-    place(washer, [wall, wall + 0.64], [0, 0.05], WHITE);
-    place([washer[0] + 0.01, washer[1] - 0.01], [wall + 0.03, wall + 0.6], [0.05, 1.05], WHITE);
-    place([washer[0] + 0.03, washer[1] - 0.03], [wall + 0.6, wall + 0.605], [0.93, 1.02], BASIN);
-    porthole([middle, 0.55], 0.215, [wall + 0.6, wall + 0.625], METAL);
-    porthole([middle, 0.55], 0.165, [wall + 0.625, wall + 0.632], 0x3b4448);
-    place(washer, [wall, wall + 0.35], [1.7, 2.25], WOOD);
+    // Japanese style washroom. Next to the bathroom door a low cabinet that continues the vanity, with another above it.
+    const store = span(-0.765, -0.14);
+    const middle = (store[0] + store[1]) / 2;
+    place(store, [wall, wall + 0.48], [0.08, 0.76], WOOD);
+    place(store, [wall, wall + 0.5], [0.76, 0.8], WHITE);
+    place([middle - 0.002, middle + 0.002], [wall + 0.48, wall + 0.482], [0.09, 0.755], DARK);
+    for (const side of [-1, 1]) place([middle + side * 0.03 - 0.005, middle + side * 0.03 + 0.005], [wall + 0.48, wall + 0.492], [0.56, 0.7], METAL);
+    place(store, [wall, wall + 0.35], [1.7, 2.25], WOOD);
     place([middle - 0.002, middle + 0.002], [wall + 0.35, wall + 0.352], [1.71, 2.24], DARK);
-    place(washer, [wall, wall + 0.3], [1.36, 1.38], WOOD);
-    towels(washer[0] + 0.05, washer[1] - 0.05, 1.38);
+    place(store, [wall, wall + 0.3], [1.36, 1.38], WOOD);
+    towels(store[0] + 0.05, store[1] - 0.05, 1.38);
 
     // Vanity with a one-piece basin top, drawers and a three-door mirror cabinet with a light.
     const wide = room > 1.6;

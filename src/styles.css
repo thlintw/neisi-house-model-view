@@ -22,6 +22,9 @@
     background: linear-gradient(#b7d2e2, #f7f6ef 62%) fixed;
     min-height: 100dvh;
   }
+  [data-sky='night'] body {
+    background: linear-gradient(#070d1c, #1f2d4a 62%) fixed;
+  }
   button {
     @apply cursor-pointer whitespace-nowrap;
   }

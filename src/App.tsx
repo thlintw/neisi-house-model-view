@@ -2,7 +2,9 @@ import { createSignal, createStore, onSettled, Show } from 'solid-js';
 import { Header } from './components/Header';
 import { Hint } from './components/Hint';
 import { LayerPanel } from './components/LayerPanel';
+import { NightToggle } from './components/NightToggle';
 import { RoomMenu } from './components/RoomMenu';
+import { ShutterToggle } from './components/ShutterToggle';
 import { Toolbar } from './components/Toolbar';
 import { ViewNav } from './components/ViewNav';
 import { WalkPad } from './components/WalkPad';
@@ -18,6 +20,8 @@ export function App() {
   const [panning, setPanning] = createSignal(false);
   const [panelOpen, setPanelOpen] = createSignal(false);
   const [roomsOpen, setRoomsOpen] = createSignal(false);
+  const [night, setNight] = createSignal(false);
+  const [shut, setShut] = createSignal(false);
   const walking = () => !!VIEWS[active()].walk;
   const [layers, setLayers] = createStore(layersFor(0));
 
@@ -36,6 +40,18 @@ export function App() {
       draft[key] = on;
     });
     viewer?.setLayer(key, on);
+  }
+  function toggleNight() {
+    const on = !night();
+    setNight(on);
+    // The sky is the background of the page.
+    document.documentElement.dataset.sky = on ? 'night' : 'day';
+    viewer?.setNight(on);
+  }
+  function toggleShutter() {
+    const closed = !shut();
+    setShut(closed);
+    viewer?.moveShutter(closed);
   }
   function setPanMode(on: boolean) {
     setPanning(on);
@@ -98,7 +114,10 @@ export function App() {
           setRoomsOpen((open) => !open);
         }}
         onSelect={selectView}
-      />
+      >
+        <NightToggle night={night()} onToggle={toggleNight} />
+        <ShutterToggle closed={shut()} onToggle={toggleShutter} />
+      </RoomMenu>
       <LayerPanel open={panelOpen()} layers={layers} onToggle={toggleLayer} />
       <div role="status" class="panel fixed top-1/2 left-1/2 max-w-[90vw] -translate-x-1/2 -translate-y-1/2 p-4 empty:hidden">
         {status()}

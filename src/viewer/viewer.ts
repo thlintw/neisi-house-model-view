@@ -26,6 +26,10 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
   let three: ReturnType<typeof createThreeRenderer> | undefined;
   let fallingBack = false;
   let fast = false;
+  let night = false;
+  /** Position of the garage shutter, from 0 for open to 1 for closed. */
+  let shutter = 0;
+  let shutterFrame = 0;
   let queued = false;
   let disposed = false;
   let settleTimer: number | undefined;
@@ -65,7 +69,7 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
         void fallback();
       }
     } else if (drawCanvas) {
-      drawCanvas(layers, fast);
+      drawCanvas(layers, fast, night, shutter);
       events.onReady();
     }
   }
@@ -94,6 +98,7 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
   function ground() {
     if (!walkMap && model) {
       walkMap = createWalkMap(model, PLATFORMS);
+      walkMap.setShutter(shutter > 0.3);
       // The soft light indoors takes its shadows from the same map.
       three?.setHeights(walkMap);
       requestDraw();
@@ -111,6 +116,8 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
     try {
       if (!module) return void fallback();
       three = module.createThreeRenderer(model, camera);
+      three.setNight(night);
+      three.setShutter(shutter);
       three.canvas.addEventListener('webglcontextlost', () => void fallback());
       canvas.before(three.canvas);
       events.onRenderer('Three.js');
@@ -119,6 +126,24 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
       console.warn(error);
       void fallback();
     }
+  }
+
+  /** Rolls the garage shutter down or up. */
+  function moveShutter(closed: boolean) {
+    cancelAnimationFrame(shutterFrame);
+    const [from, to] = [shutter, closed ? 1 : 0];
+    // The software renderer is too slow to show the movement.
+    const length = drawCanvas || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2200 * Math.abs(to - from);
+    const start = performance.now();
+    const step = (now: number) => {
+      const done = length ? Math.min(1, Math.max(0, now - start) / length) : 1;
+      shutter = from + (to - from) * done;
+      three?.setShutter(shutter);
+      walkMap?.setShutter(shutter > 0.3);
+      requestDraw();
+      if (done < 1) shutterFrame = requestAnimationFrame(step);
+    };
+    step(start);
   }
 
   const walker = createWalker(camera, ground, requestDraw);
@@ -138,11 +163,18 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
       layers = { ...layers, [key]: on };
       requestDraw();
     },
+    setNight(on: boolean) {
+      night = on;
+      three?.setNight(on);
+      requestDraw();
+    },
+    moveShutter,
     walk: walker.hold,
     zoom: controls.zoom,
     setPanMode: controls.setPanMode,
     dispose() {
       disposed = true;
+      cancelAnimationFrame(shutterFrame);
       clearTimeout(settleTimer);
       clearTimeout(mapTimer);
       walker.dispose();

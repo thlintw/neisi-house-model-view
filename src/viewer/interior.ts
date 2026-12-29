@@ -132,6 +132,9 @@ const REAR_WINDOW = { z: [4.3, 5.9] as Span, lights: 3, transom: 5.4, frame: 0.0
 const REAR_LEFT_WINDOW: Opening = { ...REAR_WINDOW, at: [-2.35, -0.55] };
 const REAR_RIGHT_WINDOW: Opening = { ...REAR_WINDOW, at: [1.95, 3.95] };
 
+/** Small high window in the outer wall of the reading room, among the books. Its place is a guess, as the plan does not show it. */
+export const READING_WINDOW: Opening = { at: [9.62, 10.94], z: [5.36, 5.93], lights: 2, frame: 0.045 };
+
 /** First floor back window of the parents' bedroom. The plan shows none here either. */
 const ELDERS_WINDOW: Opening = { at: [-4.95, -3.65], z: [1.05, 2.55], lights: 2, transom: 2.17, frame: 0.05 };
 
@@ -228,6 +231,8 @@ export const DAYLIGHT: Daylight[] = [
   { at: KITCHEN_RIGHT_WINDOWS[0].at, z: KITCHEN_WINDOW.z, wall: 5.28, inwards: [-1, 0], room: { x: RIGHT_ROOMS, y: [8.62, 16.1] }, lights: 2, sunny: false },
   // The parents' bedroom.
   { at: ELDERS_WINDOW.at, z: ELDERS_WINDOW.z, wall: BACK.left - 0.15, inwards: [0, -1], room: { x: [-5.28, -1.72], y: [8.62, 12.61] }, lights: 2, sunny: false },
+  // Reading room.
+  { at: READING_WINDOW.at, z: READING_WINDOW.z, wall: -5.28, inwards: [1, 0], room: { x: LEFT_ROOMS, y: [6.08, 12.63] }, lights: 2, sunny: false },
   // Back rooms upstairs.
   { at: REAR_LEFT_WINDOW.at, z: REAR_WINDOW.z, wall: BACK.kitchen - 0.15, inwards: [0, -1], room: { x: [-3.23, PARTY_WALL[0]], y: [12.75, 17.9] }, lights: 3, sunny: false },
   { at: REAR_RIGHT_WINDOW.at, z: REAR_WINDOW.z, wall: BACK.right - 0.15, inwards: [0, -1], room: { x: RIGHT_ROOMS, y: [12.81, 16.1] }, lights: 3, sunny: false },
@@ -387,6 +392,8 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   windowWall(upper, panes, true, [KITCHEN_X + OUTER, party], [BACK.kitchen - OUTER, BACK.kitchen], upperHeight, [REAR_LEFT_WINDOW], BACK.kitchen - OUTER, 1, 0.015, GLASS);
   windowWall(upper, panes, true, [PARTY, RIGHT], [back, BACK.right], upperHeight, [REAR_RIGHT_WINDOW], back, 1, 0.015, GLASS);
   windowWall(upper, panes, true, [LEFT, RIGHT], [1.01, 1.16], [SECOND.floor, SECOND.ceiling], FRONT_WINDOWS, 1.01, 1, 0.06, GLASS);
+  // Replaces the left outer wall of V16.
+  windowWall(upper, panes, false, [1.01, BACK.left], [LEFT - OUTER, LEFT], [SECOND.floor, 6.67], [READING_WINDOW], LEFT, -1, 0.015, GLASS);
   for (const y of [[1.16, ARCH.at[0]], [ARCH.at[1], BACK.kitchen]] as Span[]) box(upper, PARTY_WALL, y, [SECOND.floor, SECOND.ceiling], PAINT);
   two.wood(PARTY_WALL, ARCH.at);
   // Unlike the lintels this stays with the walls, so that the arch also shows with the roof hidden.

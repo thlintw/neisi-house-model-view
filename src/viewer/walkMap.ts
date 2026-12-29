@@ -1,4 +1,5 @@
 import type { Model } from './refine.ts';
+import { blockedByShutter } from './shutter.ts';
 
 /** Rectangle on the ground as [x, X, y, Y]. */
 export type Area = readonly [number, number, number, number];
@@ -151,13 +152,17 @@ export function createWalkMap({ points, faces, parts }: Model, platforms: readon
     return { x, y, z: ground };
   }
 
+  let shutterClosed = false;
+
   /** Walks a distance, sliding along walls and furniture. */
   function move(from: Feet, dx: number, dy: number): Feet {
     let feet = from;
     const steps = Math.ceil(Math.hypot(dx, dy) / 0.03);
     const [u, v] = [dx / steps, dy / steps];
     for (let i = 0; i < steps; i++) {
-      const next = stand(feet.x + u, feet.y + v, feet.z) ?? (u ? stand(feet.x + u, feet.y, feet.z) : undefined) ?? (v ? stand(feet.x, feet.y + v, feet.z) : undefined);
+      const { x, y, z } = feet;
+      const step = (du: number, dv: number) => (shutterClosed && blockedByShutter(x + du, y, y + dv, z) ? undefined : stand(x + du, y + dv, z));
+      const next = step(u, v) ?? (u ? step(u, 0) : undefined) ?? (v ? step(0, v) : undefined);
       if (!next) break;
       feet = next;
     }
@@ -176,7 +181,15 @@ export function createWalkMap({ points, faces, parts }: Model, platforms: readon
     return result;
   }
 
-  return { stand, move, heights };
+  return {
+    stand,
+    move,
+    heights,
+    /** Puts the closed shutter in the way, or takes it out again. */
+    setShutter(closed: boolean) {
+      shutterClosed = closed;
+    },
+  };
 }
 
 export type WalkMap = ReturnType<typeof createWalkMap>;

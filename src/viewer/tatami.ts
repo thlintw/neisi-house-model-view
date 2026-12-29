@@ -1,4 +1,5 @@
-import { box, SUITE_WALL } from './interior.ts';
+import { kitAt } from './furnish.ts';
+import { box, PARTY_WALL, READING_WINDOW, SUITE_WALL } from './interior.ts';
 import type { Patch } from './planting.ts';
 
 type Span = readonly [number, number];
@@ -12,18 +13,22 @@ const BORDER = 0x56674f;
 const WOOD = 0xc39c70;
 const SHELF = 0xb98f63;
 const SEAM = 0x6b5036;
+const PAPER = 0xfbf1d8;
+const CLAY = 0xa9826a;
+const LEAF = 0x6f8a62;
 const CUSHIONS = [0x5f7a80, 0xd9cdb8, 0xb5735a, 0x7d8b69];
 const BOOKS = [0x8c4a3f, 0x3f5a6b, 0xd8cdb6, 0x5d6f55, 0xc49a4f, 0x2f3a42, 0xa7b0ad, 0x74505f, 0xe6e0d2];
 
 /** Mats as [column, row, columns, rows] in half-mat cells, without any point where four corners meet. */
 const FOUR_MATS = [[0, 0, 1, 2], [1, 0, 2, 1], [1, 1, 2, 1], [3, 0, 1, 2]];
+const THREE_MATS = [[0, 0, 2, 1], [0, 1, 2, 1], [0, 2, 2, 1]];
 const TEN_MATS = [[0, 2, 2, 1], [2, 2, 2, 1]].concat([0, 3].flatMap((row) => FOUR_MATS.map(([c, r, w, h]) => [c, r + row, w, h])));
 
 /** Platform of the reading room. The wooden floor in front of it, from `FRONT_WALL`, is for music, see music.ts. */
 const ROOM = { x: [-5.28, -1.28] as Span, y: [7.93, 12.63] as Span };
 const FRONT_WALL = 6.08;
-/** Day bed: end by the washroom door, inner edge and outer wall in x; front wall, inner edge and rear wall in y. */
-const BED = { x: [1.63, 3.95, 5.28], y: [1.16, SUITE_WALL - 0.12 - 1.82 - TRIM, SUITE_WALL - 0.12] };
+/** Day bed: its foot, 2 m of mats from the outer wall, then inner edge and outer wall in x; front wall, inner edge and rear wall in y. */
+export const BED = { x: [5.28 - 2 - TRIM, 3.95, 5.28], y: [1.16, 1.16 + 0.675, SUITE_WALL - 0.12] };
 /** The platforms as [x, X, y, Y], for walking onto them. */
 export const PLATFORMS = [
   [...ROOM.x, ...ROOM.y],
@@ -34,6 +39,7 @@ export const PLATFORMS = [
 /** Raised tatami floors on the second floor: the reading room on the left, and an L-shaped day bed in the front right bedroom. */
 export function tatami(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
+  const { turned } = kitAt(patch, FLOOR);
   const place = (x: Span, y: Span, [low, high]: Span, colour: number) => box(patch, x, y, [FLOOR + low, FLOOR + high], colour);
   const random = (seed: number) => {
     const value = Math.sin(seed * 78.233) * 43758.5453;
@@ -105,10 +111,15 @@ export function tatami(): Patch {
   const music = 2;
   const edges = [FRONT_WALL, (FRONT_WALL + room.y[0]) / 2, ...Array.from({ length: 7 }, (_, i) => room.y[0] + ((room.y[1] - room.y[0]) * i) / 6)];
   const bays = edges.length - 1;
-  place([-5.28, -5.265], [FRONT_WALL, room.y[1]], [low, high], SHELF);
+  // The two highest boards stop at the window, which takes the width of two bays.
+  const [gap, shut] = [4, 6];
+  const sill = 4;
+  const beside: Span[] = [[FRONT_WALL, edges[gap]], [edges[shut], room.y[1]]];
+  place([-5.28, -5.265], [FRONT_WALL, room.y[1]], [low, low + sill * step], SHELF);
+  for (const y of beside) place([-5.28, -5.265], y, [low + sill * step, high], SHELF);
   for (const [i, edge] of edges.entries()) {
     const v = Math.min(room.y[1] - 0.02, Math.max(FRONT_WALL, edge - 0.01));
-    place([-5.265, -4.98], [v, v + 0.02], [low, high], SHELF);
+    place([-5.265, -4.98], [v, v + 0.02], [low, i > gap && i < shut ? low + sill * step : high], SHELF);
     if (i >= music) continue;
     place([-5.28, -5], [edge, edges[i + 1]], [0, low], SHELF);
     const middle = (edge + edges[i + 1]) / 2;
@@ -117,15 +128,33 @@ export function tatami(): Patch {
       place([-4.982, -4.97], [grip, grip + 0.015], [0.24, 0.36], SEAM);
     }
   }
-  for (let k = 0; k <= levels; k++) place([-5.265, -4.98], [FRONT_WALL, room.y[1]], [low + k * step, low + k * step + 0.02], SHELF);
+  for (let k = 0; k <= levels; k++)
+    for (const y of k === levels - 1 ? beside : [[FRONT_WALL, room.y[1]] as Span]) place([-5.265, -4.98], y, [low + k * step, low + k * step + 0.02], SHELF);
+  /** Bays that keep room for a small lamp, as [bay, board]. */
+  const lamps = [[0, 4], [1, 2], [2, 4], [3, 1], [5, 3], [6, 1], [7, 4]];
   for (let i = 0; i < bays; i++)
     for (let k = 0; k < levels; k++) {
+      if (i >= gap && i < shut && k >= sill) continue;
       const seed = i * 17 + k * 5 + 1;
       const shelf = low + k * step + 0.02;
       const from = edges[i] + 0.03;
-      const end = from + (edges[i + 1] - edges[i] - 0.06) * (0.45 + 0.55 * random(seed));
+      const width = edges[i + 1] - edges[i] - 0.06;
+      const lamp = lamps.findIndex(([bay, board]) => bay === i && board === k);
+      const end = from + width * (lamp < 0 ? 0.45 + 0.55 * random(seed) : 0.55);
+      if (lamp >= 0) {
+        const v = from + width * 0.84;
+        if (lamp % 2) {
+          // Paper lantern between two wooden rings.
+          for (const z of [shelf, shelf + 0.2]) turned(-5.11, v, [[0, z], [0.062, z], [0.062, z + 0.015], [0, z + 0.015]], SEAM, 20);
+          turned(-5.11, v, [[0.055, shelf + 0.015], [0.055, shelf + 0.2]], PAPER, 20);
+        } else {
+          // Glass globe on a clay foot.
+          turned(-5.11, v, [[0, shelf], [0.045, shelf], [0.03, shelf + 0.05], [0, shelf + 0.05]], CLAY, 20);
+          turned(-5.11, v, Array.from({ length: 9 }, (_, n): [number, number] => [0.07 * Math.sin((n / 8) * Math.PI), shelf + 0.115 - 0.07 * Math.cos((n / 8) * Math.PI)]), PAPER, 20);
+        }
+      }
       // Now and then a basket instead of books.
-      if (random(seed + 0.5) > 0.86) {
+      if (lamp < 0 && random(seed + 0.5) > 0.86) {
         place([-5.24, -5], [from + 0.08, from + 0.62], [shelf, shelf + 0.22], 0xcdb58f);
         continue;
       }
@@ -155,15 +184,23 @@ export function tatami(): Patch {
     place([u, u + 0.6], span(0.03, 0.2), [HEIGHT + 0.08, HEIGHT + 0.55], CUSHIONS[(i + 2) % 4]);
     if (i % 2) place([u + 0.08, u + 0.48], span(0.2, 0.33), [HEIGHT + 0.08, HEIGHT + 0.42], CUSHIONS[(i + 1) % 4]);
   }
-  // Floor lamps for reading.
-  for (const v of [8.25, 11.45]) {
-    place([-4.86, -4.62], [v - 0.12, v + 0.12], [HEIGHT, HEIGHT + 0.02], SEAM);
-    place([-4.75, -4.73], [v - 0.01, v + 0.01], [HEIGHT, HEIGHT + 1.15], SEAM);
-    place([-4.88, -4.6], [v - 0.14, v + 0.14], [HEIGHT + 1.12, HEIGHT + 1.42], 0xfbf1d8);
-  }
+  // A pot plant and two lying books on the board below the window.
+  const board = low + sill * step + 0.02;
+  turned(-5.12, READING_WINDOW.at[0] + 0.1, [[0.045, board], [0.06, board + 0.1], [0.05, board + 0.1], [0, board + 0.09]], CLAY, 20);
+  for (const [du, dv, r] of [[0, 0, 0.075], [0.02, 0.05, 0.055], [0.01, -0.05, 0.06]]) turned(-5.12 + du, READING_WINDOW.at[0] + 0.1 + dv, [[0, board + 0.09], [r, board + 0.14], [r * 0.8, board + 0.2], [0, board + 0.23]], LEAF, 10);
+  for (const i of [0, 1]) place([-5.22, -5.04], [10.6 + 0.02 * i, 10.88 - 0.03 * i], [board + 0.03 * i, board + 0.03 * i + 0.028], BOOKS[4 - i]);
 
-  // Main bedroom, furnished in master.ts: an L along the washroom wall and the whole outer wall, up to the front wall below the old air
-  // conditioner opening. The floor stays free in front of the balcony door and on the way to it from the washroom.
+  // Paper wall lamps: two to read by over the lounging corner, and one at each end of the arch.
+  const paper = (x: Span, y: Span, mount: [Span, Span], z: number) => {
+    place(...mount, [z - 0.21, z + 0.21], SEAM);
+    place(x, y, [z - 0.17, z + 0.17], PAPER);
+  };
+  for (const u of [-4.05, -2.25]) paper([u - 0.09, u + 0.09], span(0.02, 0.12), [[u - 0.06, u + 0.06], span(0, 0.02)], 1.7);
+  const side = PARTY_WALL[0];
+  for (const v of [6.75, 12.15]) paper([side - 0.12, side - 0.02], [v - 0.09, v + 0.09], [[side - 0.02, side], [v - 0.06, v + 0.06]], 1.95);
+
+  // Main bedroom, furnished in master.ts: an L with the head of the bed on the washroom wall and a seat by the window, up to the front wall below the old air
+  // conditioner opening. The floor stays free one drawer deep in front of the balcony door and on the way to it from the washroom, and the wardrobe stands beside the bed.
   const [end, edge, outer] = BED.x;
   const [front, open, rear] = BED.y;
   base([end, outer], [open, rear]);
@@ -171,9 +208,11 @@ export function tatami(): Patch {
   rim([end, edge + TRIM], [open, open + TRIM]);
   rim([end, end + TRIM], [open + TRIM, rear]);
   rim([edge, edge + TRIM], [front, open]);
-  lay([end + TRIM, outer], [open + TRIM, rear], 4, 2, FOUR_MATS, true);
-  lay([edge + TRIM, outer], [front, open + TRIM], 2, 2, [[0, 0, 2, 1], [0, 1, 2, 1]], true);
-  drawers(true, [end, edge], open, -1, 2);
-  drawers(false, [front, open], edge, -1, 2);
+  lay([end + TRIM, outer], [open + TRIM, rear], 2, 3, THREE_MATS, true);
+  lay([edge + TRIM, outer], [front, open + TRIM], 2, 1, [[0, 0, 2, 1]], true);
+  drawers(true, [end, edge], open, -1, 1);
+  // The wardrobe stands before the last part.
+  drawers(false, [open, rear - 0.62], end, -1, 3);
+  drawers(false, [front, open], edge, -1, 1);
   return patch;
 }

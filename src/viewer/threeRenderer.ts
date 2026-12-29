@@ -2,7 +2,9 @@ import * as T from 'three';
 import type { Camera } from './camera';
 import { carColour, type CarPart } from './cars';
 import { createIndoorLight } from './indoorLight';
+import { isGlowing } from './lamps';
 import type { Model } from './refine';
+import { SHUTTER_RISE, SHUTTER_TOP } from './shutter';
 import { isPartVisible, type Layers } from './views';
 import type { WalkMap } from './walkMap';
 
@@ -60,32 +62,37 @@ function carMaterial(part: CarPart, envMap: T.Texture) {
 }
 
 /** WebGL renderer with soft shadows. */
-export function createThreeRenderer({ points, faces, parts, cars }: Model, camera: Camera) {
+export function createThreeRenderer(model: Model, camera: Camera) {
+  const { points, faces, parts, cars } = model;
   const canvas = document.createElement('canvas');
   canvas.className = 'pointer-events-none fixed inset-0 h-full w-full';
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = renderer.extensions.has('EXT_color_buffer_float') ? T.VSMShadowMap : T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
+  renderer.localClippingEnabled = true;
 
   const scene = new T.Scene();
   const meshes: Record<string, T.Object3D> = {};
   const perspective = new T.PerspectiveCamera(50, 1, 0.025, 220);
   const orthographic = new T.OrthographicCamera(-1, 1, 1, -1, 0.025, 220);
-  scene.fog = new T.FogExp2(0xd9e4ea, 0.011);
+  const fog = new T.FogExp2(0xd9e4ea, 0.011);
+  scene.fog = fog;
   const material = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.86 });
   /** Window glass, which looks bright from inside. */
   const glazing: T.MeshStandardMaterial[] = [];
 
-  const indoor = createIndoorLight();
+  const indoor = createIndoorLight(model);
   const reflections = carReflections(renderer);
   for (const [name, [start, end]] of Object.entries(parts)) {
     if (name === 'glass' || name === 'cars' || start === end) continue;
     const xyz = new Float32Array(((end - start) * 9) / 4);
     const rgb = new Float32Array(xyz.length);
+    const glow = new Float32Array(xyz.length / 3);
     const colour = new T.Color();
     for (let i = start, j = 0; i < end; i += 4) {
       const c = faces[i + 3];
+      if (isGlowing(c)) glow.fill(1, j / 3, j / 3 + 3);
       colour.setRGB((c & 255) / 255, ((c >> 8) & 255) / 255, ((c >> 16) & 255) / 255, T.SRGBColorSpace);
       for (let k = 0; k < 3; k++) {
         const p = faces[i + k];
@@ -99,6 +106,7 @@ export function createThreeRenderer({ points, faces, parts, cars }: Model, camer
     const geometry = new T.BufferGeometry();
     geometry.setAttribute('position', new T.BufferAttribute(xyz, 3));
     geometry.setAttribute('color', new T.BufferAttribute(rgb, 3));
+    geometry.setAttribute('glow', new T.BufferAttribute(glow, 1));
     geometry.computeVertexNormals();
 
     let partMaterial: T.Material = material;
@@ -134,6 +142,8 @@ diffuseColor.a=.23+.07*ripple;
       partMaterial = new T.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.36, depthWrite: false, roughness: 0.05, envMap: reflections, envMapIntensity: 0.8 });
     if (name === 'patterned')
       partMaterial = new T.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false, roughness: 0.35, envMap: reflections, envMapIntensity: 0.4 });
+    // The raised part of the shutter is rolled up in its box.
+    if (name === 'shutter') partMaterial = Object.assign(material.clone(), { clippingPlanes: [new T.Plane(new T.Vector3(0, 0, -1), SHUTTER_TOP)], clipShadows: true });
     if (name === 'panes' || name === 'patterned') glazing.push(partMaterial as T.MeshStandardMaterial);
     const mesh = new T.Mesh(geometry, partMaterial);
     meshes[name] = mesh;
@@ -159,6 +169,8 @@ diffuseColor.a=.23+.07*ripple;
     if (object instanceof T.Mesh) lit.add(object.material);
   });
   for (const each of lit) indoor.apply(each);
+  /** Materials that mirror the sky, with how much of it they show by day. */
+  const mirrors = [...lit].filter((each) => each instanceof T.MeshStandardMaterial && !!each.envMap).map((each) => ({ each: each as T.MeshStandardMaterial, day: (each as T.MeshStandardMaterial).envMapIntensity }));
 
   const sky = new T.HemisphereLight(0xe6f1ff, 0xffe3ca, 1.36);
   sky.position.set(0, 0, 1);
@@ -173,7 +185,39 @@ diffuseColor.a=.23+.07*ripple;
   sun.shadow.blurSamples = 12;
   sun.shadow.bias = -0.00032;
   sun.shadow.normalBias = 0.025;
-  scene.add(sky, sun, sun.target, new T.AmbientLight(0xfffaf4, 0.68));
+  const ambient = new T.AmbientLight(0xfffaf4, 0.68);
+  scene.add(sky, sun, sun.target, ambient);
+
+  let night = false;
+  /** Swaps the sun for the moon, which stands in the same place, and lights the lamps. */
+  function setNight(on: boolean) {
+    night = on;
+    sky.color.set(on ? 0x6f8fc4 : 0xe6f1ff);
+    sky.groundColor.set(on ? 0x2a2f3f : 0xffe3ca);
+    sky.intensity = on ? 0.42 : 1.36;
+    sun.color.set(on ? 0x9dbcff : 0xffefd6);
+    sun.intensity = on ? 0.4 : 2.15;
+    ambient.color.set(on ? 0x7f95c0 : 0xfffaf4);
+    ambient.intensity = on ? 0.16 : 0.68;
+    fog.color.set(on ? 0x1b2740 : 0xd9e4ea);
+    for (const { each, day } of mirrors) each.envMapIntensity = on ? day * 0.12 : day;
+    // Against the dark outside, the panes must not catch the lamplight like a wall.
+    for (const each of glazing) each.color.set(on ? 0x4a5f8c : 0xffffff);
+    indoor.setNight(on);
+  }
+
+  let shadowed = 0;
+  /** Position of the garage shutter, from 0 for open to 1 for closed. */
+  function setShutter(closed: number) {
+    meshes.shutter.position.z = SHUTTER_RISE * (1 - closed);
+    indoor.setShutter(closed);
+    // Shadows are costly, so they follow in steps.
+    if (closed === 0 || closed === 1 || Math.abs(closed - shadowed) > 0.08) {
+      shadowed = closed;
+      renderer.shadowMap.needsUpdate = true;
+    }
+  }
+  setShutter(0);
 
   let shadowKey = '';
   function render(show: Layers) {
@@ -181,7 +225,7 @@ diffuseColor.a=.23+.07*ripple;
     const view = camera.ortho ? orthographic : perspective;
     // Plans are lit by daylight alone, because the sun shines in from above.
     indoor.setLamps(!camera.ortho);
-    for (const each of glazing) each.emissive.setScalar(camera.walking ? 0.32 : 0);
+    for (const each of glazing) each.emissive.setScalar(camera.walking && !night ? 0.32 : 0);
     const ratio = innerWidth / innerHeight;
     const height = camera.size(ratio);
     const density = Math.min(devicePixelRatio || 1, 1.75, Math.sqrt(2900000 / (innerWidth * innerHeight)));
@@ -210,6 +254,8 @@ diffuseColor.a=.23+.07*ripple;
   return {
     canvas,
     render,
+    setNight,
+    setShutter,
     setHeights: (map: WalkMap) => indoor.setHeights(map),
     dispose() {
       indoor.dispose();

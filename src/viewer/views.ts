@@ -1,7 +1,7 @@
 import type { Vec3 } from './math';
 
 export const LAYER_NAMES = {
-  beam: '捲門橫梁',
+  beam: '鐵捲門與橫梁',
   roof: '屋頂與拱面',
   upper: '二樓與樓板',
   front: '白門與落地窗',
@@ -82,6 +82,7 @@ export function isPartVisible(layers: Layers, part: string) {
   // Wall units go with the ceiling, so that the first floor plan shows the worktop.
   if (part === 'kitchenHung') return layers.kitchen && layers.upper;
   if (part === 'livingUpper') return layers.living && layers.upper;
+  if (part === 'shutter') return layers.beam;
   if (part === 'kitchenSteel') return layers.kitchen;
   const key = part === 'crystal' || part === 'panes' ? 'upper' : part === 'oak' ? 'front' : part;
   return layers[key as LayerKey] !== false;

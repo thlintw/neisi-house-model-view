@@ -1,13 +1,18 @@
 import * as T from 'three';
 import { BACK, DAYLIGHT, KITCHEN_X } from './interior';
+import { lampLight } from './lamps';
+import type { Model } from './refine';
+import { OUTDOOR_LAMPS } from './outdoor';
 import { HEIGHTS, type WalkMap } from './walkMap';
 
 const VERTEX = `#include <begin_vertex>
-vIndoor = (modelMatrix * vec4(transformed, 1.)).xyz;`;
+vIndoor = (modelMatrix * vec4(transformed, 1.)).xyz;
+vGlow = glow;`;
 
 const HEADER = `varying vec3 vIndoor;
-uniform sampler2D uHeights;
-uniform float uLamps, uReady;
+varying float vGlow;
+uniform sampler2D uHeights, uPools;
+uniform float uLamps, uReady, uNight, uShut;
 
 // How much of the surroundings within 70 cm stands higher than a point, from a map of the furniture and walls.
 float indoorOcclusion(vec3 p, vec3 n, bool upstairs) {
@@ -77,9 +82,52 @@ vec3 daylight(vec3 p, vec3 n) {
   return sum;
 }
 
+/** Lamplight that falls out of the windows at night. */
+vec3 spill(vec3 p, vec3 n) {
+  float sum = 0.;
+  for (int i = 0; i < OPENINGS; i++) {
+    vec4 o = uOpening[i], f = uFacing[i];
+    if ((p.z > 3.25) != (o.z > 3.2)) continue;
+    float share = (o.y - o.x) * (o.w - o.z) / 3.;
+    for (int k = 0; k < 3; k++) {
+      float u = mix(o.x, o.y, (float(k) + .5) / 3.), z = (o.z + o.w) * .5;
+      vec3 to = (abs(f.y) > .5 ? vec3(f.x, u, z) : vec3(u, f.x, z)) - p;
+      float d = length(to);
+      to /= d;
+      sum += share * max(0., .8 * dot(n, to) + .2) * max(0., dot(vec3(f.yz, 0.), to)) / (d * d + .7);
+    }
+  }
+  return vec3(1., .76, .48) * 1.5 * sum;
+}
+
+#define OUTDOOR ${OUTDOOR_LAMPS.length}
+uniform vec4 uOutdoor[OUTDOOR];
+
+/** Light of the lamps in the yard and on the balcony. The balcony keeps it apart, except in front of the house. */
+vec3 yardLight(vec3 p, vec3 n) {
+  float sum = 0.;
+  for (int i = 0; i < OUTDOOR; i++) {
+    vec4 lamp = uOutdoor[i];
+    if ((p.z > 3.18) != (lamp.z > 3.18) && lamp.y > -.5) continue;
+    vec3 to = lamp.xyz - p;
+    float d2 = dot(to, to);
+    sum += lamp.w * max(0., .9 * dot(n, to) / sqrt(d2) + .1) / (d2 + .35);
+  }
+  return vec3(1., .77, .5) * 1.7 * sum;
+}
+
+/** Warm light around the lamps of a room, and a little of it everywhere. */
+vec3 lamplight(vec3 p, vec3 n) {
+  vec2 at = (p.xy + n.xy * .12 - vec2(${HEIGHTS.origin[0].toFixed(2)}, ${HEIGHTS.origin[1].toFixed(2)})) / vec2(${HEIGHTS.size[0].toFixed(2)}, ${HEIGHTS.size[1].toFixed(2)});
+  vec2 both = textureLod(uPools, at, 1.5).rg;
+  float pool = uReady > .5 ? (p.z > 3.25 ? both.g : both.r) : .4;
+  return vec3(1., .81, .59) * (1. + 3. * pool) * (n.z < 0. ? 1. + .25 * n.z : 1.);
+}
+
 // The limits at the back lie behind the leaves of the yard doors, whose faces would flicker right on them.
 bool isIndoors(vec3 p) {
-  bool front = abs(p.x) < 5.3 && p.y > 1.08 && p.y < (p.x < .34 ? ${(BACK.left - 0.13).toFixed(2)} : ${(BACK.right - 0.1).toFixed(2)});
+  // The closed shutter stands a little further out than the walls.
+  bool front = abs(p.x) < 5.3 && p.y > (uShut > .5 && p.x < -.6 && p.z < 2.75 ? 1.01 : uNight > .5 && p.z < 3.1 ? 1.045 : 1.08) && p.y < (p.x < .34 ? ${(BACK.left - 0.13).toFixed(2)} : ${(BACK.right - 0.1).toFixed(2)});
   bool rear = p.x > ${(KITCHEN_X + 0.13).toFixed(2)} && p.x < .34 && p.y > 12. && p.y < ${(BACK.kitchen - 0.1).toFixed(2)};
   return (front || rear) && p.z > .1 && p.z < 6.64;
 }
@@ -91,28 +139,58 @@ const LIGHT = `#include <lights_fragment_begin>
   vec3 spot = vIndoor + facing * .03;
   if (isIndoors(spot)) {
     float open = 1. - .72 * uReady * indoorOcclusion(vIndoor, facing, spot.z > 3.25);
-    // Large, warm light from above that the walls and the floor pass on.
-    vec3 soft = vec3(1., .968, .915) * (facing.z < 0. ? 3.45 - .8 * facing.z : 3.45 + .1 * facing.z);
-    float share = mix(open, sqrt(open), .25);
-    vec3 total = soft * share + daylight(spot, facing) * sqrt(share);
-    // Rolls off towards white instead of cutting off.
-    total /= pow(1. + pow(total / 4.6, vec3(4.)), vec3(.25));
-    irradiance = mix(irradiance * share, total, uLamps);
-    reflectedLight.directDiffuse *= mix(1., .6, uLamps);
-  }
+    if (uNight > .5) {
+      irradiance = lamplight(spot, facing) * mix(open, sqrt(open), .25);
+      reflectedLight.directDiffuse *= .2;
+    } else {
+      // Large, warm light from above that the walls and the floor pass on.
+      vec3 soft = vec3(1., .968, .915) * (facing.z < 0. ? 3.45 - .8 * facing.z : 3.45 + .1 * facing.z);
+      float share = mix(open, sqrt(open), .25);
+      vec3 total = soft * share + daylight(spot, facing) * sqrt(share);
+      // Rolls off towards white instead of cutting off.
+      total /= pow(1. + pow(total / 4.6, vec3(4.)), vec3(.25));
+      irradiance = mix(irradiance * share, total, uLamps);
+      reflectedLight.directDiffuse *= mix(1., .6, uLamps);
+    }
+  } else if (uNight > .5) irradiance += spill(spot, facing) + yardLight(spot, facing);
 }`;
 
+/** Bulbs and lamp shades shine at night. */
+const GLOW = `#include <emissivemap_fragment>
+totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .84, .6) * 1.1 * uNight * vGlow;`;
+
 /** Soft light inside the house: an even warm glow with gentle shadows in corners and around furniture. */
-export function createIndoorLight() {
+export function createIndoorLight(model: Model) {
   const uniforms = {
     uHeights: { value: null as T.Texture | null },
+    uPools: { value: null as T.Texture | null },
     uLamps: { value: 1 },
+    uNight: { value: 0 },
+    uShut: { value: 0 },
+    uOutdoor: { value: OUTDOOR_LAMPS.map(({ at, strength }) => new T.Vector4(...at, strength)) },
     uReady: { value: 0 },
     uOpening: { value: DAYLIGHT.map(({ at, z }) => new T.Vector4(...at, ...z)) },
     uFacing: { value: DAYLIGHT.map(({ wall, inwards, lights }) => new T.Vector4(wall, ...inwards, lights)) },
     uRoom: { value: DAYLIGHT.map(({ room }) => new T.Vector4(...room.x, ...room.y)) },
     uSunny: { value: DAYLIGHT.map(({ sunny }) => Number(sunny)) },
   };
+  let heights: Uint8Array<ArrayBuffer> | undefined;
+
+  function mapTexture(data: Uint8Array<ArrayBuffer>) {
+    const texture = new T.DataTexture(data, HEIGHTS.columns, HEIGHTS.rows, T.RGFormat);
+    texture.minFilter = T.LinearMipmapLinearFilter;
+    texture.magFilter = T.LinearFilter;
+    texture.generateMipmaps = true;
+    texture.unpackAlignment = 1;
+    texture.needsUpdate = true;
+    return texture;
+  }
+
+  /** Works out the light of the lamps once, when it is first needed. */
+  function lightLamps() {
+    if (uniforms.uNight.value && heights) uniforms.uPools.value ??= mapTexture(lampLight(model, heights));
+  }
+
   return {
     /** Adds the light to a lit material, after any shader change of its own. */
     apply(material: T.Material) {
@@ -120,23 +198,33 @@ export function createIndoorLight() {
       material.onBeforeCompile = (shader, renderer) => {
         own.call(material, shader, renderer);
         Object.assign(shader.uniforms, uniforms);
-        shader.vertexShader = `varying vec3 vIndoor;\n${shader.vertexShader.replace('#include <begin_vertex>', VERTEX)}`;
-        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${HEADER}`).replace('#include <lights_fragment_begin>', LIGHT);
+        shader.vertexShader = `attribute float glow;\nvarying vec3 vIndoor;\nvarying float vGlow;\n${shader.vertexShader.replace('#include <begin_vertex>', VERTEX)}`;
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${HEADER}`).replace('#include <lights_fragment_begin>', LIGHT).replace('#include <emissivemap_fragment>', GLOW);
       };
     },
     setLamps(on: boolean) {
       uniforms.uLamps.value = on ? 1 : 0;
     },
     setHeights(map: WalkMap) {
-      const texture = new T.DataTexture(map.heights(), HEIGHTS.columns, HEIGHTS.rows, T.RGFormat);
-      texture.minFilter = T.LinearMipmapLinearFilter;
-      texture.magFilter = T.LinearFilter;
-      texture.generateMipmaps = true;
-      texture.unpackAlignment = 1;
-      texture.needsUpdate = true;
-      uniforms.uHeights.value = texture;
+      heights = map.heights();
+      uniforms.uHeights.value = mapTexture(heights);
       uniforms.uReady.value = 1;
+      lightLamps();
     },
-    dispose: () => uniforms.uHeights.value?.dispose(),
+    setNight(on: boolean) {
+      uniforms.uNight.value = on ? 1 : 0;
+      lightLamps();
+    },
+    /** Daylight and lamplight pass below the shutter: 0 is open and 1 closed. */
+    setShutter(closed: number) {
+      uniforms.uShut.value = closed;
+      // The garage is the first of the openings.
+      const [low, high] = DAYLIGHT[0].z;
+      uniforms.uOpening.value[0].setZ(low).setW(high - (high - low) * closed);
+    },
+    dispose() {
+      uniforms.uHeights.value?.dispose();
+      uniforms.uPools.value?.dispose();
+    },
   };
 }

@@ -1,5 +1,8 @@
 import type { Camera } from './camera';
+import { BACK, KITCHEN_X } from './interior';
+import { isGlowing } from './lamps';
 import { clamp, type Vec3 } from './math';
+import { OUTDOOR_LAMPS } from './outdoor';
 import type { Model } from './refine';
 import { isPartVisible, type Layers } from './views';
 
@@ -49,8 +52,11 @@ pixels[l]=out
 
 // Orthographic sunlight, cached until visibility changes.
 let sun:Float32Array,signature:string;
+/** Drawn when it is closed, and left out while it is rolled up. */
+let shut=false;
+const visible=(show:Layers,part:string)=>isPartVisible(show,part)&&(part!=='shutter'||shut);
 function shadowMap(show:Layers,fast:boolean){
-const key=JSON.stringify(show);
+const key=JSON.stringify(show)+shut;
 if(signature===key)return;
 const save=[W,H,Z,pixels] as const;
 W=H=1536;Z=new Float32Array(W*H);pixels=new Uint32Array(W*H);
@@ -60,7 +66,7 @@ for(let i=0;i<points.length;i+=3){
  projected[i+1]=540+48*(points[i+1]+.72*z);
  projected[i+2]=50+z;
 }
-for(let k in parts)if(isPartVisible(show,k)&&k!=='glass'&&k!=='panes'&&k!=='patterned'&&k!=='crystal'){
+for(let k in parts)if(visible(show,k)&&k!=='glass'&&k!=='panes'&&k!=='patterned'&&k!=='crystal'){
  let [a,b]=parts[k];for(let i=a;i<b;i+=4)triangle(faces[i],faces[i+1],faces[i+2],0)
 }
 sun=Z;signature=key;[W,H,Z,pixels]=save;
@@ -68,7 +74,7 @@ sun=Z;signature=key;[W,H,Z,pixels]=save;
 const taps=Array.from({length:24},(_,i)=>{
 let r=Math.sqrt((i+.5)/24);return [Math.cos(i*2.4)*r,Math.sin(i*2.4)*r]
 });
-function daylight(R:Vec3,U:Vec3,F:Vec3,eye:Vec3,s:number,ortho:boolean,fast:boolean){
+function daylight(R:Vec3,U:Vec3,F:Vec3,eye:Vec3,s:number,ortho:boolean,fast:boolean,night:boolean){
 const rgb=frame.data;
 for(let y=0,l=0;y<H;y++)for(let x=0;x<W;x++,l++){
  if(!Z[l])continue;
@@ -98,6 +104,21 @@ for(let y=0,l=0;y<H;y++)for(let x=0;x<W;x++,l++){
  }
  const shadow=shade/n,light=1.035-.19*shadow-.39*occlusion/n;
  const fog=clamp((d-12)*.003,0,.12),idx=l*4;
+ if(night){
+  // Lamps shine, rooms are warm and dim, and the moon lights the rest.
+  if(isGlowing(pixels[l]))continue;
+  const px=eye[0]+d*F[0]+a*R[0]+b*U[0],py=eye[1]+d*F[1]+a*R[1]+b*U[1];
+  const inside=(Math.abs(px)<5.3&&py>1.08&&py<(px<.34?BACK.left:BACK.right)||px>KITCHEN_X+.13&&px<.34&&py>12&&py<BACK.kitchen)&&z>.1&&z<6.62;
+  const tint=inside?[.8,.65,.47]:[.2,.25,.37],dim=inside?1.03-.4*occlusion/n:light;
+  let lamps=0;
+  if(!inside&&py>-6&&py<1.3&&Math.abs(px)<8)for(const {at:[u,v,w],strength} of OUTDOOR_LAMPS){
+   if((z>3.18)!==(w>3.18)&&v>-.5)continue;
+   lamps+=strength*.3/((px-u)**2+(py-v)**2+(z-w)**2+.6)
+  }
+  for(let c=0;c<3;c++)tint[c]+=[.75,.56,.36][c]*(1-Math.exp(-lamps));
+  for(let c=0;c<3;c++)rgb[idx+c]=rgb[idx+c]*tint[c]*dim*(1-fog)+[27,39,64][c]*fog;
+  continue
+ }
  for(let c=0;c<3;c++){
   const val=rgb[idx+c],tone=val*(light+(c-1)*(.035*shadow-.014))+6;
   rgb[idx+c]=(tone>228?228+(tone-228)*.48:tone)*(1-fog)+(206+c*10)*fog
@@ -106,7 +127,8 @@ for(let y=0,l=0;y<H;y++)for(let x=0;x<W;x++,l++){
 }
 
 
-function render(show:Layers,fast:boolean){
+function render(show:Layers,fast:boolean,night=false,shutter=0){
+shut=shutter>.5;
 shadowMap(show,fast);
 let factor=Math.min(fast?.7:Math.min(1.6,window.devicePixelRatio||1),Math.sqrt((fast?360000:1800000)/(innerWidth*innerHeight)));
 let w=Math.max(1,Math.round(innerWidth*factor)),h=Math.max(1,Math.round(innerHeight*factor));
@@ -122,11 +144,11 @@ projected[i+1]=H*.5-(x*U[0]+y*U[1]+z*U[2])*r;
 projected[i+2]=ortho?200-f:f>.025?1/f:Math.min(0,f)
 }
 for(let k in parts){
-if(!isPartVisible(show,k)||k==='glass'||k==='panes'||k==='patterned')continue;
+if(!visible(show,k)||k==='glass'||k==='panes'||k==='patterned')continue;
 glazing=k==="crystal";if(glazing)under=pixels.slice();let [start,end]=parts[k];
 for(let i=start;i<end;i+=4)triangle(faces[i],faces[i+1],faces[i+2],faces[i+3])
 }
-glazing=false;daylight(R,U,F,eye,s,ortho,fast);ctx.putImageData(frame,0,0);
+glazing=false;daylight(R,U,F,eye,s,ortho,fast,night);ctx.putImageData(frame,0,0);
 }
 return render;
 }
