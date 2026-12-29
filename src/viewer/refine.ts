@@ -10,6 +10,7 @@ import { ceilingLights, rooms as upperRooms } from './rooms.ts';
 import { kitchenware, kitchenwareHung } from './kitchenware.ts';
 import { laundry, laundryCeiling } from './laundry.ts';
 import { living, livingCeiling } from './living.ts';
+import { lounge } from './lounge.ts';
 import { master, masterCeiling } from './master.ts';
 import { music } from './music.ts';
 import { storeroom } from './storeroom.ts';
@@ -142,7 +143,7 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     kitchenSteel: append(units.steel),
     kitchenHung: [...append(units.hung), ...append(kitchenwareHung())],
     living: [...append(dining()), ...append(suite()), ...append(elders()), ...append(laundry()), ...append(storeroom()), ...append(wallArt()), ...append(living()), ...append(storage()), ...append(garage())],
-    livingUpper: [...append(upperSuites()), ...append(tatami()), ...append(master()), ...append(upperRooms()), ...append(music()), ...append(workshop()), ...append(leftStudy())],
+    livingUpper: [...append(upperSuites()), ...append(tatami()), ...append(master()), ...append(upperRooms()), ...append(music()), ...append(lounge()), ...append(workshop()), ...append(leftStudy())],
     canopy: append(canopy()),
     plants: leaves,
     cars: vehicles,

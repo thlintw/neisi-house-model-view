@@ -27,6 +27,15 @@ export function leaning(frame: Frame, u: number, v: number, d: number, lean: num
   return { origin: at(frame, u, v, d), along, across: add(mul(across, c), mul(out, -s)), out: add(mul(out, c), mul(across, s)) };
 }
 
+/** Returns a function that moves all points on plan drawn since its last call, to place furniture against another wall. */
+export function mover({ vertices }: Patch) {
+  let settled = vertices.length;
+  return (move?: (x: number, y: number) => [number, number]) => {
+    if (move) for (let i = settled; i < vertices.length; i += 3) [vertices[i], vertices[i + 1]] = move(vertices[i], vertices[i + 1]);
+    settled = vertices.length;
+  };
+}
+
 /** Drawing helpers for soft and round things in the rooms of the first floor. */
 export function kit(patch: Patch) {
   const draw = shapes(patch);

@@ -17,11 +17,13 @@ const BOOKS = [0x8c4a3f, 0x3f5a6b, 0xd8cdb6, 0x5d6f55, 0xc49a4f, 0x2f3a42, 0xa7b
 
 /** Mats as [column, row, columns, rows] in half-mat cells, without any point where four corners meet. */
 const FOUR_MATS = [[0, 0, 1, 2], [1, 0, 2, 1], [1, 1, 2, 1], [3, 0, 1, 2]];
-const FOURTEEN_MATS = [0, 3, 6].flatMap((row) => [[0, row, 2, 1], [2, row, 2, 1]]).concat([1, 4].flatMap((row) => FOUR_MATS.map(([c, r, w, h]) => [c, r + row, w, h])));
+const TEN_MATS = [[0, 2, 2, 1], [2, 2, 2, 1]].concat([0, 3].flatMap((row) => FOUR_MATS.map(([c, r, w, h]) => [c, r + row, w, h])));
 
 const FIVE_MATS = [[0, 0, 2, 1], [0, 1, 2, 1], [2, 0, 1, 2], [3, 0, 2, 1], [3, 1, 2, 1]];
 
-const ROOM = { x: [-5.28, -1.28] as Span, y: [6.08, 12.63] as Span };
+/** Platform of the reading room. The wooden floor in front of it, from `FRONT_WALL`, is for music, see music.ts. */
+const ROOM = { x: [-5.28, -1.28] as Span, y: [7.93, 12.63] as Span };
+const FRONT_WALL = 6.08;
 /** Day bed: left end, inner edge and right end in x; front wall, inner edge and rear wall in y. */
 const BED = { x: [-5.28, -3.95, -0.95], y: [1.16, SUITE_WALL - 0.12 - 1.82 - TRIM, SUITE_WALL - 0.12] };
 /** The platforms as [x, X, y, Y], for walking onto them. */
@@ -84,37 +86,46 @@ export function tatami(): Patch {
     place([u - size / 2 + 0.05, u + size / 2 - 0.05], [v - size / 2 + 0.05, v + size / 2 - 0.05], [HEIGHT + 0.05, HEIGHT + 0.075], colour);
   };
 
-  // Reading room: 14 mats (3.64 x 6.37 m) and a wall of books, with a 1.5 m passage left along the other wall.
+  // Reading room: 10 mats (3.64 x 4.55 m) and a wall of books, with a 1.5 m passage left along the other wall.
   const room = ROOM;
-  const mats = { x: [-4.98, -1.34] as Span, y: [6.17, 12.54] as Span };
+  const mats = { x: [-4.98, -1.34] as Span, y: [7.99, 12.54] as Span };
   base(room.x, room.y);
   rim(room.x, [room.y[0], mats.y[0]]);
   rim(room.x, [mats.y[1], room.y[1]]);
   rim([room.x[0], mats.x[0]], mats.y);
   rim([mats.x[1], room.x[1]], mats.y);
-  lay(mats.x, mats.y, 4, 7, FOURTEEN_MATS);
-  drawers(false, [6.08, 9], -1.28, 1, 3);
-  drawers(false, [10.2, 12.63], -1.28, 1, 3);
-  place([-1.28, -0.98], [9, 10.2], [0, 0.225], WOOD);
+  lay(mats.x, mats.y, 4, 5, TEN_MATS);
+  drawers(false, [room.y[0], 9.7], -1.28, 1, 2);
+  drawers(false, [10.9, room.y[1]], -1.28, 1, 2);
+  drawers(true, [-4.98, -1.28], room.y[0], -1, 4);
+  place([-1.28, -0.98], [9.7, 10.9], [0, 0.225], WOOD);
 
-  // Bookcase on the outer wall.
+  // Bookcase on the outer wall: above the platform, and with cupboards at its foot beside the piano.
   const [low, high] = [HEIGHT, 2.65];
-  const bays = 8;
-  const width = (room.y[1] - room.y[0]) / bays;
   const levels = 6;
   const step = (high - low - 0.02) / levels;
-  place([-5.28, -5.265], room.y, [low, high], SHELF);
-  for (let i = 0; i <= bays; i++) {
-    const v = Math.min(room.y[1] - 0.02, Math.max(room.y[0], room.y[0] + i * width - 0.01));
+  const music = 2;
+  const edges = [FRONT_WALL, (FRONT_WALL + room.y[0]) / 2, ...Array.from({ length: 7 }, (_, i) => room.y[0] + ((room.y[1] - room.y[0]) * i) / 6)];
+  const bays = edges.length - 1;
+  place([-5.28, -5.265], [FRONT_WALL, room.y[1]], [low, high], SHELF);
+  for (const [i, edge] of edges.entries()) {
+    const v = Math.min(room.y[1] - 0.02, Math.max(FRONT_WALL, edge - 0.01));
     place([-5.265, -4.98], [v, v + 0.02], [low, high], SHELF);
+    if (i >= music) continue;
+    place([-5.28, -5], [edge, edges[i + 1]], [0, low], SHELF);
+    const middle = (edge + edges[i + 1]) / 2;
+    for (const [from, to, grip] of [[edge, middle, middle - 0.05], [middle, edges[i + 1], middle + 0.035]]) {
+      place([-5, -4.982], [from + 0.003, to - 0.003], [0.05, low - 0.004], WOOD);
+      place([-4.982, -4.97], [grip, grip + 0.015], [0.24, 0.36], SEAM);
+    }
   }
-  for (let k = 0; k <= levels; k++) place([-5.265, -4.98], room.y, [low + k * step, low + k * step + 0.02], SHELF);
+  for (let k = 0; k <= levels; k++) place([-5.265, -4.98], [FRONT_WALL, room.y[1]], [low + k * step, low + k * step + 0.02], SHELF);
   for (let i = 0; i < bays; i++)
     for (let k = 0; k < levels; k++) {
       const seed = i * 17 + k * 5 + 1;
       const shelf = low + k * step + 0.02;
-      const from = room.y[0] + i * width + 0.03;
-      const end = from + (width - 0.06) * (0.45 + 0.55 * random(seed));
+      const from = edges[i] + 0.03;
+      const end = from + (edges[i + 1] - edges[i] - 0.06) * (0.45 + 0.55 * random(seed));
       // Now and then a basket instead of books.
       if (random(seed + 0.5) > 0.86) {
         place([-5.24, -5], [from + 0.08, from + 0.62], [shelf, shelf + 0.22], 0xcdb58f);
@@ -129,26 +140,25 @@ export function tatami(): Patch {
     }
 
   // Low table with floor cushions.
-  place([-3.75, -2.55], [8.95, 9.75], [HEIGHT + 0.3, HEIGHT + 0.335], 0x8f6440);
-  for (const u of [-3.67, -2.69]) for (const v of [9.03, 9.61]) place([u, u + 0.06], [v, v + 0.06], [HEIGHT, HEIGHT + 0.3], 0x8f6440);
-  place([-3.35, -3.13], [9.2, 9.5], [HEIGHT + 0.335, HEIGHT + 0.36], BOOKS[1]);
-  place([-3.34, -3.14], [9.22, 9.49], [HEIGHT + 0.36, HEIGHT + 0.38], BOOKS[4]);
+  place([-3.75, -2.55], [9.45, 10.25], [HEIGHT + 0.3, HEIGHT + 0.335], 0x8f6440);
+  for (const u of [-3.67, -2.69]) for (const v of [9.53, 10.11]) place([u, u + 0.06], [v, v + 0.06], [HEIGHT, HEIGHT + 0.3], 0x8f6440);
+  place([-3.35, -3.13], [9.7, 10], [HEIGHT + 0.335, HEIGHT + 0.36], BOOKS[1]);
+  place([-3.34, -3.14], [9.72, 9.99], [HEIGHT + 0.36, HEIGHT + 0.38], BOOKS[4]);
   for (const [i, u] of [-3.5, -2.8].entries()) {
-    cushion(u, 8.6, CUSHIONS[i]);
-    cushion(u, 10.1, CUSHIONS[i + 2]);
+    cushion(u, 9.1, CUSHIONS[i]);
+    cushion(u, 10.6, CUSHIONS[i + 2]);
   }
-  // Lounging corners at both ends: thick mats with back cushions against the walls.
-  for (const [wall, into] of [[6.08, 1], [12.63, -1]]) {
-    const span = (a: number, b: number): Span => (into > 0 ? [wall + a, wall + b] : [wall - b, wall - a]);
-    place([-4.6, -1.75], span(0.02, 0.95), [HEIGHT, HEIGHT + 0.08], into > 0 ? 0xd9d3c4 : 0xc7cfc8);
-    for (let i = 0; i < 4; i++) {
-      const u = -4.5 + i * 0.68;
-      place([u, u + 0.6], span(0.03, 0.2), [HEIGHT + 0.08, HEIGHT + 0.55], CUSHIONS[(i + (into > 0 ? 0 : 2)) % 4]);
-      if (i % 2) place([u + 0.08, u + 0.48], span(0.2, 0.33), [HEIGHT + 0.08, HEIGHT + 0.42], CUSHIONS[(i + 1) % 4]);
-    }
+  // Lounging corner at the back: a thick mat with back cushions against the wall. The front edge is a bench for listeners.
+  const wall = room.y[1];
+  const span = (a: number, b: number): Span => [wall - b, wall - a];
+  place([-4.6, -1.75], span(0.02, 0.95), [HEIGHT, HEIGHT + 0.08], 0xc7cfc8);
+  for (let i = 0; i < 4; i++) {
+    const u = -4.5 + i * 0.68;
+    place([u, u + 0.6], span(0.03, 0.2), [HEIGHT + 0.08, HEIGHT + 0.55], CUSHIONS[(i + 2) % 4]);
+    if (i % 2) place([u + 0.08, u + 0.48], span(0.2, 0.33), [HEIGHT + 0.08, HEIGHT + 0.42], CUSHIONS[(i + 1) % 4]);
   }
   // Floor lamps for reading.
-  for (const v of [7.25, 11.45]) {
+  for (const v of [8.25, 11.45]) {
     place([-4.86, -4.62], [v - 0.12, v + 0.12], [HEIGHT, HEIGHT + 0.02], SEAM);
     place([-4.75, -4.73], [v - 0.01, v + 0.01], [HEIGHT, HEIGHT + 1.15], SEAM);
     place([-4.88, -4.6], [v - 0.14, v + 0.14], [HEIGHT + 1.12, HEIGHT + 1.42], 0xfbf1d8);

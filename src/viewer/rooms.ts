@@ -6,7 +6,6 @@ type Span = readonly [number, number];
 const FLOOR = 3.36;
 const WHITE = 0xf3f0ea;
 const OAK = 0xcfae82;
-const WALNUT = 0x8a6142;
 const DARK = 0x3f4244;
 const METAL = 0x9a9d9e;
 const MIRROR = 0xb7c8cc;
@@ -27,7 +26,7 @@ export function ceilingLights(): Patch {
   return patch;
 }
 
-/** Furniture of the two teenagers' rooms at the back of the second floor, and shelves for the music corner. */
+/** Furniture of the two teenagers' rooms at the back of the second floor. */
 export function rooms(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
   const { place, oval } = tools(patch, FLOOR);
@@ -208,8 +207,5 @@ export function rooms(): Patch {
       place([u - w / 2 + 0.03, u + w / 2 - 0.03], [front + 0.02, front + 0.023], [z + 0.03, z + h - 0.03], colour);
     }
   }
-
-  // Sheet music in the music corner, on the wall to the stairs.
-  bookcase(true, [2.1, 4.1], 8.62, 0.32, [0, 0.95], 3, 2, WALNUT);
   return patch;
 }

@@ -1,4 +1,4 @@
-import { FLOOR, kit, leaning, random, standing } from './furnish.ts';
+import { FLOOR, kit, leaning, mover, random, standing } from './furnish.ts';
 import { PARTY_WALL } from './interior.ts';
 import { add, mul, type Vec3 } from './math.ts';
 import type { Patch } from './planting.ts';
@@ -17,7 +17,7 @@ const CHARCOAL = 0x2a2c2e;
 const BRASS = 0xb8935a;
 const PAPER = [0xd9cdb8, 0x7b8f8a, 0xb9674a, 0x34424c, 0xe8e0d0, 0x9a8a6c, 0x5d7281];
 
-/** Living room at the front right (x 0.415 to 5.28, y 1.01 to 5.96): sofa on the outer wall, television opposite. */
+/** Living room at the front right (x 0.415 to 5.28, y 1.01 to 5.96): corner sofa along the outer wall and the wall to the stairs, sideboard opposite. */
 export function living(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
   const { place, oval } = tools(patch, FLOOR);
@@ -50,35 +50,47 @@ export function living(): Patch {
     place([x, x + 0.012], way > 0 ? [edge, edge + 0.05] : [edge - 0.05, edge], [0, 0.005], CREAM);
   }
 
-  // ---- Sofa for three, 240 x 92 cm. Its axes: width towards the back wall, depth towards the outer wall. ----
-  const sofa: Frame = { origin: p(4.34, 2.5, 0), along: [0, 1, 0], across: [1, 0, 0], out: [0, 0, 1] };
-  const LONG = 2.4;
-  cushion(sofa, [0.02, LONG - 0.02], [0.05, 0.9], [0.13, 0.31], 0.03, LINEN);
-  cushion(sofa, [0.04, LONG - 0.04], [0.72, 0.91], [0.2, 0.76], 0.045, LINEN);
-  for (const u of [0, LONG - 0.19]) {
-    cushion(sofa, [u, u + 0.19], [0.02, 0.91], [0.12, 0.6], 0.06, LINEN);
-    // Seams on the front of the arms.
-    for (const w of [0.035, 0.155]) bar(at(sofa, u + w, 0.021, 0.18), at(sofa, u + w, 0.021, 0.54), 0.005, SEAM);
+  // ---- Corner sofa, 317 cm along the outer wall and 286 cm along the wall to the stairs, 92 cm deep. ----
+  // Axes of both parts: width along the wall, and depth towards it. The corner seat belongs to the first part.
+  const LONG = 3.17;
+  const sofa: Frame = { origin: p(4.34, 2.75, 0), along: [0, 1, 0], across: [1, 0, 0], out: [0, 0, 1] };
+  const WIDE = 2.86;
+  const wing: Frame = { origin: p(2.4, 5, 0), along: [1, 0, 0], across: [0, 1, 0], out: [0, 0, 1] };
+  const corner = 0.92;
+  for (const [part, long, base] of [[sofa, LONG, LONG], [wing, WIDE, WIDE - corner + 0.05]] as const) {
+    cushion(part, [0.02, base - 0.02], [0.05, 0.9], [0.13, 0.31], 0.03, LINEN);
+    cushion(part, [0.04, long - 0.01], [0.72, 0.91], [0.2, 0.76], 0.045, LINEN);
+    cushion(part, [0, 0.19], [0.02, 0.91], [0.12, 0.6], 0.06, LINEN);
+    // Seams on the front of the arm.
+    for (const w of [0.035, 0.155]) bar(at(part, w, 0.021, 0.18), at(part, w, 0.021, 0.54), 0.005, SEAM);
+    const seats = part === sofa ? 3 : 2;
+    const seat = (long - corner - 0.19) / seats;
+    for (let i = 0; i < seats; i++) {
+      const u = 0.19 + i * seat;
+      cushion(part, [u + 0.004, u + seat - 0.004], [0, 0.74], [0.3, 0.47], 0.055, LINEN);
+      for (const d of [0.345, 0.425]) bar(at(part, u + 0.05, 0.001, d), at(part, u + seat - 0.05, 0.001, d), 0.006, SEAM);
+      const back = leaning(part, u, 0.56, 0.46, 0.2);
+      cushion(back, [0.006, seat - 0.006], [-0.02, 0.17], [0, 0.45], 0.07, LINEN);
+      bar(at(back, 0.07, -0.021, 0.225), at(back, seat - 0.07, -0.021, 0.225), 0.004, SEAM);
+      turnedButton(at(back, seat / 2, -0.021, 0.225), back);
+    }
+    // Back cushion of the corner seat on this side.
+    cushion(leaning(part, long - corner, 0.56, 0.46, 0.2), [0.006, 0.53], [-0.02, 0.17], [0, 0.45], 0.07, LINEN);
   }
-  const seat = (LONG - 0.38) / 3;
-  for (let i = 0; i < 3; i++) {
-    const u = 0.19 + i * seat;
-    cushion(sofa, [u + 0.004, u + seat - 0.004], [0, 0.74], [0.3, 0.47], 0.055, LINEN);
-    for (const d of [0.345, 0.425]) bar(at(sofa, u + 0.05, 0.001, d), at(sofa, u + seat - 0.05, 0.001, d), 0.006, SEAM);
-    const back = leaning(sofa, u, 0.56, 0.46, 0.2);
-    cushion(back, [0.006, seat - 0.006], [-0.02, 0.17], [0, 0.45], 0.07, LINEN);
-    bar(at(back, 0.07, -0.021, 0.225), at(back, seat - 0.07, -0.021, 0.225), 0.004, SEAM);
-    turnedButton(at(back, seat / 2, -0.021, 0.225), back);
-  }
+  cushion(sofa, [LONG - corner + 0.004, LONG - 0.18], [0, 0.74], [0.3, 0.47], 0.055, LINEN);
   function turnedButton(point: Vec3, frame: Frame) {
     rod(point, add(point, mul(frame.across, -0.006)), 0.013, SEAM, 10);
   }
-  for (const u of [0.1, LONG - 0.1]) for (const v of [0.12, 0.82]) rod(at(sofa, u, v, 0), at(sofa, u, v, 0.14), 0.022, OAK_DARK, 12);
+  for (const [part, us] of [[sofa, [0.1, 1.6, LONG - 0.1]], [wing, [0.1, 1.2]]] as const) for (const u of us) for (const v of [0.12, 0.82]) rod(at(part, u, v, 0), at(part, u, v, 0.14), 0.022, OAK_DARK, 12);
   // Scatter cushions.
-  for (const [u, v, half, turn, colour, stripe] of [[0.38, 0.48, 0.22, 0.25, SAGE, undefined], [0.64, 0.4, 0.18, -0.12, CREAM, CLAY], [2.02, 0.47, 0.22, -0.28, CLAY, undefined], [1.76, 0.4, 0.17, 0.1, SAGE, CREAM]] as const) {
-    const upright: Frame = { origin: at(sofa, u, v, 0.45 + half), along: [Math.sin(turn), Math.cos(turn), 0], across: [Math.cos(turn), -Math.sin(turn), 0], out: [0, 0, 1] };
-    const tilted = leaning(upright, 0, 0, 0, 0.3);
-    pillow(tilted, half, 0.075, colour, stripe);
+  for (const [part, u, v, half, turn, colour, stripe] of [
+    [sofa, 0.38, 0.48, 0.22, 0.25, SAGE, undefined], [sofa, 0.64, 0.4, 0.18, -0.12, CREAM, CLAY], [sofa, 2.05, 0.46, 0.21, -0.15, CLAY, undefined],
+    [wing, 0.4, 0.48, 0.22, 0.22, CLAY, undefined], [wing, 0.67, 0.4, 0.17, -0.1, SAGE, CREAM], [wing, 1.72, 0.47, 0.21, -0.12, CREAM, undefined],
+  ] as const) {
+    const [s, c] = [Math.sin(turn), Math.cos(turn)];
+    const turnedBy = (a: number, b: number) => add(mul(part.along, a), mul(part.across, b));
+    const upright: Frame = { origin: at(part, u, v, 0.45 + half), along: turnedBy(c, s), across: turnedBy(-s, c), out: [0, 0, 1] };
+    pillow(leaning(upright, 0, 0, 0, 0.3), half, 0.075, colour, stripe);
   }
   // Knitted blanket over the arm at the window side, with fringes.
   const drape: [number, number][] = [[-0.012, 0.2], [-0.012, 0.56], [0.02, 0.608], [0.095, 0.614], [0.17, 0.608], [0.2, 0.56], [0.202, 0.482]];
@@ -104,7 +116,7 @@ export function living(): Patch {
   // On the shelf: magazines and a basket.
   for (let i = 0; i < 5; i++) place([tx - 0.12, tx + 0.11], [ty - 0.45 + 0.01 * (i % 3), ty - 0.16 + 0.01 * (i % 3)], [0.197 + i * 0.009, 0.205 + i * 0.009], PAPER[(i * 2) % 7]);
   for (let k = 0; k < 7; k++) place([tx - 0.15 - 0.002 * (k % 2), tx + 0.15 + 0.002 * (k % 2)], [ty + 0.12, ty + 0.44], [0.197 + k * 0.018, 0.213 + k * 0.018], k % 2 ? 0xb48d5c : 0xc9a472);
-  // On top: tray with a teapot and two cups, books with a pair of glasses, a bowl, a vase with twigs, remote controls.
+  // On top: tray with a teapot and two cups, books with a pair of glasses, a bowl, a vase with twigs.
   oval([tx - 0.02, ty + 0.3], [0.17, 0.17], [0.421, 0.432], OAK_DARK);
   turned(tx - 0.02, ty + 0.3, [[0.17, 0.432], [0.175, 0.452], [0.165, 0.452], [0.16, 0.433]], OAK_DARK, 28);
   turned(tx + 0.03, ty + 0.35, [[0.035, 0.433], [0.062, 0.455], [0.066, 0.485], [0.045, 0.52], [0.03, 0.526], [0.012, 0.53], [0.012, 0.545], [0, 0.548]], 0x55686a);
@@ -134,13 +146,9 @@ export function living(): Patch {
       leaf(stalk, add(stalk, [0.055 * Math.cos(a + k * 2), 0.055 * Math.sin(a + k * 2), 0.025]), 0.013, k % 2 ? 0x8fa283 : 0xa5b497);
     }
   }
-  for (const [i, y] of [ty - 0.06, ty + 0.0].entries()) {
-    place([tx - 0.24, tx - 0.09], [y, y + 0.038], [0.4205, 0.436], CHARCOAL);
-    for (let k = 0; k < 6; k++) place([tx - 0.23 + k * 0.021, tx - 0.218 + k * 0.021], [y + 0.012, y + 0.026], [0.436, 0.438], k ? 0x8c8f91 : i ? CLAY : 0xc23a2e);
-  }
 
   // ---- Armchair with an oak frame at the window, turned to the table. ----
-  const chair = standing(4.42, 1.82, 0.5);
+  const chair = standing(3.92, 1.88, 0.3);
   for (const u of [-0.35, 0.35]) {
     rod(at(chair, u, 0.32, 0), at(chair, u, 0.29, 0.56), 0.019, OAK, 12);
     rod(at(chair, u, -0.4, 0), at(chair, u, -0.3, 0.56), 0.019, OAK, 12);
@@ -155,7 +163,7 @@ export function living(): Patch {
   const loose = leaning(chair, 0.05, -0.12, 0.58, -0.4);
   pillow(loose, 0.16, 0.055, CREAM, CLAY);
 
-  // ---- Television wall: oak slats, floating shelf and a low cabinet. ----
+  // ---- Wall to the garage: oak slats behind the sideboard. ----
   const wall = PARTY_WALL[1];
   const [from, to] = [2.7, 4.8];
   place([wall, wall + 0.012], [from, to], [0.1, 2.42], 0x6d5238);
@@ -165,55 +173,13 @@ export function living(): Patch {
     place([wall + 0.012, wall + 0.034], [y, y + 0.022], [0.1, 2.42], i % 3 ? OAK : 0xbd9464);
   }
   const face0 = wall + 0.034;
-  // 65 inch television on its bracket, and a sound bar.
-  place([face0, 0.495], [3.45, 4.05], [0.95, 1.3], CHARCOAL);
-  place([0.485, 0.525], [3.025, 4.475], [0.71, 1.54], 0x1a1b1d);
-  place([0.525, 0.527], [3.032, 4.468], [0.722, 1.533], 0x25303a);
-  // A dim reflection of the window on the glass.
-  face([p(0.5275, 3.05, 1.52), p(0.5275, 3.42, 1.52), p(0.5275, 3.2, 0.74), p(0.5275, 3.05, 0.74)], 0x2d3a45);
-  face([p(0.5275, 3.5, 1.52), p(0.5275, 3.62, 1.52), p(0.5275, 3.4, 0.74), p(0.5275, 3.28, 0.74)], 0x2d3a45);
-  place([0.525, 0.529], [3.735, 3.765], [0.713, 0.718], 0xb23a30);
-  place([0.55, 0.65], [3.25, 4.25], [0.475, 0.54], CHARCOAL);
-  for (let i = 0; i < 48; i++) place([0.65, 0.653], [3.262 + i * 0.0205, 3.274 + i * 0.0205], [0.48, 0.535], 0x474a4d);
-  // Cabinet of 200 x 40 cm: reeded doors at the sides, an open bay with the equipment in the middle.
-  const [near, deep] = [face0 + 0.002, 0.85];
-  const [c, C] = [2.75, 4.75];
-  place([near, deep], [c, C], [0.45, 0.475], OAK);
-  place([near, deep], [c, C], [0.12, 0.14], OAK);
-  for (const y of [c, 3.38, 4.1, C - 0.02]) place([near, deep], [y, y + 0.02], [0.14, 0.45], OAK);
-  place([near, near + 0.012], [c, C], [0.14, 0.45], OAK_DARK);
-  for (const [a, b] of [[c + 0.02, 3.38], [4.12, C - 0.02]]) {
-    const half = (a + b) / 2;
-    for (const [s, e] of [[a, half], [half, b]]) {
-      place([deep - 0.02, deep - 0.004], [s + 0.002, e - 0.002], [0.142, 0.448], OAK);
-      for (let u = s + 0.008; u < e - 0.016; u += 0.0185) place([deep - 0.004, deep + 0.004], [u, u + 0.011], [0.146, 0.444], OAK);
-    }
-    for (const u of [half - 0.03, half + 0.03]) rod(p(deep + 0.004, u, 0.3), p(deep + 0.022, u, 0.3), 0.009, BRASS, 12);
-  }
-  place([near + 0.012, deep - 0.02], [3.4, 4.1], [0.285, 0.3], OAK);
-  place([0.51, 0.79], [3.46, 3.86], [0.3, 0.355], CHARCOAL);
-  place([0.79, 0.792], [3.48, 3.53], [0.32, 0.335], 0x7fb7d8);
-  place([0.55, 0.78], [3.92, 4.06], [0.3, 0.33], WHITE);
-  books(place, false, [3.42, 3.74], [0.55, 0.77], 0.14, 0.135, 11);
-  place([0.55, 0.79], [3.78, 4.07], [0.14, 0.24], 0xc9a472);
-  for (const y of [c + 0.12, C - 0.16]) for (const x of [near + 0.05, deep - 0.09]) rod(p(x + 0.02, y + 0.02, 0), p(x + 0.02, y + 0.02, 0.12), 0.016, CHARCOAL, 12);
-  // On the cabinet: a ceramic lamp, a trailing plant, and a stack of books with a stone.
-  turned(0.65, 2.92, [[0.05, 0.475], [0.075, 0.52], [0.07, 0.57], [0.03, 0.62], [0.012, 0.64], [0.012, 0.68]], 0xcfc4b0);
-  turned(0.65, 2.92, [[0.115, 0.66], [0.085, 0.83], [0.08, 0.83], [0.11, 0.66]], 0xfbf1da, 24);
-  turned(0.65, 4.62, [[0.045, 0.475], [0.07, 0.5], [0.075, 0.57], [0.068, 0.57], [0.065, 0.555], [0, 0.555]], WHITE);
-  for (let i = 0; i < 30; i++) {
-    const [a, r] = [i * 2.4, 0.05 + 0.1 * random(i + 3)];
-    const root = p(0.65 + 0.02 * Math.cos(a), 4.62 + 0.02 * Math.sin(a), 0.56);
-    const tip = p(0.65 + r * Math.cos(a), 4.62 + r * Math.sin(a), 0.6 + 0.14 * random(i + 31) - r * 0.4);
-    leaf(root, tip, 0.026, [0x5f8058, 0x739466, 0x4f7050][i % 3]);
-  }
-  for (const [i, colour] of [0x34424c, 0xd9cdb8, 0xb9674a].entries()) place([0.57 + 0.01 * i, 0.77 - 0.01 * i], [4.33, 4.5 - 0.012 * i], [0.475 + i * 0.024, 0.498 + i * 0.024], colour);
   // Air conditioner above the slats.
   cushion(standing(wall + 0.125, 3.75, Math.PI / 2), [-0.44, 0.44], [-0.115, 0.115], [2.5, 2.79], 0.03, WHITE);
   place([wall + 0.15, wall + 0.243], [3.35, 4.15], [2.502, 2.506], 0x8f9496);
   for (let i = 0; i < 3; i++) place([wall + 0.239, wall + 0.2415], [3.34, 4.16], [2.53 + i * 0.012, 2.534 + i * 0.012], 0xc9c8c3);
 
-  // ---- Sideboard on the wall to the stairs, with three pictures. ----
+  // ---- Sideboard with a large picture above it. Drawn against the wall to the stairs, then turned to the slats. ----
+  const settle = mover(patch);
   const back = 5.96;
   const [s, e] = [1.95, 3.85];
   const top = 0.78;
@@ -276,21 +242,31 @@ export function living(): Patch {
     const rim = (i: number) => spot(a + r * Math.cos((i / 24) * 2 * Math.PI), b + r * stretch * Math.sin((i / 24) * 2 * Math.PI), layer);
     for (let i = 0; i < 24; i += 2) face([spot(a, b, layer), rim(i), rim(i + 1), rim(i + 2)], colour);
   };
+  picture([2.2, 3.6], [1.42, 2.24], (spot) => {
+    hill(spot, () => 1, 0, 0xf1e7d6);
+    disc(spot, 0.68, 0.7, 0.085, 1.88, 1, CLAY);
+    hill(spot, (a) => 0.52 + 0.1 * Math.sin(a * 6 + 0.8), 2, 0xc3cbbd);
+    hill(spot, (a) => 0.37 + 0.09 * Math.sin(a * 7 + 3), 3, SAGE);
+    hill(spot, (a) => 0.2 + 0.06 * Math.sin(a * 5 + 5), 4, 0x55685a);
+  });
+  settle((x, y) => [face0 + back - y, 3.75 + x - 2.9]);
+
+  // Three pictures above the sofa.
   const heights: Span = [1.42, 2.12];
-  picture([2.02, 2.54], heights, (spot) => {
+  picture([2.92, 3.44], heights, (spot) => {
     hill(spot, () => 1, 0, 0xefe3cf);
     disc(spot, 0.62, 0.74, 0.16, 0.66, 1, CLAY);
     hill(spot, (a) => 0.5 + 0.09 * Math.sin(a * 5 + 1), 2, 0xb8c2b4);
     hill(spot, (a) => 0.36 + 0.08 * Math.sin(a * 6 + 3), 3, SAGE);
     hill(spot, (a) => 0.18 + 0.06 * Math.sin(a * 4 + 5), 4, 0x55685a);
   });
-  picture([2.64, 3.16], heights, (spot) => {
+  picture([3.54, 4.06], heights, (spot) => {
     hill(spot, () => 1, 0, 0xf1eadd);
     disc(spot, 0.45, 0.62, 0.3, 0.66, 1, 0x7b8f8a);
     disc(spot, 0.62, 0.42, 0.26, 0.66, 2, 0xd8a77c);
     disc(spot, 0.36, 0.3, 0.16, 0.66, 3, 0x34424c);
   });
-  picture([3.26, 3.78], heights, (spot) => {
+  picture([4.16, 4.68], heights, (spot) => {
     hill(spot, () => 1, 0, 0xe7ebe8);
     hill(spot, (a) => 0.56 + 0.02 * Math.sin(a * 9), 1, 0x8fa9b1);
     hill(spot, (a) => 0.44 + 0.025 * Math.sin(a * 7 + 2), 2, 0x5d7f8b);
@@ -298,8 +274,8 @@ export function living(): Patch {
     disc(spot, 0.3, 0.8, 0.09, 0.66, 1, 0xf6d9a4);
   });
 
-  // ---- Side table with a lamp at the end of the sofa, and a fiddle-leaf fig in the corner. ----
-  const [ax, ay] = [4.98, 5.16];
+  // ---- Side table with a lamp at the end of the sofa, and a fiddle-leaf fig at the window. ----
+  const [ax, ay] = [2.13, 5.62];
   oval([ax, ay], [0.21, 0.21], [0.5, 0.52], OAK);
   for (let i = 0; i < 3; i++) {
     const a = i * 2.094 + 0.4;
@@ -308,7 +284,7 @@ export function living(): Patch {
   turned(ax + 0.03, ay + 0.02, [[0.07, 0.52], [0.09, 0.56], [0.085, 0.64], [0.03, 0.72], [0.012, 0.74], [0.012, 0.84]], CLAY);
   turned(ax + 0.03, ay + 0.02, [[0.17, 0.8], [0.115, 1.04], [0.11, 1.04], [0.165, 0.8]], 0xfbf1da, 28);
   place([ax - 0.17, ax - 0.06], [ay - 0.12, ay + 0.04], [0.52, 0.54], 0x5d7281);
-  const [fx, fy] = [4.86, 5.68];
+  const [fx, fy] = [4.9, 1.66];
   turned(fx, fy, [[0.12, 0], [0.165, 0.34], [0.15, 0.34], [0.14, 0.3], [0, 0.3]], 0xd8d2c6, 28);
   for (let k = 0; k < 6; k++) turned(fx, fy, [[0.128 + k * 0.0065, 0.05 + k * 0.045], [0.131 + k * 0.0065, 0.056 + k * 0.045]], 0xb9b1a2, 28);
   oval([fx, fy], [0.135, 0.135], [0.29, 0.302], 0x4f3f30);
@@ -318,8 +294,8 @@ export function living(): Patch {
     const level = 0.72 + (i / 46) * 1.0;
     const [a, reach] = [i * 2.4, 0.17 + 0.13 * Math.sin((0.15 + 0.75 * (i / 46)) * Math.PI)];
     const root = p(fx + 0.01, fy - 0.02, level);
-    // The leaves stay clear of both walls.
-    const tip = p(Math.min(5.26, fx + reach * Math.cos(a)), Math.min(5.93, fy + reach * Math.sin(a)), level + 0.09 + 0.05 * random(i));
+    // The leaves stay clear of the wall and the curtain.
+    const tip = p(Math.min(5.26, fx + reach * Math.cos(a)), Math.max(1.24, fy + reach * Math.sin(a)), level + 0.09 + 0.05 * random(i));
     leaf(root, tip, 0.088, [0x4f7348, 0x5e8453, 0x446640, 0x6b9160][i % 4]);
   }
 

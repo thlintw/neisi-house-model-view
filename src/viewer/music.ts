@@ -13,12 +13,22 @@ const VARNISH = 0xa4562c;
 const STEEL = 0x9a9d9e;
 const TEAL = 0x5f7a80;
 
-/** Music corner on the second floor right, facing the arch: a digital piano, a cello and a place to play it. */
+/**
+ * Music corner at the front of the tatami room, on the wooden floor before the platform (x -4.98 to -1.28, y 6.08 to
+ * `ROOM.y[0]` in tatami.ts): a digital piano and a cello with a place to play it. The washroom and bathroom of the main
+ * bedroom lie behind its wall. Each piece is drawn with its back towards +x, and then turned with its back to that wall.
+ */
 export function music(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
   const { place, oval } = tools(patch, FLOOR);
 
-  const { face, bar, board } = shapes(patch);
+  const { bar, board } = shapes(patch);
+  let settled = 0;
+  /** Turns what was drawn since the last call, and moves the point (x, y) of it to (X, Y). */
+  function settle([x, y]: [number, number], [X, Y]: [number, number]) {
+    const { vertices } = patch;
+    for (; settled < vertices.length; settled += 3) [vertices[settled], vertices[settled + 1]] = [X + vertices[settled + 1] - y, Y + x - vertices[settled]];
+  }
 
   // Digital home piano the size of a Roland RP701, 137 x 46 x 103 cm with its music rest, on the outer wall.
   const [low, high] = [11, 12.366];
@@ -59,7 +69,9 @@ export function music(): Patch {
   place([4.09, 4.43], [11.393, 11.973], [0.47, 0.51], 0x3a3532);
   for (const x of [4.115, 4.365]) for (const y of [11.418, 11.908]) place([x, x + 0.04], [y, y + 0.04], [0, 0.4], EBONY);
 
-  // Full-size cello, leaning back in its stand and turned to the arch.
+  settle([5.23, 11.683], [-4.05, 6.1]);
+
+  // Full-size cello, leaning back in its stand and turned to the passage.
   const lean = 0.2;
   const turn = 0.35;
   const facing: Vec3 = [-Math.cos(turn), Math.sin(turn), 0];
@@ -118,9 +130,9 @@ export function music(): Patch {
   bar(at(cello, 0.89, -0.225, -0.03), at(cello, 0.19, -0.25, -0.03), 0.004, IVORY);
   bar(at(cello, 0.9, -0.24, -0.03), at(cello, 0.92, 0, -0.085), 0.008, EBONY);
 
-  // Rug, player's chair and music stand.
-  place([2.15, 4.95], [9.02, 10.72], [0, 0.01], 0xe0d8c8);
-  place([2.23, 4.87], [9.1, 10.64], [0.01, 0.013], 0x7f8f8c);
+  settle([4.5, 9.35], [-2.85, 6.56]);
+
+  // Player's chair and music stand.
   const wood = 0x8a6142;
   place([3.55, 3.99], [9.68, 10.12], [0.42, 0.46], wood);
   place([3.56, 3.98], [9.69, 10.11], [0.46, 0.49], TEAL);
@@ -135,18 +147,11 @@ export function music(): Patch {
   for (const side of [-1, 1]) board(desk, [0.005, 0.3], () => Math.min(0, side * 0.215), () => Math.max(0, side * 0.215), [0.009, 0.012], side > 0 ? IVORY : 0xebe6da, 1);
   for (let i = 0; i < 6; i++) for (const v of [-0.11, 0.11]) board(desk, [0.035 + i * 0.042, 0.047 + i * 0.042], () => v - 0.085, () => v + 0.085, [0.012, 0.0125], 0x8d8d8d, 1);
 
-  // Fabric sound panels on the outer wall.
-  for (const [i, colour] of [0x8d9a98, 0xcfc4b0, TEAL, 0xcfc4b0, 0x8d9a98].entries()) place([5.235, 5.28], [8.98 + i * 0.7, 9.6 + i * 0.7], [1.15, 2.35], colour);
-  // Plant beside the shelves.
-  oval([4.95, 8.9], [0.15, 0.15], [0, 0.32], 0xd9d2c5);
-  for (let i = 0; i < 22; i++) {
-    const [angle, reach, height] = [i * 2.4, 0.12 + 0.012 * (i % 9), 1.25 - 0.03 * i];
-    const way: Vec3 = [Math.cos(angle), Math.sin(angle), 0];
-    const side: Vec3 = [-way[1] * 0.045, way[0] * 0.045, 0];
-    const spot = (r: number, z: number) => add([4.95, 8.9, FLOOR + z], mul(way, r));
-    const [root, middle, tip] = [spot(0.03, 0.3), spot(reach, height * 0.72), spot(reach * 1.9, height)];
-    const green = [0x5f7d55, 0x6f8f60, 0x537049][i % 3];
-    face([root, add(middle, side), tip, sub(middle, side)], green);
-  }
+  settle([3.77, 9.9], [-1.98, 6.72]);
+
+  // Rug below the player, and fabric sound panels on the wall.
+  place([-3.2, -1.36], [6.2, 7.84], [0, 0.01], 0xe0d8c8);
+  place([-3.13, -1.43], [6.27, 7.77], [0.01, 0.013], 0x7f8f8c);
+  for (const [i, colour] of [0x8d9a98, 0xcfc4b0, TEAL, 0xcfc4b0, 0x8d9a98].entries()) place([-4.85 + i * 0.7, -4.23 + i * 0.7], [6.08, 6.125], [1.25, 2.45], colour);
   return patch;
 }
