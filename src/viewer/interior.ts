@@ -392,15 +392,16 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   // Unlike the lintels this stays with the walls, so that the arch also shows with the roof hidden.
   const upstairs = SECOND.floor + 0.02;
   archHead(upper, PARTY_WALL, ARCH.at, [upstairs + ARCH.spring, upstairs + ARCH.crown], SECOND.ceiling, PAINT, OAK);
-  // Left: bedroom, bathroom, family room, rear bedroom.
+  // Left: study, bathroom, music and reading room, rear bedroom.
   two.across(SUITE_WALL - WALL, [LEFT, party], [-0.75, 0.15]);
   two.along(-2.84, [SUITE_WALL, 5.96], [5.21, 5.93]);
   two.leaf([-2.72, -2], [5.89, 5.93]);
-  // Behind each front bedroom, open to it: a Japanese style washroom with its own door to the family room, and a bathroom.
+  // Behind each front room: a Japanese style washroom and a bathroom. The right ones belong to the main bedroom, whose door is next to the stairs.
   for (const x of UPPER_SCREENS)
     for (const y of [[SUITE_WALL + 0.03, 5.27], [5.3, 5.93]] as Span[]) box(panes, [x + 0.011, x + 0.019], y, [SECOND.floor + 0.07, SECOND.floor + 2.05], PATTERNED_GLASS, false);
   two.across(5.96, [LEFT, party], [-0.75, 0.15]);
-  two.leaf([0.15, 0.19], [5.06, 5.96]);
+  // The study door closes the study alone, so that the washroom and the bathroom behind it serve the whole floor.
+  two.leaf([0.15, 0.19], [3.49, 4.39]);
   two.across(12.63, [KITCHEN_X + OUTER, party], [-0.75, 0.15]);
   two.leaf([0.15, 0.19], [12.75, 13.65]);
   two.wood([LEFT, party], [1.16, SUITE_WALL - WALL]);

@@ -17,21 +17,17 @@ const ORANGE = 0xd9692c;
 const GLOW = 0xfff3d2;
 const PRUSA = 0xfa6831;
 
-/**
- * The shelves that divide the study, as [x, X] and [y, Y]: 120 cm along the back wall and 90 cm into the room. The way
- * between the halves is in front of them, along the windows.
- */
-export const DIVIDER: { x: Span; y: Span } = { x: [2, 3.2], y: [3.48, 4.38] };
-
 const random = (seed: number) => {
   const value = Math.sin(seed * 78.233) * 43758.5453;
   return value - Math.floor(value);
 };
 
 /**
- * Right half of the study on the second floor front right (x 0.415 to 5.28, y 1.16 to 4.39), with furniture after two
- * photos: a maker's bench on the back wall and a computer desk on the outer wall, in an L with shelves below the small
- * front window. The large slotted-angle shelves next to the workbench divide it from the left half, see `leftStudy`.
+ * Left part of the study on the second floor front left (x -5.28 to 0.265, y 1.16 to 4.39), with furniture after two
+ * photos. Along the outer wall stand the large shelves (120 x 90 cm), below the old air conditioner opening, and the
+ * maker's bench with the flag above it. The computer desk of 160 x 80 cm is on the wall to the bathroom. Beside it, long
+ * shelves of 150 x 30 cm stand out from that wall and divide the desk from the room door. For the right part see
+ * `rightStudy`.
  */
 export function workshop(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
@@ -198,20 +194,12 @@ export function workshop(): Patch {
     }
   }
 
-  // ---- The workbench against the back wall. ----
   const back = 4.39;
-  const TOP = 0.75;
-  // Top with a cut corner at its free end, on a black frame.
-  const top: Frame = { origin: p(2.72, back, 0), along: [1, 0, 0], across: [0, -1, 0], out: [0, 0, 1] };
-  board(top, [0, 0.22], () => 0, (u) => 0.4 + (u / 0.22) * 0.25, [TOP - 0.03, TOP], BENCH, 1);
-  board(top, [0.22, 2.05], () => 0, () => 0.65, [TOP - 0.03, TOP], BENCH, 1);
-  for (const x of [2.95, 4.7]) for (const y of [3.8, 4.33]) place([x, x + 0.04], [y, y + 0.04], [0, TOP - 0.03], BLACK);
-  place([2.95, 4.74], [3.8, 3.84], [TOP - 0.07, TOP - 0.03], BLACK);
-  // Flag on the wall, 180 x 120 cm, above the pegboard. Points in pixels of the original, 800 x 531, from its top left.
+  // Flag on the wall, 180 x 120 cm, above the workbench and its light bar. Points in pixels of the original, 800 x 531, from its top left.
   const flag = (points: [number, number][], colour: number, depth: number) => face(points.map(([x, z]) => p(x, back - depth, z)), colour);
   const NAVY_FLAG = 0x003865;
   const unit = 1.8 / 800;
-  const [flagLeft, flagTop] = [2.71, 2.62];
+  const [flagLeft, flagTop] = [2.71, 2.79];
   place([flagLeft, flagLeft + 1.8], [back - 0.006, back], [flagTop - 531 * unit, flagTop], NAVY_FLAG);
   /** Triangle on the middle line of the flag: half its width, and the heights of its base and its tip. */
   const triangle = (half: number, base: number, tip: number, colour: number, depth: number) =>
@@ -222,6 +210,16 @@ export function workshop(): Patch {
   triangle(100, 273, 373, NAVY_FLAG, 0.01);
   triangle(36, 299, 336, WHITE, 0.012);
   triangle(138, 531, 393, 0x24d3c7, 0.01);
+  settle((x, y) => [-5.28 + back - y, x - 0.22]);
+
+  // ---- The workbench on the outer wall, from the large shelves to the corner. Drawn against the back wall. ----
+  const TOP = 0.75;
+  // Top with a cut corner at its free end, on a black frame.
+  const top: Frame = { origin: p(2.72, back, 0), along: [1, 0, 0], across: [0, -1, 0], out: [0, 0, 1] };
+  board(top, [0, 0.22], () => 0, (u) => 0.4 + (u / 0.22) * 0.25, [TOP - 0.03, TOP], BENCH, 1);
+  board(top, [0.22, 1.98], () => 0, () => 0.65, [TOP - 0.03, TOP], BENCH, 1);
+  for (const x of [2.95, 4.66]) for (const y of [3.8, 4.33]) place([x, x + 0.04], [y, y + 0.04], [0, TOP - 0.03], BLACK);
+  place([2.95, 4.7], [3.8, 3.84], [TOP - 0.07, TOP - 0.03], BLACK);
   // Upright monitor on an arm.
   bar(p(2.98, 4.36, 0.75), p(2.98, 4.36, 1.12), 0.035, STEEL);
   bar(p(2.98, 4.36, 1.1), p(3.12, 4.24, 1.1), 0.035, STEEL);
@@ -295,11 +293,11 @@ export function workshop(): Patch {
   place([3.52, 3.86], [3.92, 4.32], [0.38, 0.68], BLACK);
   place([3.54, 3.84], [3.915, 3.92], [0.4, 0.66], 0x5c5a55);
   rod(p(3.76, 3.905, 0.57), p(3.76, 3.914, 0.57), 0.04, WHITE);
-  place([4.3, 4.66], [3.8, 4.34], [0, 0.68], COAL);
-  for (const z of [0.14, 0.28, 0.42, 0.55]) place([4.3, 4.66], [3.797, 3.8], [z, z + 0.004], GREY);
+  place([4.28, 4.64], [3.8, 4.34], [0, 0.68], COAL);
+  for (const z of [0.14, 0.28, 0.42, 0.55]) place([4.28, 4.64], [3.797, 3.8], [z, z + 0.004], GREY);
 
   // Round wooden stool.
-  const [sx, sy] = [3.45, 3.3];
+  const [sx, sy] = [3.95, 3.3];
   oval([sx, sy], [0.17, 0.17], [0.43, 0.465], PLY);
   for (let i = 0; i < 4; i++) {
     const angle = i * 1.5708 + 0.5;
@@ -307,14 +305,15 @@ export function workshop(): Patch {
     bar(p(sx + a * 0.1, sy + b * 0.1, 0.43), p(sx + a * 0.18, sy + b * 0.18, 0), 0.04, PLY);
   }
   for (const [a, b] of [[Math.cos(0.5), Math.sin(0.5)], [-Math.sin(0.5), Math.cos(0.5)]]) bar(p(sx - a * 0.15, sy - b * 0.15, 0.15), p(sx + a * 0.15, sy + b * 0.15, 0.15), 0.035, PLY);
-  settle((x, y) => [x + 0.5, y]);
+  settle((x, y) => [-5.28 + back - y, x - 0.31]);
 
-  // ---- The large shelves, drawn from their front left corner: x along the back wall, y towards it. ----
-  shelving([0, 1.2], [0, 0.9], 2.1, [0.12, 0.74, 1.52, 1.95]);
+  // ---- The large shelves, drawn from their front left corner: x along the outer wall, y towards it. The small window is between the two upper boards. ----
+  const upper = 2.08;
+  shelving([0, 1.2], [0, 0.9], 2.1, [0.12, 0.74, 1.52, upper]);
   mk4s(0.36, 0.16, 0.74);
   coreOne(0.73, 0.16, 0.74);
-  // Boxes, folders, a white bin and a black case above the printers; larger boxes on top.
-  for (let k = 0; k < 3; k++) for (const x of [0.05, 0.33]) {
+  // Boxes, folders, a white bin and a black case above the printers, low ones next to the window; larger boxes on top.
+  for (const [x, k] of [[0.05, 0], [0.33, 0], [0.33, 1]]) {
     place([x, x + 0.265], [0.1, 0.46], [1.52 + k * 0.105, 1.62 + k * 0.105], CARD);
     place([x + 0.03, x + 0.1], [0.098, 0.1], [1.545 + k * 0.105, 1.59 + k * 0.105], WHITE);
   }
@@ -323,14 +322,14 @@ export function workshop(): Patch {
   place([0.9, 1.02], [0.098, 0.1], [1.64, 1.67], 0x9a9a96);
   place([0.79, 1.13], [0.12, 0.42], [1.725, 1.86], CARD);
   place([0.8, 1.04], [0.5, 0.86], [1.52, 1.61], BLACK);
-  place([0.05, 0.57], [0.14, 0.56], [1.95, 2.22], WHITE);
-  place([0.07, 0.53], [0.16, 0.54], [2.22, 2.32], 0xe4e2dd);
-  place([0.13, 0.47], [0.18, 0.52], [2.32, 2.4], WHITE);
-  place([0.61, 0.69], [0.14, 0.5], [1.95, 2.24], NAVY);
-  place([0.73, 1.13], [0.14, 0.52], [1.95, 2.02], CARD);
-  place([0.72, 1.16], [0.16, 0.52], [2.02, 2.1], WHITE);
-  place([0.75, 1.11], [0.14, 0.54], [2.1, 2.22], 0x3d4247);
-  place([0.72, 1.16], [0.16, 0.52], [2.22, 2.28], 0x8b9196);
+  place([0.05, 0.57], [0.14, 0.56], [upper, upper + 0.27], WHITE);
+  place([0.07, 0.53], [0.16, 0.54], [upper + 0.27, upper + 0.37], 0xe4e2dd);
+  place([0.13, 0.47], [0.18, 0.52], [upper + 0.37, upper + 0.45], WHITE);
+  place([0.61, 0.69], [0.14, 0.5], [upper, upper + 0.29], NAVY);
+  place([0.73, 1.13], [0.14, 0.52], [upper, upper + 0.07], CARD);
+  place([0.72, 1.16], [0.16, 0.52], [upper + 0.07, upper + 0.15], WHITE);
+  place([0.75, 1.11], [0.14, 0.54], [upper + 0.15, upper + 0.27], 0x3d4247);
+  place([0.72, 1.16], [0.16, 0.52], [upper + 0.27, upper + 0.33], 0x8b9196);
   // A crate with spools, tool cases with a spool on them, and a canvas bag on the lowest board.
   place([0.05, 0.47], [0.1, 0.5], [0.12, 0.4], COAL);
   place([0.09, 0.43], [0.098, 0.1], [0.15, 0.37], CARD);
@@ -349,7 +348,7 @@ export function workshop(): Patch {
   bar(p(1.2, 0.02, 1.2), p(1.32, 0.02, 1.2), 0.016, STEEL);
   spool(p(1.25, 0.02, 1.2), [1, 0, 0], 0.09, 0x24262a);
   oval([1.28, 0.02], [0.07, 0.07], [0.86, 1.02], 0x2a4fd0);
-  settle((x, y) => [DIVIDER.x[0] + x, DIVIDER.y[0] + y]);
+  settle((x, y) => [-4.37 - y, 1.17 + x]);
 
   // ---- Rack with dumbbells in front of the large windows. ----
   for (const z of [0.12, 0.42]) {
@@ -362,15 +361,15 @@ export function workshop(): Patch {
     }
   }
   for (const y of [1.72, 2.43]) place([4.92, 5.26], [y, y + 0.03], [0, 0.45], BLACK);
-  settle((x, y) => [3.24 + y - 1.72, 1.2 + 5.26 - x]);
+  settle((x, y) => [-2.83 - (y - 1.72), 1.2 + 5.26 - x]);
 
-  // ---- The computer desk on the outer wall. ----
+  // ---- The computer desk on the bathroom wall. Drawn against the outer wall. ----
   const wall = 0.415;
   const DESK = 0.75;
   // Butcher block top in strips.
-  for (let i = 0; i < 25; i++) place([wall + i * 0.03, wall + (i + 1) * 0.03], [1.22, 2.82], [DESK - 0.04, DESK], [0xc08a50, 0xd6a468, 0xa9713c, 0xcb9659, 0xb67f47][Math.floor(random(i + 3) * 5)]);
-  for (const x of [wall + 0.04, wall + 0.66]) place([x, x + 0.04], [2.74, 2.78], [0, DESK - 0.04], BLACK);
-  // Black drawer unit at the window end.
+  for (let i = 0; i < 25; i++) place([wall + i * 0.032, wall + (i + 1) * 0.032], [1.22, 2.82], [DESK - 0.04, DESK], [0xc08a50, 0xd6a468, 0xa9713c, 0xcb9659, 0xb67f47][Math.floor(random(i + 3) * 5)]);
+  for (const x of [wall + 0.04, wall + 0.71]) place([x, x + 0.04], [2.74, 2.78], [0, DESK - 0.04], BLACK);
+  // Black drawer unit at the end away from the long shelves.
   place([wall + 0.08, wall + 0.7], [1.24, 1.6], [0, DESK - 0.04], COAL);
   for (let k = 0; k < 5; k++) {
     place([wall + 0.7, wall + 0.708], [1.245, 1.595], [0.03 + k * 0.136, 0.158 + k * 0.136], BLACK);
@@ -421,53 +420,68 @@ export function workshop(): Patch {
   place([wall + 0.42, wall + 0.424], [2.0, 2.35], [0.05, 0.2], ORANGE);
   for (let i = 0; i < 6; i++) place([wall + 0.1, wall + 0.44], [1.93 + i * 0.082, 2.012 + i * 0.082], [0.27, 0.43], [0xb9b8b4, 0x3e4042][i % 2]);
 
-  chair(1.62, 2.05, 1);
+  chair(1.67, 2.05, 1);
+  settle((x, y) => [y - 5.155, back + wall - x]);
 
-  // ---- Its shelves on the front wall. Their white pegboard ends below the small window, so that light still comes in between the boards. ----
-  const S: Span = [2.84, 3.29];
-  const X: Span = [wall + 0.01, wall + 1.23];
+  // ---- The long shelves, 150 x 30 cm, square to the wall between the desk and the room door. Their front faces the desk, and a
+  // white pegboard closes the back. Drawn against the back wall. ----
+  const S: Span = [4.09, 4.39];
+  const X: Span = [-2.33, -0.83];
   shelving(X, S, 2, [0.14, 0.74, 1.44, 1.86]);
   place([X[0] + 0.04, X[1] - 0.04], [S[1] - 0.014, S[1] - 0.006], [0.08, 1.42], 0xe6e3dc);
-  for (let i = 0; i < 21; i++) for (let k = 0; k < 9; k++) place([X[0] + 0.08 + i * 0.052, X[0] + 0.088 + i * 0.052], [S[1] - 0.006, S[1] - 0.005], [0.9 + k * 0.056, 0.908 + k * 0.056], 0x8d8b86);
+  for (let i = 0; i < 26; i++) for (let k = 0; k < 9; k++) place([X[0] + 0.08 + i * 0.052, X[0] + 0.088 + i * 0.052], [S[1] - 0.006, S[1] - 0.005], [0.9 + k * 0.056, 0.908 + k * 0.056], 0x8d8b86);
   // Warm light strip below the third board.
   place([X[0] + 0.05, X[1] - 0.05], [S[0] + 0.03, S[0] + 0.05], [1.374, 1.384], GLOW);
   // White computer with a dark side, tablet, game console with its controller.
-  place([X[0] + 0.05, X[0] + 0.27], [S[0] + 0.03, S[0] + 0.4], [0.74, 1.16], 0xe2e2df);
-  place([X[0] + 0.27, X[0] + 0.273], [S[0] + 0.05, S[0] + 0.38], [0.78, 1.12], 0x26292c);
-  place([X[0] + 0.273, X[0] + 0.275], [S[0] + 0.12, S[0] + 0.24], [0.98, 1], 0x5fd06a);
-  place([X[0] + 0.07, X[0] + 0.25], [S[0] + 0.027, S[0] + 0.03], [0.78, 1.12], 0x3a3d40);
-  const tablet: Frame = { origin: p(X[0] + 0.42, S[0] + 0.16, 0.745), along: [0, 0.3, 0.954], across: [1, 0, 0], out: [0, -0.954, 0.3] };
+  place([X[0] + 0.05, X[0] + 0.43], [S[0] + 0.04, S[0] + 0.26], [0.74, 1.16], 0xe2e2df);
+  place([X[0] + 0.07, X[0] + 0.41], [S[0] + 0.037, S[0] + 0.04], [0.78, 1.12], 0x26292c);
+  place([X[0] + 0.14, X[0] + 0.26], [S[0] + 0.035, S[0] + 0.037], [0.98, 1], 0x5fd06a);
+  const tablet: Frame = { origin: p(X[0] + 0.52, S[0] + 0.12, 0.745), along: [0, 0.3, 0.954], across: [1, 0, 0], out: [0, -0.954, 0.3] };
   board(tablet, [0, 0.19], () => 0, () => 0.27, [0, 0.01], COAL, 1);
-  place([X[0] + 0.52, X[0] + 0.66], [S[0] + 0.04, S[0] + 0.1], [0.74, 0.765], BLACK);
-  bar(p(X[0] + 0.83, S[0] + 0.14, 0.74), p(X[0] + 0.85, S[0] + 0.14, 0.88), 0.045, COAL);
-  bar(p(X[0] + 0.78, S[0] + 0.14, 0.9), p(X[0] + 0.92, S[0] + 0.14, 0.9), 0.045, GREY);
-  place([X[0] + 0.99, X[0] + 1.09], [S[0] + 0.06, S[0] + 0.36], [0.74, 1.13], WHITE);
-  place([X[0] + 1.02, X[0] + 1.06], [S[0] + 0.05, S[0] + 0.37], [0.74, 1.12], COAL);
+  place([X[0] + 0.6, X[0] + 0.74], [S[0] + 0.02, S[0] + 0.08], [0.74, 0.765], BLACK);
+  bar(p(X[0] + 1.0, S[0] + 0.14, 0.74), p(X[0] + 1.02, S[0] + 0.14, 0.88), 0.045, COAL);
+  bar(p(X[0] + 0.95, S[0] + 0.14, 0.9), p(X[0] + 1.09, S[0] + 0.14, 0.9), 0.045, GREY);
+  place([X[0] + 1.24, X[0] + 1.34], [S[0] + 0.03, S[0] + 0.27], [0.74, 1.13], WHITE);
+  place([X[0] + 1.27, X[0] + 1.31], [S[0] + 0.02, S[0] + 0.28], [0.74, 1.12], COAL);
   // Boxes, folders and game cases above.
-  place([X[0] + 0.05, X[0] + 0.28], [S[0] + 0.06, S[0] + 0.38], [1.44, 1.66], COAL);
-  for (const [z, Z, colour] of [[1.44, 1.53, CARD], [1.535, 1.62, 0x9a744c]] as const) place([X[0] + 0.32, X[0] + 0.5], [S[0] + 0.05, S[0] + 0.36], [z, Z], colour);
-  for (let i = 0; i < 4; i++) place([X[0] + 0.56 + i * 0.035, X[0] + 0.585 + i * 0.035], [S[0] + 0.05, S[0] + 0.33], [1.44, 1.74 - 0.02 * i], [0xcfd3d4, 0x8f979b][i % 2]);
-  for (let k = 0; k < 18; k++) place([X[0] + 0.76 + 0.02 * random(k), X[0] + 0.95 + 0.02 * random(k)], [S[0] + 0.05, S[0] + 0.19], [1.44 + k * 0.0155, 1.454 + k * 0.0155], [0xe0dcc8, 0x7aa05a, 0xd8c45a, 0x5f6a70, 0xc9cfd2][k % 5]);
+  place([X[0] + 0.05, X[0] + 0.28], [S[0] + 0.03, S[0] + 0.27], [1.44, 1.66], COAL);
+  for (const [z, Z, colour] of [[1.44, 1.53, CARD], [1.535, 1.62, 0x9a744c]] as const) place([X[0] + 0.32, X[0] + 0.5], [S[0] + 0.03, S[0] + 0.27], [z, Z], colour);
+  for (let i = 0; i < 4; i++) place([X[0] + 0.56 + i * 0.035, X[0] + 0.585 + i * 0.035], [S[0] + 0.03, S[0] + 0.27], [1.44, 1.74 - 0.02 * i], [0xcfd3d4, 0x8f979b][i % 2]);
+  for (let k = 0; k < 18; k++) place([X[0] + 1.02 + 0.02 * random(k), X[0] + 1.21 + 0.02 * random(k)], [S[0] + 0.05, S[0] + 0.19], [1.44 + k * 0.0155, 1.454 + k * 0.0155], [0xe0dcc8, 0x7aa05a, 0xd8c45a, 0x5f6a70, 0xc9cfd2][k % 5]);
   // On top: tripod bag, a dark crate and an orange guitar amplifier.
   bar(p(X[0] + 0.06, S[0] + 0.2, 1.91), p(X[0] + 0.5, S[0] + 0.24, 1.91), 0.09, COAL);
-  place([X[0] + 0.52, X[0] + 0.82], [S[0] + 0.06, S[0] + 0.4], [1.86, 2.2], 0x4b4e50);
-  place([X[0] + 0.85, X[0] + 1.21], [S[0] + 0.08, S[0] + 0.32], [1.86, 2.22], ORANGE);
-  place([X[0] + 0.88, X[0] + 1.18], [S[0] + 0.074, S[0] + 0.08], [1.89, 2.13], 0xc9a77a);
-  place([X[0] + 0.88, X[0] + 1.18], [S[0] + 0.074, S[0] + 0.08], [2.15, 2.2], 0xe9ddc6);
-  bar(p(X[0] + 0.95, S[0] + 0.2, 2.25), p(X[0] + 1.11, S[0] + 0.2, 2.25), 0.02, COAL);
-  for (const x of [0.95, 1.11]) bar(p(X[0] + x, S[0] + 0.2, 2.21), p(X[0] + x, S[0] + 0.2, 2.25), 0.02, COAL);
+  place([X[0] + 0.52, X[0] + 0.82], [S[0] + 0.03, S[0] + 0.27], [1.86, 2.2], 0x4b4e50);
+  place([X[0] + 1.05, X[0] + 1.41], [S[0] + 0.04, S[0] + 0.28], [1.86, 2.22], ORANGE);
+  place([X[0] + 1.08, X[0] + 1.38], [S[0] + 0.034, S[0] + 0.04], [1.89, 2.13], 0xc9a77a);
+  place([X[0] + 1.08, X[0] + 1.38], [S[0] + 0.034, S[0] + 0.04], [2.15, 2.2], 0xe9ddc6);
+  bar(p(X[0] + 1.15, S[0] + 0.16, 2.25), p(X[0] + 1.31, S[0] + 0.16, 2.25), 0.02, COAL);
+  for (const x of [1.15, 1.31]) bar(p(X[0] + x, S[0] + 0.16, 2.21), p(X[0] + x, S[0] + 0.16, 2.25), 0.02, COAL);
   // Striped cloth in front of the lowest board, and headphones on the end post.
   for (let k = 0; k < 14; k++) place([X[0] + 0.03, X[1] - 0.03], [S[0] - 0.006, S[0] - 0.002], [0.1 + k * 0.036, 0.136 + k * 0.036], [0xe6dfcf, k > 5 ? COAL : 0xe6dfcf][k % 2]);
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 11; i++) {
     const [x, h] = [X[0] + 0.1 + i * 0.125, 0.07 + 0.05 * random(i + 7)];
     place([x, x + 0.06], [S[0] - 0.009, S[0] - 0.006], [0.1, 0.1 + h], COAL);
     for (const e of [0, 0.042]) bar([x + 0.009 + e, S[0] - 0.0075, FLOOR + 0.1 + h], [x + 0.009 + e, S[0] - 0.0075, FLOOR + 0.12 + h], 0.012, COAL);
   }
-  for (const y of [2.98, 3.13]) rod(p(X[1] + 0.02, y, 0.6), p(X[1] + 0.055, y, 0.6), 0.045, COAL);
+  const ear = (S[0] + S[1]) / 2;
+  for (const y of [ear - 0.075, ear + 0.075]) rod(p(X[1] + 0.02, y, 0.6), p(X[1] + 0.055, y, 0.6), 0.045, COAL);
   for (let i = 0; i < 10; i++) {
-    const arc = (n: number) => p(X[1] + 0.035, 3.055 - 0.075 * Math.cos((n / 10) * Math.PI), 0.62 + 0.11 * Math.sin((n / 10) * Math.PI));
+    const arc = (n: number) => p(X[1] + 0.035, ear - 0.075 * Math.cos((n / 10) * Math.PI), 0.62 + 0.11 * Math.sin((n / 10) * Math.PI));
     bar(arc(i), arc(i + 1), 0.018, COAL);
   }
-  settle((x, y) => [wall + 5.28 - x, 1.2 + S[1] - y]);
+  // The back of the pegboard, seen from the door: a canvas bag, a cap and a coiled cable on hooks.
+  const rear = S[1] - 0.006;
+  for (let i = 0; i < 26; i++) for (let k = 0; k < 22; k++) place([X[0] + 0.08 + i * 0.052, X[0] + 0.088 + i * 0.052], [rear, rear + 0.001], [0.16 + k * 0.056, 0.168 + k * 0.056], 0x8d8b86);
+  const hook = (x: number, z: number) => bar(p(X[0] + x, rear, z), p(X[0] + x, rear + 0.05, z + 0.01), 0.01, STEEL);
+  for (const [x, z] of [[0.4, 1.32], [0.82, 1.3], [1.18, 1.3]] as const) hook(x, z);
+  for (const side of [-1, 1]) bar(p(X[0] + 0.4, rear + 0.03, 1.32), p(X[0] + 0.4 + side * 0.1, rear + 0.03, 1.02), 0.014, 0xb9a883);
+  place([X[0] + 0.23, X[0] + 0.57], [rear + 0.005, rear + 0.06], [0.66, 1.03], 0xddd3bd);
+  oval([X[0] + 0.82, rear + 0.045], [0.09, 0.04], [1.16, 1.27], NAVY);
+  place([X[0] + 0.75, X[0] + 0.89], [rear + 0.03, rear + 0.1], [1.15, 1.165], NAVY);
+  for (let i = 0; i < 12; i++) {
+    const loop = (n: number) => p(X[0] + 1.18 + 0.075 * Math.sin((n / 6) * Math.PI), rear + 0.025, 1.2 + 0.1 * Math.cos((n / 6) * Math.PI));
+    bar(loop(i), loop(i + 1), 0.02, ORANGE);
+  }
+  settle((x, y) => [-1.895 - back + y, back + X[0] - x]);
   return patch;
 }

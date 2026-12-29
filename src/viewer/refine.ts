@@ -17,7 +17,7 @@ import { storeroom } from './storeroom.ts';
 import { suite, upperSuites } from './suite.ts';
 import { wallArt } from './wallArt.ts';
 import { workshop } from './workshop.ts';
-import { leftStudy } from './leftStudy.ts';
+import { rightStudy } from './rightStudy.ts';
 import { tatami } from './tatami.ts';
 import { hedge, treeLeaves, type Patch } from './planting.ts';
 
@@ -143,7 +143,7 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     kitchenSteel: append(units.steel),
     kitchenHung: [...append(units.hung), ...append(kitchenwareHung())],
     living: [...append(dining()), ...append(suite()), ...append(elders()), ...append(laundry()), ...append(storeroom()), ...append(wallArt()), ...append(living()), ...append(storage()), ...append(garage())],
-    livingUpper: [...append(upperSuites()), ...append(tatami()), ...append(master()), ...append(upperRooms()), ...append(music()), ...append(lounge()), ...append(workshop()), ...append(leftStudy())],
+    livingUpper: [...append(upperSuites()), ...append(tatami()), ...append(master()), ...append(upperRooms()), ...append(music()), ...append(lounge()), ...append(workshop()), ...append(rightStudy())],
     canopy: append(canopy()),
     plants: leaves,
     cars: vehicles,

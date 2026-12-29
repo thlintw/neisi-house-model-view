@@ -19,21 +19,19 @@ const BOOKS = [0x8c4a3f, 0x3f5a6b, 0xd8cdb6, 0x5d6f55, 0xc49a4f, 0x2f3a42, 0xa7b
 const FOUR_MATS = [[0, 0, 1, 2], [1, 0, 2, 1], [1, 1, 2, 1], [3, 0, 1, 2]];
 const TEN_MATS = [[0, 2, 2, 1], [2, 2, 2, 1]].concat([0, 3].flatMap((row) => FOUR_MATS.map(([c, r, w, h]) => [c, r + row, w, h])));
 
-const FIVE_MATS = [[0, 0, 2, 1], [0, 1, 2, 1], [2, 0, 1, 2], [3, 0, 2, 1], [3, 1, 2, 1]];
-
 /** Platform of the reading room. The wooden floor in front of it, from `FRONT_WALL`, is for music, see music.ts. */
 const ROOM = { x: [-5.28, -1.28] as Span, y: [7.93, 12.63] as Span };
 const FRONT_WALL = 6.08;
-/** Day bed: left end, inner edge and right end in x; front wall, inner edge and rear wall in y. */
-const BED = { x: [-5.28, -3.95, -0.95], y: [1.16, SUITE_WALL - 0.12 - 1.82 - TRIM, SUITE_WALL - 0.12] };
+/** Day bed: end by the washroom door, inner edge and outer wall in x; front wall, inner edge and rear wall in y. */
+const BED = { x: [1.63, 3.95, 5.28], y: [1.16, SUITE_WALL - 0.12 - 1.82 - TRIM, SUITE_WALL - 0.12] };
 /** The platforms as [x, X, y, Y], for walking onto them. */
 export const PLATFORMS = [
   [...ROOM.x, ...ROOM.y],
   [BED.x[0], BED.x[2], BED.y[1], BED.y[2]],
-  [BED.x[0], BED.x[1], BED.y[0], BED.y[1]],
+  [BED.x[1], BED.x[2], BED.y[0], BED.y[1]],
 ] as [number, number, number, number][];
 
-/** Raised tatami floors on the second floor left: the reading room, and an L-shaped day bed in the front bedroom. */
+/** Raised tatami floors on the second floor: the reading room on the left, and an L-shaped day bed in the front right bedroom. */
 export function tatami(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
   const place = (x: Span, y: Span, [low, high]: Span, colour: number) => box(patch, x, y, [FLOOR + low, FLOOR + high], colour);
@@ -166,16 +164,16 @@ export function tatami(): Patch {
 
   // Main bedroom, furnished in master.ts: an L along the washroom wall and the whole outer wall, up to the front wall below the old air
   // conditioner opening. The floor stays free in front of the balcony door and on the way to it from the washroom.
-  const [left, edge, end] = BED.x;
+  const [end, edge, outer] = BED.x;
   const [front, open, rear] = BED.y;
-  base([left, end], [open, rear]);
-  base([left, edge], [front, open]);
-  rim([edge - TRIM, end], [open, open + TRIM]);
-  rim([end - TRIM, end], [open + TRIM, rear]);
-  rim([edge - TRIM, edge], [front, open]);
-  lay([left, end - TRIM], [open + TRIM, rear], 5, 2, FIVE_MATS, true);
-  lay([left, edge - TRIM], [front, open + TRIM], 2, 2, [[0, 0, 2, 1], [0, 1, 2, 1]], true);
-  drawers(true, [edge, end], open, -1, 3);
-  drawers(false, [front, open], edge, 1, 2);
+  base([end, outer], [open, rear]);
+  base([edge, outer], [front, open]);
+  rim([end, edge + TRIM], [open, open + TRIM]);
+  rim([end, end + TRIM], [open + TRIM, rear]);
+  rim([edge, edge + TRIM], [front, open]);
+  lay([end + TRIM, outer], [open + TRIM, rear], 4, 2, FOUR_MATS, true);
+  lay([edge + TRIM, outer], [front, open + TRIM], 2, 2, [[0, 0, 2, 1], [0, 1, 2, 1]], true);
+  drawers(true, [end, edge], open, -1, 2);
+  drawers(false, [front, open], edge, -1, 2);
   return patch;
 }
