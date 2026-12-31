@@ -63,7 +63,7 @@ function carMaterial(part: CarPart, envMap: T.Texture) {
 
 /** WebGL renderer with soft shadows. */
 export function createThreeRenderer(model: Model, camera: Camera) {
-  const { points, faces, parts, cars } = model;
+  const { points, faces, parts, stone, cars } = model;
   const canvas = document.createElement('canvas');
   canvas.className = 'pointer-events-none fixed inset-0 h-full w-full';
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -89,10 +89,12 @@ export function createThreeRenderer(model: Model, camera: Camera) {
     const xyz = new Float32Array(((end - start) * 9) / 4);
     const rgb = new Float32Array(xyz.length);
     const glow = new Float32Array(xyz.length / 3);
+    const chips = new Float32Array(glow.length);
     const colour = new T.Color();
     for (let i = start, j = 0; i < end; i += 4) {
       const c = faces[i + 3];
       if (isGlowing(c)) glow.fill(1, j / 3, j / 3 + 3);
+      if (stone[i / 4]) chips.fill(1, j / 3, j / 3 + 3);
       colour.setRGB((c & 255) / 255, ((c >> 8) & 255) / 255, ((c >> 16) & 255) / 255, T.SRGBColorSpace);
       for (let k = 0; k < 3; k++) {
         const p = faces[i + k];
@@ -107,6 +109,7 @@ export function createThreeRenderer(model: Model, camera: Camera) {
     geometry.setAttribute('position', new T.BufferAttribute(xyz, 3));
     geometry.setAttribute('color', new T.BufferAttribute(rgb, 3));
     geometry.setAttribute('glow', new T.BufferAttribute(glow, 1));
+    geometry.setAttribute('stone', new T.BufferAttribute(chips, 1));
     geometry.computeVertexNormals();
 
     let partMaterial: T.Material = material;

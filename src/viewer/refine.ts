@@ -21,6 +21,7 @@ import { CEILING_LAMPS, outdoorLamps } from './outdoor.ts';
 import { rightStudy } from './rightStudy.ts';
 import { shutter } from './shutter.ts';
 import { tatami } from './tatami.ts';
+import { paintFront } from './terrazzo.ts';
 import { hedge, treeLeaves, type Patch } from './planting.ts';
 
 export interface Model {
@@ -30,6 +31,8 @@ export interface Model {
   faces: Uint32Array;
   /** Named [start, end) ranges into `faces`, in draw order. */
   parts: Record<string, [number, number]>;
+  /** A 1 for each triangle of the terrazzo walls. */
+  stone: Uint8Array;
   /** Smooth, indexed version of the 'cars' part. */
   cars: CarMesh[];
 }
@@ -219,5 +222,5 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     };
     result[i + 3] = extent(0) > 0.15 && extent(2) > 0.15 ? 0xffe8ede8 : 0xffb8bcb3;
   }
-  return { points, faces: result, parts, cars };
+  return { points, faces: result, parts, stone: paintFront(points, result, parts), cars };
 }

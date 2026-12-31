@@ -3,11 +3,13 @@ import { BACK, DAYLIGHT, KITCHEN_X } from './interior';
 import { lampLight } from './lamps';
 import type { Model } from './refine';
 import { OUTDOOR_LAMPS } from './outdoor';
+import { TERRAZZO, TERRAZZO_HEADER } from './terrazzo';
 import { HEIGHTS, type WalkMap } from './walkMap';
 
 const VERTEX = `#include <begin_vertex>
 vIndoor = (modelMatrix * vec4(transformed, 1.)).xyz;
-vGlow = glow;`;
+vGlow = glow;
+vStone = stone;`;
 
 const HEADER = `varying vec3 vIndoor;
 varying float vGlow;
@@ -198,8 +200,8 @@ export function createIndoorLight(model: Model) {
       material.onBeforeCompile = (shader, renderer) => {
         own.call(material, shader, renderer);
         Object.assign(shader.uniforms, uniforms);
-        shader.vertexShader = `attribute float glow;\nvarying vec3 vIndoor;\nvarying float vGlow;\n${shader.vertexShader.replace('#include <begin_vertex>', VERTEX)}`;
-        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${HEADER}`).replace('#include <lights_fragment_begin>', LIGHT).replace('#include <emissivemap_fragment>', GLOW);
+        shader.vertexShader = `attribute float glow, stone;\nvarying vec3 vIndoor;\nvarying float vGlow, vStone;\n${shader.vertexShader.replace('#include <begin_vertex>', VERTEX)}`;
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${HEADER}${TERRAZZO_HEADER}`).replace('#include <normal_fragment_maps>', TERRAZZO).replace('#include <lights_fragment_begin>', LIGHT).replace('#include <emissivemap_fragment>', GLOW);
       };
     },
     setLamps(on: boolean) {
