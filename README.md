@@ -1,6 +1,6 @@
 # 住宅改造模型
 
-[開啟 V47 互動模型](https://thlintw.github.io/neisi-house-model-view/?v=47) · [原始平面圖](references/plans/floors.jpeg) · [街景影片預覽](references/street/preview.mp4)
+[開啟 V48 互動模型](https://thlintw.github.io/neisi-house-model-view/?v=48) · [原始平面圖](references/plans/floors.jpeg) · [街景影片預覽](references/street/preview.mp4)
 
 ## 參考資料
 
@@ -25,7 +25,7 @@
 | [V8](models/Neisi_V8.blend) | 左側停車與封樓板 |
 | [V12](models/Neisi_V12.blend) | 取消玄關後的配置 |
 | [V15](models/Neisi_V15.blend) · [V16](models/Neisi_V16.blend) | 後期外觀與網頁模型基底 |
-| [V47](src) | 現行互動版。Three.js 渲染、階梯形屋頂、女兒牆接合、玻璃磚、淺木門、右前方樹冠、碎石地 1.8 m 綠籬、車庫兩台車與後牆收納、一二樓室內隔間、二樓白框窗、正面漆白磨石子外牆、全面寬半庭院深的遮陽板、右側 L 型廚房、美背中島與餐廳、廚房磁磚牆與開放層架、客廳 L 型沙發與木格柵牆、餐廳電器櫃、餐廳與走道長牆的三聯山海畫、編織圓盤與植物小畫、一樓左側孝親房（經更衣間通往餐廳與廚房）、後方洗衣晾衣間（洗衣機與烘衣機疊放、升降曬衣架、折衣台與矮凳、通往後院的後門）與轉角 L 型儲藏貨架、更衣間與無障礙乾濕分離浴廁、二樓前側兩套日式洗面所與浴廁（右側屬主臥，左側共用）、二樓左側音樂閱讀區（架高榻榻米、書牆、電鋼琴與大提琴）、二樓前方右側的日式簡約主臥（L 型榻榻米臥榻與衣櫃）、二樓樓梯口通往左側的圓拱門、各空間 1.6 m 眼高的步行導覽、室內柔光與窗外日光、日夜切換（夜間點亮各盞燈，庭院與陽台有戶外燈）、可開關的車庫鐵捲門、二樓前方左側的書房（冷氣孔下的大鐵架與旁邊掛旗子的工作台、靠浴室牆的電腦桌、垂直牆面當隔間的長鐵架、門邊靠牆的抽屜櫃與右側小書桌）、有電視、沙發與雙人書桌的多功能區與後方兩間女兒房（左草綠、右粉藍）、樓梯下儲藏室在網頁執行時套用，未回寫 V16 Blender 檔 |
+| [V48](src) | 現行互動版。Three.js 渲染、階梯形屋頂、女兒牆接合、玻璃磚、淺木門、右前方樹冠、碎石地 1.8 m 綠籬、車庫兩台車與後牆收納、一二樓室內隔間、二樓白框窗、正面漆白磨石子外牆、全面寬半庭院深的遮陽板、右側 L 型廚房、美背中島與餐廳、廚房磁磚牆與開放層架、客廳 L 型沙發與木格柵牆、餐廳電器櫃、餐廳與走道長牆的三聯山海畫、編織圓盤與植物小畫、一樓左側孝親房（經更衣間通往餐廳與廚房）、後方洗衣晾衣間（洗衣機與烘衣機疊放、升降曬衣架、折衣台與矮凳、通往後院的後門）與轉角 L 型儲藏貨架、更衣間與無障礙乾濕分離浴廁、二樓前側兩套日式洗面所與浴廁（右側屬主臥，左側共用）、二樓左側音樂閱讀區（架高榻榻米、書牆、電鋼琴與大提琴）、二樓前方右側的日式簡約主臥（L 型榻榻米臥榻與衣櫃）、二樓樓梯口通往左側的圓拱門、各空間 1.6 m 眼高的步行導覽、室內柔光與窗外日光、日夜切換（夜間點亮各盞燈，庭院與陽台有戶外燈）、可開關的車庫鐵捲門、二樓前方左側的書房（冷氣孔下的大鐵架與旁邊掛旗子的工作台、靠浴室牆的電腦桌、垂直牆面當隔間的長鐵架、門邊靠牆的抽屜櫃與右側小書桌）、有電視、沙發與雙人書桌的多功能區與後方兩間女兒房（左草綠、右粉藍）、樓梯下儲藏室在網頁執行時套用，未回寫 V16 Blender 檔 |
 
 下載 .blend 請開啟檔案頁並選 Download raw file。
 
@@ -46,11 +46,13 @@ pnpm preview   # 預覽 build 結果
 | [src/viewer](src/viewer) | 相機、操作、模型處理、Three.js 與 Canvas 備援渲染 |
 | [src/assets/model](src/assets/model) | V16 網頁模型資料。xyz.bin 為 Int16 座標（除以 400 為公尺），mesh.bin 為 Uint32 三角形與顏色 |
 
-cars.bin 與 cars.json 是車庫兩台車的外殼，由下載的 GLB 打開駕駛座車門、移除看不到的內裝並減面而成。兩台車的副駕側後照鏡離牆 10 cm，位置在 src/viewer/cars.ts。原檔不在 repo 內，重新產生的指令如下。
+cars.bin 與 cars.json 是車庫兩台車的外殼，由下載的 GLB 或 OBJ 打開駕駛座車門、移除看不到的內裝並減面而成。兩台車的副駕側後照鏡離牆 10 cm，位置在 src/viewer/cars.ts。原檔不在 repo 內，重新產生的指令如下。
 
 ```sh
-node scripts/convert-cars.mjs 2021_volkswagen_tiguan.glb subaru_solterra.glb
+node scripts/convert-cars.mjs 2021_volkswagen_tiguan.glb 2022_suzuki_swift.obj
 ```
+
+只換其中一台時，另一台的檔名改寫成 `-`，就會沿用 cars.bin 裡現有的資料。
 
 kitchen.bin 與 kitchen.json 是一樓右側廚房的模組櫃，取自 projectktpe-web-svelte 的目錄模型 source_20261104.glb，尺寸未更動。排列方式在 src/viewer/kitchen.ts，中島為美背中島（背面一整片 18 mm 背板），抽油煙機與冰箱為示意，窗戶位置依實景照的磁磚格數推估。重新產生的指令如下。
 
@@ -61,7 +63,7 @@ node scripts/convert-kitchen.mjs <projectktpe-web-svelte>/static/models/source_2
 | 車輛模型 | 長 × 寬（不含後照鏡）× 高 | 作者 | 授權 |
 | --- | --- | --- | --- |
 | [2021 Volkswagen Tiguan](https://sketchfab.com/3d-models/2021-volkswagen-tiguan-1a027a22e1ca474ca156376dc92b098b) | 4511 × 1859 × 1675 mm（R-Line） | [BloxBloger](https://sketchfab.com/BloxBloger) | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，限非商業使用 |
-| [Subaru Solterra](https://sketchfab.com/3d-models/subaru-solterra-c4ed11fadbc0448082a95dabea5894bf) | 4690 × 1860 × 1650 mm | [Nieve5677](https://sketchfab.com/niev) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [2022 Suzuki Swift](https://sketchfab.com/3d-models/none-ee9bcbc912e6455cbe10a63ff89edd0a) | 3840 × 1735 × 1495 mm | [tonielpro520](https://sketchfab.com/tonielpro520) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 推送到 main 後，GitHub Actions 會執行 build 並將 dist/ 部署到 GitHub Pages。網頁需經由伺服器開啟，直接雙擊 HTML 檔無法載入。
 

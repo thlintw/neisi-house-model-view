@@ -5,7 +5,7 @@ import type { Patch } from './planting.ts';
 import { at, type Span } from './shapes.ts';
 
 const FLOOR = 0.13;
-/** Inner faces of the garage. The Tiguan ends at y = 6.62 and the Solterra at 7.68, so deep things stand behind the first only. */
+/** Inner faces of the garage. The Tiguan ends at y = 6.62 and the Swift at 7.26, so deep things stand behind the first only. */
 const WALL = { left: -5.28, right: PARTY_WALL[0], back: 8.5 };
 const CEILING = 3.03;
 
@@ -178,7 +178,7 @@ export function garage(): Patch {
   place([bench[0] + 0.1, bench[1] - 0.1], [back - 0.14, back - 0.09], [2.13, 2.16], FRAME);
   place([bench[0] + 0.12, bench[1] - 0.12], [back - 0.135, back - 0.095], [2.124, 2.13], GLOW);
 
-  // ---- Wall charger for the electric Solterra, its cable hung in loops. ----
+  // ---- Wall charger for an electric car, its cable hung in loops. ----
   const cx = -2.1;
   cushion(stand(cx, back - 0.055), [-0.095, 0.095], [-0.055, 0.055], [1.22, 1.55], 0.03, WHITE);
   place([cx - 0.05, cx + 0.05], [back - 0.112, back - 0.109], [1.42, 1.48], CHARCOAL);
@@ -188,7 +188,7 @@ export function garage(): Patch {
   rod(p(cx + 0.05, back - 0.07, 1.23), p(cx + 0.11, back - 0.07, 1.06), 0.011, CHARCOAL, 10);
   cushion(stand(cx + 0.02, back - 0.15), [-0.03, 0.03], [-0.03, 0.03], [0.8, 0.95], 0.02, CHARCOAL);
 
-  // ---- In front of the Solterra only slim things: a cabinet 28 cm deep, and the bicycle on the wall above. ----
+  // ---- In front of the Swift only slim things: a cabinet 28 cm deep, and the bicycle on the wall above. ----
   const [c, C] = [-1.86, -0.12];
   const depth = back - 0.28;
   place([c + 0.02, C - 0.02], [depth + 0.03, back], [0, 0.07], CHARCOAL);

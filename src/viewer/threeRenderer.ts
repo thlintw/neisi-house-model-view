@@ -1,8 +1,9 @@
 import * as T from 'three';
 import type { Camera } from './camera';
-import { carColour, type CarPart } from './cars';
+import { carColour, placePlates, type CarPart } from './cars';
 import { createIndoorLight } from './indoorLight';
 import { isGlowing } from './lamps';
+import { drawPlate } from './plates';
 import type { Model } from './refine';
 import { SHUTTER_RISE, SHUTTER_TOP } from './shutter';
 import { isPartVisible, type Layers } from './views';
@@ -163,6 +164,19 @@ diffuseColor.a=.23+.07*ripple;
     geometry.setIndex(new T.BufferAttribute(indices, 1));
     const mesh = new T.Mesh(geometry, carMaterial(part, reflections));
     mesh.castShadow = mesh.receiveShadow = true;
+    meshes.cars.add(mesh);
+  }
+  for (const { text, corners, normal } of placePlates()) {
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute('position', new T.Float32BufferAttribute(corners.flat(), 3));
+    geometry.setAttribute('normal', new T.Float32BufferAttribute([...normal, ...normal, ...normal, ...normal], 3));
+    geometry.setAttribute('uv', new T.Float32BufferAttribute([0, 1, 1, 1, 1, 0, 0, 0], 2));
+    geometry.setIndex([0, 2, 1, 0, 3, 2]);
+    const map = new T.CanvasTexture(drawPlate(text));
+    map.colorSpace = T.SRGBColorSpace;
+    map.anisotropy = 8;
+    const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({ map, color: 0xd8d8d8, alphaTest: 0.5, side: T.DoubleSide, roughness: 0.5 }));
+    mesh.receiveShadow = true;
     meshes.cars.add(mesh);
   }
   scene.add(meshes.cars);

@@ -1,4 +1,5 @@
 import type { Patch } from './planting.ts';
+import { PLATE, PLATES } from './plates.ts';
 
 export interface CarPart {
   material: string;
@@ -29,7 +30,7 @@ export interface CarMesh {
  */
 const PLACES: Record<string, { x: number; y: number; reversed: boolean }> = {
   tiguan: { x: -4.144, y: 4.365, reversed: false },
-  solterra: { x: -0.92, y: 5.335, reversed: true },
+  swift: { x: -0.76, y: 5.335, reversed: true },
 };
 const FLOOR = 0.13;
 
@@ -56,6 +57,22 @@ export function placeCars(cars: { name: string; parts: CarPart[] }[], data: Arra
   });
 }
 
+/** The number plates of the parked cars: corners from the top left clockwise, as seen from outside. */
+export function placePlates() {
+  return Object.entries(PLATES).flatMap(([name, { text, mounts }]) => {
+    const { x, y, reversed } = PLACES[name];
+    const sign = reversed ? -1 : 1;
+    return mounts.map((mount) => {
+      const end = Math.sign(mount.y);
+      const corner = (right: number, up: number) => {
+        const rise = (up * PLATE.height) / 2;
+        return [x - (sign * end * right * PLATE.width) / 2, y + sign * (mount.y - end * mount.lean * rise), FLOOR + mount.z + rise];
+      };
+      return { text, corners: [corner(-1, 1), corner(1, 1), corner(1, -1), corner(-1, -1)], normal: [0, sign * end, 0] };
+    });
+  });
+}
+
 /** Window glass is drawn opaque and dark, because the interiors were removed. Red lenses keep their colour. */
 export function carColour({ glass, colour, material }: CarPart) {
   return glass && !/red/i.test(material) ? '#10161b' : colour;
@@ -78,6 +95,12 @@ export function carFaces(cars: CarMesh[]): Patch {
       const channel = (shift: number) => Math.min(255, Math.round((((colour >> shift) & 255) + 8) * (0.72 + 0.42 * light)));
       patch.faces.push((0xff000000 | (channel(0) << 16) | (channel(8) << 8) | channel(16)) >>> 0);
     }
+  }
+  // Plates are blank here; the WebGL renderer draws their numbers.
+  for (const { corners } of placePlates()) {
+    const base = patch.vertices.length;
+    patch.vertices.push(...corners.flat());
+    for (const [a, b, c] of [[0, 1, 2], [0, 2, 3]]) patch.faces.push(base + a * 3, base + b * 3, base + c * 3, 0xffe6e6e3);
   }
   return patch;
 }

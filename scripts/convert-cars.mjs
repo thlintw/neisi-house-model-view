@@ -1,15 +1,18 @@
 // Reduces the two downloaded car models to the exterior shell used by the viewer.
-//   node scripts/convert-cars.mjs <2021_volkswagen_tiguan.glb> <subaru_solterra.glb>
+//   node scripts/convert-cars.mjs <2021_volkswagen_tiguan.glb> <2022_suzuki_swift.obj>
+// Give - in place of a file to keep that car as it is in cars.bin.
 // Writes src/assets/model/cars.bin and cars.json. Sources and licences are listed in README.md.
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
 import { MeshoptSimplifier } from 'meshoptimizer';
-import { openDoor } from './car-door.mjs';
+import { openDoor, pieces } from './car-door.mjs';
 
 const CARS = [
   // Published size in metres, width without mirrors; rear: materials that only occur at the back of the car.
   { file: process.argv[2], name: 'tiguan', length: 4.511, width: 1.859, height: 1.675, rear: /GlassRed|Red_Light/, triangles: 52000,
-    seats: /^Object_(41|47)$/, paint: /^car_paint$/,
+    seats: /^Object_(41|47)$/, paint: /^(car_paint|material)$/, colour: '#35393d',
+    // The long European plates become painted panels behind the plates of src/viewer/plates.ts.
+    blank: { material: '04___Default', on: ([x, y]) => Math.abs(x) < 0.26 && Math.abs(y) > 2.1 },
     // Shut line of the driver's door in the side view: y (front is negative), z.
     door: {
       outline: [[-0.885, 0.268], [-0.89, 0.93], [-0.862, 1.075], [-0.6, 1.285], [-0.4, 1.435], [-0.2, 1.51], [0, 1.545], [0.298, 1.562], [0.238, 1.14], [0.2, 0.9], [0.19, 0.268]],
@@ -20,16 +23,17 @@ const CARS = [
       fixed: (name, low) => name === 'Object_75' && low[1] > 0.1 && low[1] < 0.2,
     },
   },
-  { file: process.argv[3], name: 'solterra', length: 4.69, width: 1.86, height: 1.65, rear: /MetallicRed|GlassRed/, triangles: 52000,
-    seats: /^_gltfNode_44_44$/, paint: /^Car_paint$/,
-    door: {
-      outline: [[-0.755, 0.3], [-0.8, 0.55], [-0.82, 0.78], [-0.8, 0.98], [-0.77, 1.11], [-0.73, 1.205], [-0.55, 1.315], [-0.4, 1.39], [-0.2, 1.465], [0, 1.505], [0.285, 1.522], [0.27, 1.14], [0.25, 0.95], [0.225, 0.415], [-0.42, 0.385], [-0.58, 0.345]],
-      hinge: [0.88, -0.79],
-      angle: (62 * Math.PI) / 180,
-      sill: 0.45,
-      // Pillar, roof rail and sill cladding stay on the body.
-      fixed: (name, low, high) => (name === '_gltfNode_92_92' && low[1] > 0.1) || name === '_gltfNode_160_160' || name === '_gltfNode_162_162' || high[2] < 0.45,
-    },
+  // The Swift is 1.495 m high at the roof; 1.6 includes the aerial.
+  { file: process.argv[3], name: 'swift', length: 3.84, width: 1.735, height: 1.6, rear: /TAILLIGHT/, triangles: 80000, paint: /^CarPaint$/, colour: '#f3f3f0',
+    // Clear lamp covers and bulbs would hide the lamps, since glass is drawn opaque.
+    drop: ({ material }) => /HEADLIGHT_GLASS|ORVM_GLASS|WHITEGLASS|WHITE_BULB/.test(material),
+    // The driver's door is made of loose pieces between the shut lines: its panels, and the long frames that lean inwards.
+    // The seat belt, the seat and the end of the dashboard lie there too, and stay.
+    open: [{
+      axis: 'z', at: [0.8, -0.71], angle: (62 * Math.PI) / 180,
+      trim: ({ low, high }) => low[0] > 0.5 && low[1] > -0.74 && high[1] < 0.48 && low[2] > 0.29 && high[2] < 1.5 &&
+        ((low[0] > 0.62 && high[1] > -0.5) || (high[0] > 0.64 && high[1] - low[1] > 0.45)),
+    }],
   },
 ];
 const VIEW_SIZE = 1400;
@@ -69,6 +73,40 @@ async function read(file) {
         }
         triangleMaterial.push(material);
         objects.push(node.getParentNode()?.getName() ?? '');
+      }
+    }
+  }
+  return { materials, positions: Float32Array.from(positions), normals: Float32Array.from(normals), triangleMaterial, objects };
+}
+
+/** Reads a Wavefront file with normals into the same form as read, with y up as well. */
+function readObj(file) {
+  const folder = file.replace(/[^\\/]*$/, '');
+  const materials = [];
+  const [v, vn, positions, normals, triangleMaterial, objects] = [[], [], [], [], [], []];
+  const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  let [object, material] = ['', 0];
+  for (const line of readFileSync(file, 'utf8').split('\n')) {
+    const [key, ...rest] = line.trim().split(/\s+/);
+    if (key === 'v') v.push(rest.map(Number));
+    else if (key === 'vn') vn.push(rest.map(Number));
+    else if (key === 'g') object = rest[0];
+    else if (key === 'usemtl') material = materials.findIndex((m) => m.getName() === rest[0]);
+    else if (key === 'mtllib') {
+      for (const block of readFileSync(folder + rest.join(' '), 'utf8').split('newmtl ').slice(1)) {
+        const colour = block.match(/Kd (\S+) (\S+) (\S+)/).slice(1).map((c) => toLinear(+c));
+        const name = block.split(/\s/)[0];
+        materials.push({ getName: () => name, getBaseColorFactor: () => [...colour, 1], getRoughnessFactor: () => 0.5 });
+      }
+    } else if (key === 'f') {
+      const corners = rest.map((corner) => corner.split('/').map((n) => +n - 1));
+      for (let i = 2; i < corners.length; i++) {
+        for (const [at, , normal] of [corners[0], corners[i - 1], corners[i]]) {
+          positions.push(v[at][0], -v[at][2], v[at][1]);
+          normals.push(vn[normal][0], -vn[normal][2], vn[normal][1]);
+        }
+        triangleMaterial.push(material);
+        objects.push(object);
       }
     }
   }
@@ -158,6 +196,77 @@ function rebuildNormals({ positions, normals, objects }, pattern) {
       normals.set(sum.map((v) => v / l), t * 9 + c * 3);
     }
   }
+}
+
+/** What the rules in CARS look at: the names, the middle and the connected piece of a triangle. */
+function describe({ positions, objects, materials, triangleMaterial }) {
+  const { piece, bounds } = pieces(positions, objects);
+  return objects.map((object, t) => {
+    const p = positions.subarray(t * 9, t * 9 + 9);
+    return {
+      object,
+      material: materials[triangleMaterial[t]].getName(),
+      centre: [0, 1, 2].map((k) => (p[k] + p[k + 3] + p[k + 6]) / 3),
+      top: Math.max(p[2], p[5], p[8]),
+      ...bounds.get(piece[t]),
+    };
+  });
+}
+
+/** Keeps only some of the triangles. */
+function filterTriangles(car, keep) {
+  for (const name of ['positions', 'normals']) car[name] = car[name].filter((_, i) => keep[Math.floor(i / 9)]);
+  for (const name of ['triangleMaterial', 'objects']) car[name] = car[name].filter((_, t) => keep[t]);
+}
+
+/** Turns the parts of a door about its hinge. */
+function swing({ positions, normals }, parts, { axis, at, angle, trim }) {
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  // An upright axis opens the door on the driver's side, a level one lifts the tailgate.
+  const [i, j, turn] = axis === 'z' ? [0, 1, -sin] : [1, 2, sin];
+  parts.forEach((part, t) => {
+    if (!trim(part)) return;
+    for (let v = t * 9; v < t * 9 + 9; v += 3)
+      for (const [array, a, b] of [[positions, ...at], [normals, 0, 0]]) {
+        const [x, y] = [array[v + i] - a, array[v + j] - b];
+        array[v + i] = a + x * cos - y * turn;
+        array[v + j] = b + x * turn + y * cos;
+      }
+  });
+}
+
+/** Merges the many materials of a detailed model into a few plain ones. */
+function simplifyMaterials(car) {
+  const plain = [];
+  const lookup = new Map();
+  const ids = car.materials.map((material) => {
+    const name = material.getName();
+    const metal = /CHROME|MIRROR|DRUM/.test(name);
+    let kind = 'Plastic';
+    let colour = material.getBaseColorFactor().slice(0, 3);
+    if (/Pearl_Ablaze/.test(name)) kind = 'CarPaint';
+    else if (/PARTS_GLASS/.test(name)) kind = 'Glass';
+    else if (/READ_?GLASS|RED_REFLECTORS|BREAKLIGHT|TAILLIGHT_CHROME/.test(name)) [kind, colour] = ['LightRed', [0.45, 0.008, 0.012]];
+    else if (/HEADLIGHT_(LED|HALOGEN)/.test(name)) [kind, colour] = ['LightWhite', [0.85, 0.93, 0.95]];
+    else if (/License/.test(name)) [kind, colour] = ['White', [0.8, 0.8, 0.8]];
+    else if (metal) kind = 'Metal';
+    else if (/Interior/.test(name)) [kind, colour] = ['Interior', [0.02, 0.021, 0.023]];
+    else if (/TYRE/.test(name)) [kind, colour] = ['Tire', [0.012, 0.012, 0.012]];
+    const key = `${kind}|${colour.map((v) => v.toFixed(2))}`;
+    if (!lookup.has(key)) {
+      lookup.set(key, plain.length);
+      plain.push({
+        getName: () => kind,
+        getBaseColorFactor: () => [...colour, 1],
+        getAlphaMode: () => (kind === 'Glass' ? 'BLEND' : 'OPAQUE'),
+        getMetallicFactor: () => (metal ? 0.5 : 0),
+        getRoughnessFactor: () => (kind === 'Interior' || kind === 'Tire' ? 0.85 : material.getRoughnessFactor()),
+      });
+    }
+    return lookup.get(key);
+  });
+  car.materials = plain;
+  car.triangleMaterial = car.triangleMaterial.map((m) => ids[m]);
 }
 
 /** Winds every triangle to match its normals; otherwise double-sided paint reflects like a mirror. */
@@ -273,6 +382,24 @@ function core(length) {
   return { p, n, index };
 }
 
+/** Real size and the driver's door open. */
+function prepare(original, car) {
+  normalise(original, car);
+  if (car.open) {
+    filterTriangles(original, describe(original).map((part) => !car.drop(part)));
+    const parts = describe(original);
+    for (const door of car.open) swing(original, parts, door);
+    simplifyMaterials(original);
+    orient(original);
+    return original;
+  }
+  rebuildNormals(original, car.seats);
+  const paint = original.materials.findIndex((m) => car.paint.test(m.getName()));
+  const source = { materials: original.materials, ...openDoor(original, { ...car.door, paint }) };
+  orient(source);
+  return source;
+}
+
 await MeshoptSimplifier.ready;
 const chunks = [];
 let size = 0;
@@ -285,18 +412,22 @@ const write = (array) => {
   return offset;
 };
 const result = [];
+const stored = (name) => new URL(`../src/assets/model/${name}`, import.meta.url);
 for (const car of CARS) {
-  const original = await read(car.file);
-  normalise(original, car);
-  rebuildNormals(original, car.seats);
-  const paint = original.materials.findIndex((m) => car.paint.test(m.getName()));
-  const source = { materials: original.materials, ...openDoor(original, { ...car.door, paint }) };
-  orient(source);
+  if (car.file === '-') {
+    const data = readFileSync(stored('cars.bin'));
+    const kept = JSON.parse(readFileSync(stored('cars.json'), 'utf8')).find(({ name }) => name === car.name);
+    const copy = (offset, bytes) => write(new Uint8Array(data.subarray(offset, offset + bytes)));
+    result.push({ name: car.name, parts: kept.parts.map((p) => ({ ...p, colour: (car.paint.test(p.material) && car.colour) || p.colour, position: copy(p.position, p.vertices * 6), normal: copy(p.normal, p.vertices * 3), index: copy(p.index, p.indices * 2) })) });
+    console.log(car.name, 'kept');
+    continue;
+  }
+  const source = prepare(/\.obj$/i.test(car.file) ? readObj(car.file) : await read(car.file), car);
   const seen = visibleTriangles(source.positions);
   const groups = new Map();
   let exterior = 0;
   source.triangleMaterial.forEach((m, t) => {
-    const cabin = car.seats.test(source.objects[t]);
+    const cabin = car.seats?.test(source.objects[t]);
     // Keep the front of the cabin whole, so that there are no holes behind the open door.
     if (!seen[t] && !(cabin && source.positions[t * 9 + 1] < 0.45)) return;
     exterior++;
@@ -317,7 +448,7 @@ for (const car of CARS) {
     const [m, special] = key.split(':');
     const mesh = weld(source.positions, source.normals, triangles);
     // Paint and glass carry the shape of the car, so they keep more of their detail.
-    const important = /paint|glass|^material$/i.test(source.materials[m].getName());
+    const important = /paint|glass|light|^material$/i.test(source.materials[m].getName());
     // The cabin is seen from close by; tyre treads are not worth many triangles.
     const weight = /Seat|Trim/.test(special) ? 60 : /tire/i.test(source.materials[m].getName()) ? 0.4 : important ? 1.6 : 0.8;
     const target = Math.min(mesh.index.length, Math.max(600, Math.round(triangles.length * (car.triangles / exterior) * weight)) * 3);
@@ -334,10 +465,10 @@ for (const car of CARS) {
         normal[to * 3 + k] = Math.round(mesh.n[from * 3 + k] * 127);
       }
     const material = source.materials[m];
-    const colour = material.getBaseColorFactor();
+    const colour = '#' + linearToHex(material.getBaseColorFactor().slice(0, 3)).toString(16).padStart(6, '0');
     parts.push({
       material: special ?? material.getName(),
-      colour: special ? { Headlight: '#8d979d', Seat: '#6f6a62', Trim: '#2c2d2f' }[special] : '#' + linearToHex(colour.slice(0, 3)).toString(16).padStart(6, '0'),
+      colour: special ? { Headlight: '#8d979d', Seat: '#6f6a62', Trim: '#2c2d2f' }[special] : (car.paint.test(material.getName()) && car.colour) || colour,
       glass: !special && material.getAlphaMode() === 'BLEND',
       metalness: +material.getMetallicFactor().toFixed(2),
       roughness: +material.getRoughnessFactor().toFixed(2),
@@ -366,6 +497,20 @@ for (const car of CARS) {
   console.log(car.name, 'exterior', exterior, 'final', total);
   result.push({ name: car.name, parts });
 }
-writeFileSync(new URL('../src/assets/model/cars.bin', import.meta.url), Buffer.concat(chunks));
-writeFileSync(new URL('../src/assets/model/cars.json', import.meta.url), JSON.stringify(result, null, 1) + '\n');
+// Moves the triangles of the old plates into a painted part of their own, which shares the vertices.
+for (const car of CARS) {
+  const { parts } = result.find(({ name }) => name === car.name);
+  const part = car.blank && parts.find(({ material }) => material === car.blank.material);
+  if (!part) continue;
+  const data = Buffer.concat(chunks);
+  const index = Array.from({ length: part.indices }, (_, i) => data.readUInt16LE(part.index + i * 2));
+  const onPlate = (v) => car.blank.on([0, 2].map((k) => data.readInt16LE(part.position + v * 6 + k) / 5000));
+  const plate = index.map((_, i) => [0, 1, 2].every((k) => onPlate(index[i - (i % 3) + k])));
+  const [moved, rest] = [true, false].map((side) => Uint16Array.from(index.filter((_, i) => plate[i] === side)));
+  if (!moved.length) continue;
+  parts.push({ ...part, material: 'Panel_paint', colour: car.colour, indices: moved.length, index: write(moved) });
+  Object.assign(part, { indices: rest.length, index: write(rest) });
+}
+writeFileSync(stored('cars.bin'), Buffer.concat(chunks));
+writeFileSync(stored('cars.json'), JSON.stringify(result, null, 1) + '\n');
 console.log('bytes', size);

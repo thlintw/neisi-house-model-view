@@ -10,9 +10,9 @@ const CAR_CREDITS = [
     licenceUrl: 'https://creativecommons.org/licenses/by-nc/4.0/',
   },
   {
-    title: 'Subaru Solterra',
-    author: 'Nieve5677',
-    source: 'https://sketchfab.com/3d-models/subaru-solterra-c4ed11fadbc0448082a95dabea5894bf',
+    title: '2022 Suzuki Swift',
+    author: 'tonielpro520',
+    source: 'https://sketchfab.com/3d-models/none-ee9bcbc912e6455cbe10a63ff89edd0a',
     licence: 'CC BY 4.0',
     licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
   },

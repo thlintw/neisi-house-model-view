@@ -28,7 +28,7 @@ function inside(outline, y, z) {
 }
 
 /** Gives every triangle the number of the connected piece it belongs to, with the bounds of each piece. */
-function pieces(positions, objects) {
+export function pieces(positions, objects) {
   const parent = [];
   const find = (i) => {
     while (parent[i] !== i) i = parent[i] = parent[parent[i]];
