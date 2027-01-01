@@ -16,6 +16,27 @@ const CAR_CREDITS = [
     licence: 'CC BY 4.0',
     licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
   },
+  {
+    title: 'Subaru Solterra',
+    author: "Nieve5677",
+    source: 'https://sketchfab.com/3d-models/subaru-solterra-c4ed11fadbc0448082a95dabea5894bf',
+    licence: 'CC BY 4.0',
+    licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  },
+  {
+    title: '2025 BMW M5 Touring (G99)',
+    author: "007",
+    source: 'https://sketchfab.com/3d-models/2025-bmw-m5-g99-touring-8ec29db93e764b3dbd39aef896547d91',
+    licence: 'CC BY 4.0',
+    licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  },
+  {
+    title: 'Toyota bZ4X Touring (2026)',
+    author: "BMW'S Lost Proxy",
+    source: 'https://sketchfab.com/3d-models/none-6cb01379a1674e0ab08a4cc45fb75b04',
+    licence: 'CC BY 4.0',
+    licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  },
 ];
 
 interface Props {

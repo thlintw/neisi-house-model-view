@@ -54,10 +54,9 @@ pixels[l]=out
 let sun:Float32Array,signature:string;
 /** Drawn when it is closed, and left out while it is rolled up. */
 let shut=false;
-let parked='garage';
 const visible=(show:Layers,part:string)=>isPartVisible(show,part)&&(part!=='shutter'||shut);
 function shadowMap(show:Layers,fast:boolean){
-const key=JSON.stringify(show)+shut+parked;
+const key=JSON.stringify(show)+shut;
 if(signature===key)return;
 const save=[W,H,Z,pixels] as const;
 W=H=1536;Z=new Float32Array(W*H);pixels=new Uint32Array(W*H);
@@ -128,8 +127,8 @@ for(let y=0,l=0;y<H;y++)for(let x=0;x<W;x++,l++){
 }
 
 
-function render(show:Layers,fast:boolean,night=false,shutter=0,parking='garage'){
-shut=shutter>.5;parked=parking;
+function render(show:Layers,fast:boolean,night=false,shutter=0){
+shut=shutter>.5;
 shadowMap(show,fast);
 let factor=Math.min(fast?.7:Math.min(1.6,window.devicePixelRatio||1),Math.sqrt((fast?360000:1800000)/(innerWidth*innerHeight)));
 let w=Math.max(1,Math.round(innerWidth*factor)),h=Math.max(1,Math.round(innerHeight*factor));

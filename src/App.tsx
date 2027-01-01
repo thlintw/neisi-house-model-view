@@ -1,14 +1,15 @@
 import { createSignal, createStore, onSettled, Show } from 'solid-js';
+import { CarMenuButtons, CarMenuPanels, type CarMenu } from './components/CarMenus';
 import { Header } from './components/Header';
 import { Hint } from './components/Hint';
 import { LayerPanel } from './components/LayerPanel';
 import { NightToggle } from './components/NightToggle';
-import { ParkingToggle } from './components/ParkingToggle';
 import { RoomMenu } from './components/RoomMenu';
 import { ShutterToggle } from './components/ShutterToggle';
 import { Toolbar } from './components/Toolbar';
 import { ViewNav } from './components/ViewNav';
 import { WalkPad } from './components/WalkPad';
+import { FLEET, type Fleet } from './viewer/cars';
 import { createViewer, type Viewer } from './viewer/viewer';
 import { layersFor, VIEWS, type LayerKey } from './viewer/views';
 
@@ -23,11 +24,13 @@ export function App() {
   const [roomsOpen, setRoomsOpen] = createSignal(false);
   const [night, setNight] = createSignal(false);
   const [shut, setShut] = createSignal(false);
-  const [outside, setOutside] = createSignal(false);
+  const [carMenu, setCarMenu] = createSignal<CarMenu>();
+  const [fleet, setFleet] = createSignal<Fleet>(FLEET);
   const walking = () => !!VIEWS[active()].walk;
   const [layers, setLayers] = createStore(layersFor(0));
 
   function closePanels() {
+    setCarMenu(undefined);
     setPanelOpen(false);
     setRoomsOpen(false);
   }
@@ -55,10 +58,23 @@ export function App() {
     setShut(closed);
     viewer?.moveShutter(closed);
   }
-  function toggleParking() {
-    const next = !outside();
-    setOutside(next);
-    viewer?.park(next ? 'driveway' : 'garage');
+  function toggleCarMenu(menu: CarMenu) {
+    const next = carMenu() === menu ? undefined : menu;
+    closePanels();
+    setCarMenu(next);
+  }
+  function changeFleet(change: Partial<Fleet>) {
+    const before = fleet();
+    const next = { ...before, ...change };
+    setFleet(next);
+    viewer?.setFleet(next).then(
+      () => setStatus(''),
+      () => {
+        // Unless another choice was made meanwhile.
+        if (fleet() === next) setFleet(before);
+        setStatus('車輛下載失敗，請再試一次。');
+      },
+    );
   }
   function setPanMode(on: boolean) {
     setPanning(on);
@@ -102,6 +118,7 @@ export function App() {
         onPan={() => setPanMode(!panning())}
         onLayers={() => {
           setRoomsOpen(false);
+          setCarMenu(undefined);
           setPanelOpen((open) => !open);
         }}
         onReset={reset}
@@ -118,13 +135,15 @@ export function App() {
         active={active()}
         onToggle={() => {
           setPanelOpen(false);
+          setCarMenu(undefined);
           setRoomsOpen((open) => !open);
         }}
         onSelect={selectView}
+        panels={<CarMenuPanels open={carMenu()} fleet={fleet()} onChange={changeFleet} />}
       >
         <NightToggle night={night()} onToggle={toggleNight} />
         <ShutterToggle closed={shut()} onToggle={toggleShutter} />
-        <ParkingToggle outside={outside()} onToggle={toggleParking} />
+        <CarMenuButtons open={carMenu()} onToggle={toggleCarMenu} />
       </RoomMenu>
       <LayerPanel open={panelOpen()} layers={layers} onToggle={toggleLayer} />
       <div role="status" class="panel fixed top-1/2 left-1/2 max-w-[90vw] -translate-x-1/2 -translate-y-1/2 p-4 empty:hidden">

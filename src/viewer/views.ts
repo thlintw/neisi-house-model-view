@@ -1,3 +1,4 @@
+import type { Parking } from './cars.ts';
 import type { Vec3 } from './math.ts';
 import { furnished, surveyed } from './survey.ts';
 
@@ -7,7 +8,7 @@ export const LAYER_NAMES = {
   upper: '二樓與樓板',
   front: '白門與落地窗',
   canopy: '前庭遮陽板',
-  cars: 'Tiguan 與 Swift',
+  cars: '車輛',
   living: '家具與衛浴',
   kitchen: '右側廚房與中島',
   plants: '庭院植栽',
@@ -31,15 +32,15 @@ export interface View {
   ortho?: boolean;
   /** Seen by a person: dragging turns the head, the arrows walk, and the eyes stay 1.6 m above the floor. */
   walk?: boolean;
-  /** Where to stand, in measured coordinates, when the cars are parked that way and would be in the way. */
-  driveway?: Vec3;
+  /** Where to stand instead, in measured coordinates, when the cars are parked in a way that they would be in front. */
+  instead?: Partial<Record<Parking, Vec3>>;
 }
 
 /** Views of the whole house, by the first row of buttons. */
 const OVERALL: View[] = [
   { title: '正面', eye: [0.3, -15, 4.1], target: [0.3, -1.2, 3.18], span: 16, hidden: ['opposite'] },
   { title: '巷道', eye: [4.8, -6.6, 1.69], target: [-3, -2.25, 2.35], span: 17, hidden: [] },
-  { title: '庭院', eye: [-1.6, -3.7, 1.7], target: [3.7, -2.1, 1.15], span: 7, hidden: ['opposite'] },
+  { title: '庭院', eye: [-1.6, -3.7, 1.7], target: [3.7, -2.1, 1.15], span: 7, hidden: ['opposite'], instead: { driveway: [-0.6, -3.9, 1.7], yard: [-0.6, -3.9, 1.7] } },
   { title: '一樓', eye: [0.3, 7.55, 24], target: [0.3, 7.56, 0], span: 21.5, hidden: ['roof', 'upper', 'canopy', 'neighbors', 'opposite', 'beam'], ortho: true },
   { title: '二樓', eye: [0.3, 7.55, 24], target: [0.3, 7.56, 3.34], span: 21.5, hidden: ['roof', 'neighbors', 'opposite', 'canopy'], ortho: true },
   { title: '鳥瞰', eye: [10, -17, 23], target: [0.3, 4.6, 1.7], span: 26, hidden: ['opposite'] },
@@ -47,8 +48,8 @@ const OVERALL: View[] = [
 
 /** Views of one room, by the second row: from the eyes of a person who can walk on, 1.6 m above the floor. */
 const ROOMS = ([
-  { title: '車庫', eye: [-2.7, -3.25, 1.72], target: [-2.66, 5, 1.21], span: 8, hidden: [], walk: true, driveway: [-0.55, -3.4, 1.73] },
-  { title: '車庫收納', eye: [-2.62, 6.75, 1.73], target: [-3.35, 8.4, 1.2], span: 4.6, hidden: [], walk: true, driveway: [-0.75, 6.9, 1.73] },
+  { title: '車庫', eye: [-2.7, -3.25, 1.72], target: [-2.66, 5, 1.21], span: 8, hidden: [], walk: true, instead: { driveway: [-0.55, -3.4, 1.73], yard: [-0.55, -3.4, 1.73] } },
+  { title: '車庫收納', eye: [-2.62, 6.75, 1.73], target: [-3.35, 8.4, 1.2], span: 4.6, hidden: [], walk: true, instead: { garage: [-2.2, 7.43, 1.73], driveway: [-0.75, 6.9, 1.73] } },
   { title: '客廳', eye: [2.95, 1.35, 1.75], target: [2.75, 4.6, 0.95], span: 5.8, hidden: [], walk: true },
   { title: '廚房', eye: [0.85, 12.2, 1.75], target: [3.6, 15.2, 1.05], span: 6.2, hidden: [], walk: true },
   { title: '餐廳', eye: [0.8, 9.45, 1.75], target: [4.1, 10.95, 0.95], span: 6.6, hidden: [], walk: true },
@@ -70,6 +71,8 @@ const ROOMS = ([
 ] as View[]).map((view): View => ({ ...view, eye: surveyed(view.eye), target: furnished(view.target) }));
 
 export const VIEWS = [...OVERALL, ...ROOMS];
+
+export const eyeOf = ({ eye, instead }: View, parking: Parking) => instead?.[parking] ?? eye;
 
 /** Button rows; `first` is the index in VIEWS of the first view. */
 export const VIEW_GROUPS = [

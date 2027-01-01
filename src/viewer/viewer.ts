@@ -1,12 +1,12 @@
 import { createCamera } from './camera';
 import type { createCanvasRenderer } from './canvasRenderer';
-import { parkCars, type Parking } from './cars';
+import { FLEET, withCars, type Fleet } from './cars';
 import { attachControls } from './controls';
-import { loadModel } from './model';
+import { loadCars, loadModel } from './model';
 import type { Model } from './refine';
 import { PLATFORMS } from './tatami';
 import type { createThreeRenderer } from './threeRenderer';
-import { layersFor, VIEWS, type LayerKey } from './views';
+import { eyeOf, layersFor, VIEWS, type LayerKey } from './views';
 import { createWalker } from './walker';
 import { createWalkMap, type WalkMap } from './walkMap';
 
@@ -22,10 +22,15 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
   const camera = createCamera();
   camera.setView(0);
   let view = 0;
-  let parking: Parking = 'garage';
+  let fleet = FLEET;
+  /** Counts the requests for cars, so that only the last one counts. */
+  let request = 0;
   let layers = layersFor(0);
+  /** The house alone, and with the cars in it. */
+  let house: Model | undefined;
   let model: Model | undefined;
   let drawCanvas: ReturnType<typeof createCanvasRenderer> | undefined;
+  let createCanvas: (() => ReturnType<typeof createCanvasRenderer>) | undefined;
   let three: ReturnType<typeof createThreeRenderer> | undefined;
   let fallingBack = false;
   let fast = false;
@@ -51,9 +56,10 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
     fallingBack = true;
     releaseThree();
     try {
-      const { createCanvasRenderer } = await import('./canvasRenderer');
+      const module = await import('./canvasRenderer');
       if (disposed) return;
-      drawCanvas = createCanvasRenderer(canvas, model, camera);
+      createCanvas = () => module.createCanvasRenderer(canvas, model!, camera);
+      drawCanvas = createCanvas();
       events.onRenderer('Canvas 柔光');
       requestDraw();
     } catch (error) {
@@ -72,7 +78,7 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
         void fallback();
       }
     } else if (drawCanvas) {
-      drawCanvas(layers, fast, night, shutter, parking);
+      drawCanvas(layers, fast, night, shutter);
       events.onReady();
     }
   }
@@ -112,8 +118,9 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
   async function start() {
     // Download the model and Three.js side by side.
     const threeModule = import('./threeRenderer').catch((error) => void console.warn(error));
-    model = await loadModel();
-    if (parking !== 'garage') parkCars(model, parking);
+    const [empty, parked] = await Promise.all([loadModel(), loadCars(fleet)]);
+    house = empty;
+    model = withCars(house, parked.cars, parked.plates);
     const module = await threeModule;
     if (disposed) return;
     mapTimer = window.setTimeout(ground, 300);
@@ -122,7 +129,7 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
       three = module.createThreeRenderer(model, camera);
       three.setNight(night);
       three.setShutter(shutter);
-      three.setParking(parking);
+      three.setCars(parked.cars, parked.plates);
       three.canvas.addEventListener('webglcontextlost', () => void fallback());
       canvas.before(three.canvas);
       events.onRenderer('Three.js');
@@ -151,23 +158,25 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
     step(start);
   }
 
-  /** Moves the cars. Nobody is left standing inside one, and who has not walked yet goes to the better spot. */
-  function parkAs(next: Parking) {
-    const { eye, driveway } = VIEWS[view];
-    const start = (parking === 'driveway' && driveway) || eye;
-    const waiting = !!driveway && camera.feet.x === start[0] && camera.feet.y === start[1];
-    parking = next;
-    if (!model) return;
-    if (waiting) camera.setView(view, next);
-    parkCars(model, next);
-    three?.setParking(next);
+  /** Changes the cars or the way they are parked. Nobody is left standing inside one, and who has not walked yet goes to the better spot. */
+  async function setFleet(next: Fleet) {
+    const turn = ++request;
+    const { cars, plates } = await loadCars(next);
+    if (turn !== request || disposed || !house) return;
+    const start = eyeOf(VIEWS[view], fleet.parking);
+    const waiting = eyeOf(VIEWS[view], next.parking) !== start && camera.feet.x === start[0] && camera.feet.y === start[1];
+    fleet = next;
+    if (waiting) camera.setView(view, next.parking);
+    model = withCars(house, cars, plates);
+    three?.setCars(cars, plates);
+    if (createCanvas) drawCanvas = createCanvas();
     requestDraw();
     // The map takes a moment, so the cars move first.
     walkMap = undefined;
     clearTimeout(mapTimer);
     mapTimer = window.setTimeout(() => {
       const { x, y, z } = camera.feet;
-      if (!ground()?.stand(x, y, z) && camera.walking) camera.setView(view, parking);
+      if (!ground()?.stand(x, y, z) && camera.walking) camera.setView(view, fleet.parking);
       requestDraw();
     }, 60);
   }
@@ -182,7 +191,7 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
     setView(index: number) {
       walker.stop();
       view = index;
-      camera.setView(index, parking);
+      camera.setView(index, fleet.parking);
       layers = layersFor(index);
       requestDraw();
     },
@@ -196,7 +205,7 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
       requestDraw();
     },
     moveShutter,
-    park: parkAs,
+    setFleet,
     walk: walker.hold,
     zoom: controls.zoom,
     setPanMode: controls.setPanMode,

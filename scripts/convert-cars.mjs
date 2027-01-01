@@ -1,7 +1,7 @@
 // Reduces the two downloaded car models to the exterior shell used by the viewer.
 //   node scripts/convert-cars.mjs <2021_volkswagen_tiguan.glb> <2022_suzuki_swift.obj>
-// Give - in place of a file to keep that car as it is in cars.bin.
-// Writes src/assets/model/cars.bin and cars.json. Sources and licences are listed in README.md.
+// Give - in place of a file to leave that car as it is.
+// Writes src/assets/model/cars/<name>.bin and .json. Sources and licences are listed in README.md.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
 import { MeshoptSimplifier } from 'meshoptimizer';
@@ -401,7 +401,7 @@ function prepare(original, car) {
 }
 
 await MeshoptSimplifier.ready;
-const chunks = [];
+let chunks = [];
 let size = 0;
 const write = (array) => {
   const bytes = Buffer.from(array.buffer, array.byteOffset, array.byteLength);
@@ -411,21 +411,11 @@ const write = (array) => {
   size += padded.length;
   return offset;
 };
-const result = [];
-const stored = (name) => new URL(`../src/assets/model/${name}`, import.meta.url);
+const stored = (name) => new URL(`../src/assets/model/cars/${name}`, import.meta.url);
 for (const car of CARS) {
-  if (car.file === '-') {
-    const data = readFileSync(stored('cars.bin'));
-    const kept = JSON.parse(readFileSync(stored('cars.json'), 'utf8')).find(({ name }) => name === car.name);
-    const copied = new Map(); // Parts can share their vertices.
-    const copy = (offset, bytes) => {
-      if (!copied.has(offset)) copied.set(offset, write(new Uint8Array(data.subarray(offset, offset + bytes))));
-      return copied.get(offset);
-    };
-    result.push({ name: car.name, parts: kept.parts.map((p) => ({ ...p, colour: (car.paint.test(p.material) && car.colour) || p.colour, position: copy(p.position, p.vertices * 6), normal: copy(p.normal, p.vertices * 3), index: copy(p.index, p.indices * 2) })) });
-    console.log(car.name, 'kept');
-    continue;
-  }
+  if (car.file === '-') continue;
+  chunks = [];
+  size = 0;
   const source = prepare(/\.obj$/i.test(car.file) ? readObj(car.file) : await read(car.file), car);
   const seen = visibleTriangles(source.positions);
   const groups = new Map();
@@ -499,30 +489,26 @@ for (const car of CARS) {
     index: write(Uint16Array.from(box.index)),
   });
   console.log(car.name, 'exterior', exterior, 'final', total);
-  result.push({ name: car.name, parts });
+  hidePlates(car, parts);
+  // The viewer can close the driver's door again, so it has to know its vertices.
+  const buffer = Buffer.concat(chunks);
+  const entry = { name: car.name, hinge: car.door?.hinge ?? car.open[0].at, angle: car.door?.angle ?? car.open[0].angle, parts };
+  for (const part of parts) sortDoor(buffer, part, entry);
+  writeFileSync(stored(`${car.name}.bin`), buffer);
+  writeFileSync(stored(`${car.name}.json`), JSON.stringify(entry, null, 1) + '\n');
+  console.log('bytes', size);
 }
-// Moves the triangles of the old plates into a painted part of their own, which shares the vertices.
-for (const car of CARS) {
-  const { parts } = result.find(({ name }) => name === car.name);
+
+/** Moves the triangles of the old plates into a painted part of their own, which shares the vertices. */
+function hidePlates(car, parts) {
   const part = car.blank && parts.find(({ material }) => material === car.blank.material);
-  if (!part) continue;
+  if (!part) return;
   const data = Buffer.concat(chunks);
   const index = Array.from({ length: part.indices }, (_, i) => data.readUInt16LE(part.index + i * 2));
   const onPlate = (v) => car.blank.on([0, 2].map((k) => data.readInt16LE(part.position + v * 6 + k) / 5000));
   const plate = index.map((_, i) => [0, 1, 2].every((k) => onPlate(index[i - (i % 3) + k])));
   const [moved, rest] = [true, false].map((side) => Uint16Array.from(index.filter((_, i) => plate[i] === side)));
-  if (!moved.length) continue;
+  if (!moved.length) return;
   parts.push({ ...part, material: 'Panel_paint', colour: car.colour, indices: moved.length, index: write(moved) });
   Object.assign(part, { indices: rest.length, index: write(rest) });
 }
-// The viewer can close the driver's doors again, so it has to know their vertices.
-const buffer = Buffer.concat(chunks);
-for (const car of CARS) {
-  const entry = result.find(({ name }) => name === car.name);
-  entry.hinge = car.door?.hinge ?? car.open[0].at;
-  entry.angle = car.door?.angle ?? car.open[0].angle;
-  for (const part of entry.parts) sortDoor(buffer, part, entry);
-}
-writeFileSync(stored('cars.bin'), buffer);
-writeFileSync(stored('cars.json'), JSON.stringify(result, null, 1) + '\n');
-console.log('bytes', size);

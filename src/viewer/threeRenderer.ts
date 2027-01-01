@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type { Camera } from './camera';
-import { carColour, placePlates, type CarPart, type Parking } from './cars';
+import { carColour, type CarMesh, type CarPart, type PlacedPlate } from './cars';
 import { createIndoorLight } from './indoorLight';
 import { isGlowing } from './lamps';
 import { drawPlate } from './plates';
@@ -64,7 +64,7 @@ function carMaterial(part: CarPart, envMap: T.Texture) {
 
 /** WebGL renderer with soft shadows. */
 export function createThreeRenderer(model: Model, camera: Camera) {
-  const { points, faces, parts, stone, cars } = model;
+  const { points, faces, parts, stone } = model;
   const canvas = document.createElement('canvas');
   canvas.className = 'pointer-events-none fixed inset-0 h-full w-full';
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -156,41 +156,60 @@ diffuseColor.a=.76+.06*ripple;
     scene.add(mesh);
   }
 
-  meshes.cars = new T.Group();
-  for (const { part, positions, normals, indices } of cars) {
-    const geometry = new T.BufferGeometry();
-    geometry.setAttribute('position', new T.BufferAttribute(positions, 3));
-    geometry.setAttribute('normal', new T.BufferAttribute(normals, 3));
-    geometry.setIndex(new T.BufferAttribute(indices, 1));
-    const mesh = new T.Mesh(geometry, carMaterial(part, reflections));
-    mesh.castShadow = mesh.receiveShadow = true;
-    meshes.cars.add(mesh);
-  }
-  const shells = [...meshes.cars.children] as T.Mesh[];
-  const plates: T.Mesh[] = [];
-  for (const { text, corners, normal } of placePlates('garage')) {
-    const geometry = new T.BufferGeometry();
-    geometry.setAttribute('position', new T.Float32BufferAttribute(corners.flat(), 3));
-    geometry.setAttribute('normal', new T.Float32BufferAttribute([...normal, ...normal, ...normal, ...normal], 3));
-    geometry.setAttribute('uv', new T.Float32BufferAttribute([0, 1, 1, 1, 1, 0, 0, 0], 2));
-    geometry.setIndex([0, 2, 1, 0, 3, 2]);
-    const map = new T.CanvasTexture(drawPlate(text));
-    map.colorSpace = T.SRGBColorSpace;
-    map.anisotropy = 8;
-    const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({ map, color: 0xd8d8d8, alphaTest: 0.5, side: T.DoubleSide, roughness: 0.5 }));
-    mesh.receiveShadow = true;
-    meshes.cars.add(mesh);
-    plates.push(mesh);
-  }
-  scene.add(meshes.cars);
+  const garage = new T.Group();
+  meshes.cars = garage;
+  scene.add(garage);
 
-  const lit = new Set<T.Material>();
-  scene.traverse((object) => {
-    if (object instanceof T.Mesh) lit.add(object.material);
-  });
-  for (const each of lit) indoor.apply(each);
   /** Materials that mirror the sky, with how much of it they show by day. */
-  const mirrors = [...lit].filter((each) => each instanceof T.MeshStandardMaterial && !!each.envMap).map((each) => ({ each: each as T.MeshStandardMaterial, day: (each as T.MeshStandardMaterial).envMapIntensity }));
+  let mirrors: { each: T.MeshStandardMaterial; day: number }[] = [];
+  /** Lets the light indoors reach new materials. */
+  function light(root: T.Object3D) {
+    const lit = new Set<T.Material>();
+    root.traverse((object) => {
+      if (object instanceof T.Mesh) lit.add(object.material);
+    });
+    for (const each of lit) {
+      indoor.apply(each);
+      if (each instanceof T.MeshStandardMaterial && each.envMap) mirrors.push({ each, day: each.envMapIntensity });
+    }
+  }
+  light(scene);
+
+  /** Replaces the cars. */
+  function setCars(cars: CarMesh[], plates: PlacedPlate[]) {
+    for (const old of [...garage.children] as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[]) {
+      garage.remove(old);
+      old.geometry.dispose();
+      old.material.map?.dispose();
+      old.material.dispose();
+      mirrors = mirrors.filter(({ each }) => each !== old.material);
+    }
+    for (const { part, positions, normals, indices } of cars) {
+      const geometry = new T.BufferGeometry();
+      geometry.setAttribute('position', new T.BufferAttribute(positions, 3));
+      geometry.setAttribute('normal', new T.BufferAttribute(normals, 3));
+      geometry.setIndex(new T.BufferAttribute(indices, 1));
+      const mesh = new T.Mesh(geometry, carMaterial(part, reflections));
+      mesh.castShadow = mesh.receiveShadow = true;
+      garage.add(mesh);
+    }
+    for (const { text, corners, normal } of plates) {
+      const geometry = new T.BufferGeometry();
+      geometry.setAttribute('position', new T.Float32BufferAttribute(corners.flat(), 3));
+      geometry.setAttribute('normal', new T.Float32BufferAttribute([...normal, ...normal, ...normal, ...normal], 3));
+      geometry.setAttribute('uv', new T.Float32BufferAttribute([0, 1, 1, 1, 1, 0, 0, 0], 2));
+      geometry.setIndex([0, 2, 1, 0, 3, 2]);
+      const map = new T.CanvasTexture(drawPlate(text));
+      map.colorSpace = T.SRGBColorSpace;
+      map.anisotropy = 8;
+      const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({ map, color: 0xd8d8d8, alphaTest: 0.5, side: T.DoubleSide, roughness: 0.5 }));
+      mesh.receiveShadow = true;
+      garage.add(mesh);
+    }
+    light(garage);
+    mirror();
+    renderer.shadowMap.needsUpdate = true;
+  }
 
   const sky = new T.HemisphereLight(0xe6f1ff, 0xffe3ca, 1.36);
   sky.position.set(0, 0, 1);
@@ -209,6 +228,8 @@ diffuseColor.a=.76+.06*ripple;
   scene.add(sky, sun, sun.target, ambient);
 
   let night = false;
+  /** There is little to mirror at night. */
+  const mirror = () => mirrors.forEach(({ each, day }) => (each.envMapIntensity = night ? day * 0.12 : day));
   /** Swaps the sun for the moon, which stands in the same place, and lights the lamps. */
   function setNight(on: boolean) {
     night = on;
@@ -220,7 +241,7 @@ diffuseColor.a=.76+.06*ripple;
     ambient.color.set(on ? 0x7f95c0 : 0xfffaf4);
     ambient.intensity = on ? 0.16 : 0.68;
     fog.color.set(on ? 0x1b2740 : 0xd9e4ea);
-    for (const { each, day } of mirrors) each.envMapIntensity = on ? day * 0.12 : day;
+    mirror();
     // Against the dark outside, the panes must not catch the lamplight like a wall.
     for (const each of glazing) each.color.set(on ? 0x4a5f8c : 0xffffff);
     indoor.setNight(on);
@@ -238,20 +259,6 @@ diffuseColor.a=.76+.06*ripple;
     }
   }
   setShutter(0);
-
-  /** Shows the cars where `parkCars` has put them in the model. */
-  function setParking(parking: Parking) {
-    placePlates(parking).forEach(({ corners, normal }, i) => {
-      const { position, normal: normals } = plates[i].geometry.attributes as Record<string, T.BufferAttribute>;
-      position.set(corners.flat());
-      normals.set([...normal, ...normal, ...normal, ...normal]);
-    });
-    for (const { geometry } of [...shells, ...plates]) {
-      geometry.attributes.position.needsUpdate = geometry.attributes.normal.needsUpdate = true;
-      geometry.computeBoundingSphere();
-    }
-    renderer.shadowMap.needsUpdate = true;
-  }
 
   let shadowKey = '';
   function render(show: Layers) {
@@ -290,7 +297,7 @@ diffuseColor.a=.76+.06*ripple;
     render,
     setNight,
     setShutter,
-    setParking,
+    setCars,
     setHeights: (map: WalkMap) => indoor.setHeights(map),
     dispose() {
       indoor.dispose();

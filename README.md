@@ -1,6 +1,6 @@
 # 住宅改造模型
 
-[開啟 V50 互動模型](https://thlintw.github.io/neisi-house-model-view/?v=50) · [原始平面圖](references/plans/floors.jpeg) · [街景影片預覽](references/street/preview.mp4)
+[開啟 V51 互動模型](https://thlintw.github.io/neisi-house-model-view/?v=51) · [原始平面圖](references/plans/floors.jpeg) · [街景影片預覽](references/street/preview.mp4)
 
 ## 參考資料
 
@@ -25,7 +25,7 @@
 | [V8](models/Neisi_V8.blend) | 左側停車與封樓板 |
 | [V12](models/Neisi_V12.blend) | 取消玄關後的配置 |
 | [V15](models/Neisi_V15.blend) · [V16](models/Neisi_V16.blend) | 後期外觀與網頁模型基底 |
-| [V50](src) | 現行互動版。依現場實際尺寸調整比例、Three.js 渲染、階梯形屋頂、女兒牆接合、玻璃磚、淺木門、前院右側的矮圍牆與龍舌蘭盆栽花台、車庫兩台車與後牆收納、一二樓室內隔間、二樓白框窗、正面漆白磨石子外牆、全面寬半庭院深的遮陽板、右側 L 型廚房、美背中島與餐廳、廚房磁磚牆與開放層架、客廳 L 型沙發與木格柵牆、餐廳電器櫃與冰箱、依實景照推估的兩側與後方窗戶（含封起的冷氣孔）、餐廳與走道長牆的三聯山海畫、編織圓盤與植物小畫、一樓左側孝親房（經更衣間通往餐廳與廚房）、後方洗衣晾衣間（洗衣機與烘衣機疊放、升降曬衣架、窗下折衣台與矮凳、左側通往後院的後門）與轉角 L 型儲藏貨架、更衣間與無障礙乾濕分離浴廁、二樓前側兩套日式洗面所與浴廁（右側屬主臥，左側共用）、二樓左側音樂閱讀區（架高榻榻米、書牆、電鋼琴與大提琴）、二樓前方右側的日式簡約主臥（L 型榻榻米臥榻與衣櫃）、二樓樓梯口通往左側的圓拱門、各空間 1.6 m 眼高的步行導覽、室內柔光與窗外日光、日夜切換（夜間點亮各盞燈，庭院與陽台有戶外燈）、可開關的車庫鐵捲門、可切換的停車方式（兩台都停車庫，或 Tiguan 停車庫、Swift 車頭朝外停車道）、二樓前方左側的書房（冷氣孔下的大鐵架與旁邊掛旗子的工作台、靠浴室牆的電腦桌、垂直牆面當隔間的長鐵架、門邊靠牆的抽屜櫃與右側小書桌）、有電視、沙發與雙人書桌的多功能區與後方兩間女兒房（左草綠、右粉藍）、樓梯下儲藏室、通往頂樓的樓梯、照現況造型的單斜頂屋突與內縮 30 cm 的灰白女兒牆在網頁執行時套用，未回寫 V16 Blender 檔 |
+| [V51](src) | 現行互動版。依現場實際尺寸調整比例、Three.js 渲染、階梯形屋頂、女兒牆接合、玻璃磚、淺木門、前院右側的矮圍牆與龍舌蘭盆栽花台、車庫兩台車與後牆收納、一二樓室內隔間、二樓白框窗、正面漆白磨石子外牆、全面寬半庭院深的遮陽板、右側 L 型廚房、美背中島與餐廳、廚房磁磚牆與開放層架、客廳 L 型沙發與木格柵牆、餐廳電器櫃與冰箱、依實景照推估的兩側與後方窗戶（含封起的冷氣孔）、餐廳與走道長牆的三聯山海畫、編織圓盤與植物小畫、一樓左側孝親房（經更衣間通往餐廳與廚房）、後方洗衣晾衣間（洗衣機與烘衣機疊放、升降曬衣架、窗下折衣台與矮凳、左側通往後院的後門）與轉角 L 型儲藏貨架、更衣間與無障礙乾濕分離浴廁、二樓前側兩套日式洗面所與浴廁（右側屬主臥，左側共用）、二樓左側音樂閱讀區（架高榻榻米、書牆、電鋼琴與大提琴）、二樓前方右側的日式簡約主臥（L 型榻榻米臥榻與衣櫃）、二樓樓梯口通往左側的圓拱門、各空間 1.6 m 眼高的步行導覽、室內柔光與窗外日光、日夜切換（夜間點亮各盞燈，庭院與陽台有戶外燈）、可開關的車庫鐵捲門、可分別選擇左右兩台車（Tiguan、Swift、Solterra、M5 Touring、bZ4X Touring）與停車方式（車庫雙車、車庫車道各一、車道雙車）、二樓前方左側的書房（冷氣孔下的大鐵架與旁邊掛旗子的工作台、靠浴室牆的電腦桌、垂直牆面當隔間的長鐵架、門邊靠牆的抽屜櫃與右側小書桌）、有電視、沙發與雙人書桌的多功能區與後方兩間女兒房（左草綠、右粉藍）、樓梯下儲藏室、通往頂樓的樓梯、照現況造型的單斜頂屋突與內縮 30 cm 的灰白女兒牆在網頁執行時套用，未回寫 V16 Blender 檔 |
 
 下載 .blend 請開啟檔案頁並選 Download raw file。
 
@@ -59,13 +59,13 @@ pnpm preview   # 預覽 build 結果
 
 右側外牆全長 1510，左側後方比右側多出 140。牆面與家具在各檔案裡仍用最初推估的座標，載入時由 src/viewer/survey.ts 對到實際位置：牆面依對照表伸縮，家具盡量維持原尺寸，差距由走道與層架吸收。木地板、車輛、車庫前的木天花，以及頂樓樓梯與屋突（src/viewer/rooftop.ts）直接使用實際座標。再量到新尺寸時，修改該檔的對照表。
 
-cars.bin 與 cars.json 是車庫兩台車的外殼，由下載的 GLB 或 OBJ 打開駕駛座車門、移除看不到的內裝並減面而成。兩台都停車庫時，副駕側後照鏡離牆約 5 cm；Swift 停車道時，兩台車的車門由網頁轉回關上。兩種位置都在 src/viewer/cars.ts。原檔不在 repo 內，重新產生的指令如下。
+src/assets/model/cars/ 裡每台車各有一個 .bin 與 .json，是由下載的 GLB 或 OBJ 打開駕駛座車門、移除看不到的內裝並減面而成的外殼，網頁選到那台車才會下載。停放位置依車長與車寬在 src/viewer/cars.ts 計算：停在車庫時，副駕側後照鏡離牆約 5 cm，車門開到不碰到另一台車為止；其他停法由網頁把車門轉回關上。Tiguan 與 Swift 可用下列指令重新產生，Solterra、M5 與 bZ4X 由這支程式較早的版本產生。原檔不在 repo 內。
 
 ```sh
 node scripts/convert-cars.mjs 2021_volkswagen_tiguan.glb 2022_suzuki_swift.obj
 ```
 
-只換其中一台時，另一台的檔名改寫成 `-`，就會沿用 cars.bin 裡現有的資料。
+只換其中一台時，另一台的檔名改寫成 `-`，就會保留現有的檔案。
 
 kitchen.bin 與 kitchen.json 是一樓右側廚房的模組櫃，取自 projectktpe-web-svelte 的目錄模型 source_20261104.glb，尺寸未更動。排列方式在 src/viewer/kitchen.ts，中島為美背中島（背面一整片 18 mm 背板），抽油煙機與冰箱為示意，窗戶位置依實景照的磁磚格數推估。重新產生的指令如下。
 
@@ -77,6 +77,9 @@ node scripts/convert-kitchen.mjs <projectktpe-web-svelte>/static/models/source_2
 | --- | --- | --- | --- |
 | [2021 Volkswagen Tiguan](https://sketchfab.com/3d-models/2021-volkswagen-tiguan-1a027a22e1ca474ca156376dc92b098b) | 4511 × 1859 × 1675 mm（R-Line） | [BloxBloger](https://sketchfab.com/BloxBloger) | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，限非商業使用 |
 | [2022 Suzuki Swift](https://sketchfab.com/3d-models/none-ee9bcbc912e6455cbe10a63ff89edd0a) | 3840 × 1735 × 1495 mm | [tonielpro520](https://sketchfab.com/tonielpro520) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Subaru Solterra](https://sketchfab.com/3d-models/subaru-solterra-c4ed11fadbc0448082a95dabea5894bf) | 4690 × 1860 × 1650 mm | [Nieve5677](https://sketchfab.com/niev) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [2025 BMW M5 Touring (G99)](https://sketchfab.com/3d-models/2025-bmw-m5-g99-touring-8ec29db93e764b3dbd39aef896547d91) | 5096 × 1970 × 1516 mm | [007](https://sketchfab.com/tangwang920) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Toyota bZ4X Touring (2026)](https://sketchfab.com/3d-models/none-6cb01379a1674e0ab08a4cc45fb75b04) | 4830 × 1860 × 1675 mm | [BMW'S Lost Proxy](https://sketchfab.com/Bmws_Lost_Proxy) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 推送到 main 後，GitHub Actions 會執行 build 並將 dist/ 部署到 GitHub Pages。網頁需經由伺服器開啟，直接雙擊 HTML 檔無法載入。
 

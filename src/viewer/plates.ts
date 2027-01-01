@@ -1,3 +1,5 @@
+import type { CarName } from './cars.ts';
+
 /** A plate in its car's own coordinates: middle, and how far it leans back per metre of height. */
 interface Mount {
   y: number;
@@ -8,10 +10,24 @@ interface Mount {
 /** Taiwanese plates of 2012: 380 x 160 mm, characters of 45 x 90 mm in steps of 50 mm. */
 export const PLATE = { width: 0.38, height: 0.16 };
 
-export const PLATES: Record<string, { text: string; mounts: Mount[] }> = {
-  tiguan: { text: 'DCB-9876', mounts: [{ y: -2.251, z: 0.59, lean: 0 }, { y: 2.164, z: 0.817, lean: 0 }] },
-  swift: { text: 'DEF-5566', mounts: [{ y: -1.92, z: 0.485, lean: 0 }, { y: 1.886, z: 0.472, lean: 0.18 }] },
+/** Front and rear plate of each car. */
+export const MOUNTS: Record<CarName, Mount[]> = {
+  tiguan: [{ y: -2.251, z: 0.59, lean: 0 }, { y: 2.164, z: 0.817, lean: 0 }],
+  swift: [{ y: -1.92, z: 0.485, lean: 0 }, { y: 1.886, z: 0.472, lean: 0.18 }],
+  solterra: [{ y: -2.306, z: 0.545, lean: 0 }, { y: 2.267, z: 0.92, lean: 0.2 }],
+  m5: [{ y: -2.526, z: 0.62, lean: 0 }, { y: 2.398, z: 0.79, lean: 0.2 }],
+  bz4x: [{ y: -2.413, z: 0.585, lean: 0 }, { y: 2.331, z: 0.855, lean: 0.2 }],
 };
+
+const TEXTS = ['DCB-9876', 'DEF-5566'];
+const OWN: Partial<Record<CarName, string>> = { tiguan: TEXTS[0], swift: TEXTS[1] };
+
+/** Plates of the left and right car. Two cars have their own; the others get what is left, so that no plate is there twice. */
+export function platesFor(left: CarName, right: CarName) {
+  const other = (text: string) => TEXTS.find((each) => each !== text)!;
+  const first = OWN[left] ?? (OWN[right] ? other(OWN[right]) : TEXTS[0]);
+  return [first, other(first)];
+}
 
 type Glyph = (ctx: CanvasRenderingContext2D) => void;
 

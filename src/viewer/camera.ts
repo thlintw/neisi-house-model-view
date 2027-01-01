@@ -1,6 +1,6 @@
 import { add, clamp, cross, len, mul, sub, type Vec3 } from './math';
 import type { Parking } from './cars';
-import { VIEWS } from './views';
+import { eyeOf, VIEWS } from './views';
 import type { Feet, WalkMap } from './walkMap';
 
 /** Eyes of the walking person above the floor. */
@@ -19,7 +19,7 @@ export function createCamera() {
 
   function setView(index: number, parking: Parking = 'garage') {
     const chosen = VIEWS[index];
-    view = { ...chosen, eye: (parking === 'driveway' && chosen.driveway) || chosen.eye };
+    view = { ...chosen, eye: eyeOf(chosen, parking) };
     target = [...view.target];
     const offset = sub(view.eye, target);
     distance = len(offset);

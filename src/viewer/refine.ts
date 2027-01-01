@@ -1,5 +1,4 @@
 import { canopy } from './canopy.ts';
-import { carFaces, type CarMesh } from './cars.ts';
 import { dining, diningHung } from './dining.ts';
 import { elders, eldersCeiling } from './elders.ts';
 import { storage } from './furniture.ts';
@@ -37,8 +36,6 @@ export interface Model {
   parts: Record<string, [number, number]>;
   /** A 1 for each triangle of the terrazzo walls. */
   stone: Uint8Array;
-  /** Smooth, indexed version of the 'cars' part. */
-  cars: CarMesh[];
 }
 
 // Triangle ranges of the V16 mesh, as offsets into its face array.
@@ -52,8 +49,8 @@ const V16_PARTS: Record<string, [number, number]> = {
 /** First triangles of the boxes for the roof slab, where the roof part begins, for the parapets on three sides, which rooftop.ts replaces, and for the finish. */
 const [SLAB, PARAPETS, FINISH] = [43040, 43312, 43348];
 
-/** Applies the V18 building changes, the V19 planting, the V21 cars and the V22 interior, V23 windows and V25 kitchen to the V16 mesh. */
-export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[], kitchenData: KitchenData, kitchenBuffer: ArrayBuffer): Model {
+/** Applies the V18 building changes, the V19 planting, the V22 interior, V23 windows and V25 kitchen to the V16 mesh. */
+export function refine(source: Float32Array, faces: Uint32Array, kitchenData: KitchenData, kitchenBuffer: ArrayBuffer): Model {
   // Give every triangle its own vertices so they can be moved independently.
   let points = new Float32Array((faces.length / 4) * 9);
   let cursor = 0;
@@ -123,9 +120,8 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
   fitted.push({ from: 0, to: points.length + vertices.length, place: surveyed });
   const build = (patch: Patch) => append(patch, surveyed);
   const furnish = (patch: Patch) => append(patch, furnished);
-  // The cars are parked by the measured garage, and the floor boards are laid in measured rooms.
+  // The floor boards are laid in measured rooms.
   const keep = (patch: Patch) => append(patch, (point) => point);
-  const vehicles = keep(carFaces(cars));
   const yard = frontGarden();
   const rooms = interior();
   const top = rooftop();
@@ -177,7 +173,6 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     livingUpper: [...furnish(upperSuites()), ...furnish(tatami()), ...furnish(master()), ...furnish(upperRooms()), ...furnish(music()), ...furnish(lounge()), ...furnish(workshop()), ...furnish(rightStudy())],
     canopy: build(canopy()),
     plants: [...keep(agaves(points, faces)), ...build(outside.garden)],
-    cars: vehicles,
     fence: keep(yard.wall),
   };
   const extended = new Float32Array(points.length + vertices.length);
@@ -202,6 +197,7 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     else if (name === 'upper') segment(name, [a, 9440], [9656, 9776], [10280, 10292], [17492, 17864], [34664, 35372], [42572, 42944]);
     else if (name === 'rear') continue;
     // The V35 sunshade replaces the canopy over the garage entrance.
+    // cars.ts parks other cars in place of those of V16.
     else if (name === 'cars' || name === 'canopy') segment(name);
     // The tree and the pots at the left. The gravel garden at the right made way for the wall and the bed.
     else if (name === 'plants') segment(name, [55932, 71736], [80496, 82968]);
@@ -249,5 +245,5 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
   }
   const stone = paintFront(points, result, parts);
   for (const { from, to, place } of fitted) for (let i = from; i < to; i += 3) points.set(place([points[i], points[i + 1], points[i + 2]]), i);
-  return { points, faces: result, parts, stone, cars };
+  return { points, faces: result, parts, stone };
 }

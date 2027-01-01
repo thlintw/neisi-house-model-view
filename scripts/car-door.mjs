@@ -243,7 +243,7 @@ export function sortDoor(buffer, part, { hinge, angle }) {
     const [dx, dy] = [x - hinge[0], y - hinge[1]];
     const [u, w] = [hinge[0] + dx * cos - dy * sin, hinge[1] + dx * sin + dy * cos];
     const piece = fits.get(find(v)) ?? { inside: true, out: false };
-    piece.inside &&= u > 0.5 && u < 1.06 && w > -0.9 && w < 0.46 && z > 0.26;
+    piece.inside &&= u > 0.5 && u < 1.1 && w > hinge[1] - 0.04 && w < hinge[1] + 1.32 && z > 0.26;
     piece.out ||= x > 0.87;
     fits.set(find(v), piece);
   });

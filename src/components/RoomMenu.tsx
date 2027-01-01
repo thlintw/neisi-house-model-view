@@ -1,6 +1,7 @@
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 import { VIEW_GROUPS } from '../viewer/views';
+import { Chevron } from './Chevron';
 import { ToolButton } from './ToolButton';
 
 const [, ROOMS] = VIEW_GROUPS;
@@ -12,6 +13,8 @@ interface Props {
   onSelect: (index: number) => void;
   /** Shown next to the button. */
   children?: JSX.Element;
+  /** Shown below the row, like the grid. */
+  panels?: JSX.Element;
 }
 
 /** Room views: a button below the title that opens a grid. */
@@ -22,9 +25,7 @@ export function RoomMenu(props: Props) {
         <div class="panel pointer-events-auto p-1">
           <ToolButton class="flex min-h-9 items-center gap-1.5 px-3 text-[15px] font-bold max-wide:px-2.5 max-wide:text-[13px]" expanded={props.open} controls="room-menu" onClick={() => props.onToggle()}>
             看房間
-            <svg viewBox="0 0 24 24" class={['size-3.5 transition-transform', props.open && 'rotate-180']} fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5 9l7 7 7-7" />
-            </svg>
+            <Chevron up={props.open} />
           </ToolButton>
         </div>
         {props.children}
@@ -40,6 +41,7 @@ export function RoomMenu(props: Props) {
           </For>
         </div>
       </Show>
+      {props.panels}
     </div>
   );
 }
