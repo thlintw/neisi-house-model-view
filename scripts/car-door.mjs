@@ -218,3 +218,45 @@ export function openDoor({ positions, normals, triangleMaterial, objects }, { ou
     objects: body.object.concat(door.object),
   };
 }
+
+/** Moves the vertices of the open driver's door to the end of a finished part, and stores the first of them as `door`. */
+export function sortDoor(buffer, part, { hinge, angle }) {
+  const { vertices, indices } = part;
+  delete part.door;
+  const position = Array.from({ length: vertices }, (_, v) => [0, 1, 2].map((k) => buffer.readInt16LE(part.position + v * 6 + k * 2)));
+  const normal = Array.from({ length: vertices }, (_, v) => [0, 1, 2].map((k) => buffer.readInt8(part.normal + v * 3 + k)));
+  const index = Array.from({ length: indices }, (_, i) => buffer.readUInt16LE(part.index + i * 2));
+  const parent = position.map((_, v) => v);
+  const find = (v) => {
+    while (parent[v] !== v) v = parent[v] = parent[parent[v]];
+    return v;
+  };
+  const same = new Map();
+  position.forEach((p, v) => (same.has(p.join()) ? (parent[find(v)] = find(same.get(p.join()))) : same.set(p.join(), v)));
+  index.forEach((v, i) => (parent[find(v)] = find(index[i - (i % 3)])));
+
+  // A connected piece is part of the door when it lies in the doorway once it is turned back, and sticks out now.
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  const fits = new Map();
+  position.forEach((p, v) => {
+    const [x, y, z] = p.map((n) => n / 5000);
+    const [dx, dy] = [x - hinge[0], y - hinge[1]];
+    const [u, w] = [hinge[0] + dx * cos - dy * sin, hinge[1] + dx * sin + dy * cos];
+    const piece = fits.get(find(v)) ?? { inside: true, out: false };
+    piece.inside &&= u > 0.5 && u < 1.06 && w > -0.9 && w < 0.46 && z > 0.26;
+    piece.out ||= x > 0.87;
+    fits.set(find(v), piece);
+  });
+  const isDoor = position.map((_, v) => fits.get(find(v)).inside && fits.get(find(v)).out);
+  const order = [false, true].flatMap((side) => position.map((_, v) => v).filter((v) => isDoor[v] === side));
+  const first = isDoor.filter((door) => !door).length;
+  if (first === vertices) return;
+  const moved = [];
+  order.forEach((v, to) => {
+    moved[v] = to;
+    position[v].forEach((n, k) => buffer.writeInt16LE(n, part.position + to * 6 + k * 2));
+    normal[v].forEach((n, k) => buffer.writeInt8(n, part.normal + to * 3 + k));
+  });
+  index.forEach((v, i) => buffer.writeUInt16LE(moved[v], part.index + i * 2));
+  part.door = first;
+}

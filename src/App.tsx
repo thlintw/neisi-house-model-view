@@ -3,6 +3,7 @@ import { Header } from './components/Header';
 import { Hint } from './components/Hint';
 import { LayerPanel } from './components/LayerPanel';
 import { NightToggle } from './components/NightToggle';
+import { ParkingToggle } from './components/ParkingToggle';
 import { RoomMenu } from './components/RoomMenu';
 import { ShutterToggle } from './components/ShutterToggle';
 import { Toolbar } from './components/Toolbar';
@@ -22,6 +23,7 @@ export function App() {
   const [roomsOpen, setRoomsOpen] = createSignal(false);
   const [night, setNight] = createSignal(false);
   const [shut, setShut] = createSignal(false);
+  const [outside, setOutside] = createSignal(false);
   const walking = () => !!VIEWS[active()].walk;
   const [layers, setLayers] = createStore(layersFor(0));
 
@@ -52,6 +54,11 @@ export function App() {
     const closed = !shut();
     setShut(closed);
     viewer?.moveShutter(closed);
+  }
+  function toggleParking() {
+    const next = !outside();
+    setOutside(next);
+    viewer?.park(next ? 'driveway' : 'garage');
   }
   function setPanMode(on: boolean) {
     setPanning(on);
@@ -117,6 +124,7 @@ export function App() {
       >
         <NightToggle night={night()} onToggle={toggleNight} />
         <ShutterToggle closed={shut()} onToggle={toggleShutter} />
+        <ParkingToggle outside={outside()} onToggle={toggleParking} />
       </RoomMenu>
       <LayerPanel open={panelOpen()} layers={layers} onToggle={toggleLayer} />
       <div role="status" class="panel fixed top-1/2 left-1/2 max-w-[90vw] -translate-x-1/2 -translate-y-1/2 p-4 empty:hidden">

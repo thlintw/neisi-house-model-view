@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type { Camera } from './camera';
-import { carColour, placePlates, type CarPart } from './cars';
+import { carColour, placePlates, type CarPart, type Parking } from './cars';
 import { createIndoorLight } from './indoorLight';
 import { isGlowing } from './lamps';
 import { drawPlate } from './plates';
@@ -166,7 +166,9 @@ diffuseColor.a=.76+.06*ripple;
     mesh.castShadow = mesh.receiveShadow = true;
     meshes.cars.add(mesh);
   }
-  for (const { text, corners, normal } of placePlates()) {
+  const shells = [...meshes.cars.children] as T.Mesh[];
+  const plates: T.Mesh[] = [];
+  for (const { text, corners, normal } of placePlates('garage')) {
     const geometry = new T.BufferGeometry();
     geometry.setAttribute('position', new T.Float32BufferAttribute(corners.flat(), 3));
     geometry.setAttribute('normal', new T.Float32BufferAttribute([...normal, ...normal, ...normal, ...normal], 3));
@@ -178,6 +180,7 @@ diffuseColor.a=.76+.06*ripple;
     const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({ map, color: 0xd8d8d8, alphaTest: 0.5, side: T.DoubleSide, roughness: 0.5 }));
     mesh.receiveShadow = true;
     meshes.cars.add(mesh);
+    plates.push(mesh);
   }
   scene.add(meshes.cars);
 
@@ -236,6 +239,20 @@ diffuseColor.a=.76+.06*ripple;
   }
   setShutter(0);
 
+  /** Shows the cars where `parkCars` has put them in the model. */
+  function setParking(parking: Parking) {
+    placePlates(parking).forEach(({ corners, normal }, i) => {
+      const { position, normal: normals } = plates[i].geometry.attributes as Record<string, T.BufferAttribute>;
+      position.set(corners.flat());
+      normals.set([...normal, ...normal, ...normal, ...normal]);
+    });
+    for (const { geometry } of [...shells, ...plates]) {
+      geometry.attributes.position.needsUpdate = geometry.attributes.normal.needsUpdate = true;
+      geometry.computeBoundingSphere();
+    }
+    renderer.shadowMap.needsUpdate = true;
+  }
+
   let shadowKey = '';
   function render(show: Layers) {
     const { eye, U } = camera.basis();
@@ -273,6 +290,7 @@ diffuseColor.a=.76+.06*ripple;
     render,
     setNight,
     setShutter,
+    setParking,
     setHeights: (map: WalkMap) => indoor.setHeights(map),
     dispose() {
       indoor.dispose();

@@ -18,7 +18,7 @@ interface Props {
 export function RoomMenu(props: Props) {
   return (
     <div class="pointer-events-none fixed top-[78px] left-[18px] flex w-[360px] max-w-[calc(100vw-16px)] flex-col items-start gap-1.5 max-wide:top-[58px] max-wide:left-2">
-      <div class="flex gap-1.5">
+      <div class="flex w-max max-w-[calc(100vw-16px)] flex-wrap gap-1.5">
         <div class="panel pointer-events-auto p-1">
           <ToolButton class="flex min-h-9 items-center gap-1.5 px-3 text-[15px] font-bold max-wide:px-2.5 max-wide:text-[13px]" expanded={props.open} controls="room-menu" onClick={() => props.onToggle()}>
             看房間

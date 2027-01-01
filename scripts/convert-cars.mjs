@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
 import { MeshoptSimplifier } from 'meshoptimizer';
-import { openDoor, pieces } from './car-door.mjs';
+import { openDoor, pieces, sortDoor } from './car-door.mjs';
 
 const CARS = [
   // Published size in metres, width without mirrors; rear: materials that only occur at the back of the car.
@@ -417,7 +417,11 @@ for (const car of CARS) {
   if (car.file === '-') {
     const data = readFileSync(stored('cars.bin'));
     const kept = JSON.parse(readFileSync(stored('cars.json'), 'utf8')).find(({ name }) => name === car.name);
-    const copy = (offset, bytes) => write(new Uint8Array(data.subarray(offset, offset + bytes)));
+    const copied = new Map(); // Parts can share their vertices.
+    const copy = (offset, bytes) => {
+      if (!copied.has(offset)) copied.set(offset, write(new Uint8Array(data.subarray(offset, offset + bytes))));
+      return copied.get(offset);
+    };
     result.push({ name: car.name, parts: kept.parts.map((p) => ({ ...p, colour: (car.paint.test(p.material) && car.colour) || p.colour, position: copy(p.position, p.vertices * 6), normal: copy(p.normal, p.vertices * 3), index: copy(p.index, p.indices * 2) })) });
     console.log(car.name, 'kept');
     continue;
@@ -511,6 +515,14 @@ for (const car of CARS) {
   parts.push({ ...part, material: 'Panel_paint', colour: car.colour, indices: moved.length, index: write(moved) });
   Object.assign(part, { indices: rest.length, index: write(rest) });
 }
-writeFileSync(stored('cars.bin'), Buffer.concat(chunks));
+// The viewer can close the driver's doors again, so it has to know their vertices.
+const buffer = Buffer.concat(chunks);
+for (const car of CARS) {
+  const entry = result.find(({ name }) => name === car.name);
+  entry.hinge = car.door?.hinge ?? car.open[0].at;
+  entry.angle = car.door?.angle ?? car.open[0].angle;
+  for (const part of entry.parts) sortDoor(buffer, part, entry);
+}
+writeFileSync(stored('cars.bin'), buffer);
 writeFileSync(stored('cars.json'), JSON.stringify(result, null, 1) + '\n');
 console.log('bytes', size);

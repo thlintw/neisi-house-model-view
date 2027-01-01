@@ -208,7 +208,7 @@ export function createIndoorLight(model: Model) {
     return texture;
   }
 
-  /** Works out the light of the lamps once, when it is first needed. */
+  /** Works out the light of the lamps when it is first needed for these heights. */
   function lightLamps() {
     if (uniforms.uNight.value && heights) uniforms.uPools.value ??= mapTexture(lampLight(model, heights));
   }
@@ -229,6 +229,9 @@ export function createIndoorLight(model: Model) {
     },
     setHeights(map: WalkMap) {
       heights = map.heights();
+      uniforms.uHeights.value?.dispose();
+      uniforms.uPools.value?.dispose();
+      uniforms.uPools.value = null;
       uniforms.uHeights.value = mapTexture(heights);
       uniforms.uReady.value = 1;
       lightLamps();
