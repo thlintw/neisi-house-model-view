@@ -6,7 +6,7 @@ import { loadCars, loadModel } from './model';
 import type { Model } from './refine';
 import { PLATFORMS } from './tatami';
 import type { createThreeRenderer } from './threeRenderer';
-import { eyeOf, layersFor, VIEWS, type LayerKey } from './views';
+import { eyeOf, layersFor, VIEWS, type LayerKey, type Projection } from './views';
 import { createWalker } from './walker';
 import { createWalkMap, type WalkMap } from './walkMap';
 
@@ -193,6 +193,11 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
       view = index;
       camera.setView(index, fleet.parking);
       layers = layersFor(index);
+      requestDraw();
+    },
+    /** Without one, each view has its own. */
+    setProjection(projection?: Projection) {
+      camera.setProjection(projection);
       requestDraw();
     },
     setLayer(key: LayerKey, on: boolean) {

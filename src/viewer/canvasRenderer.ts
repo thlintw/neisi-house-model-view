@@ -146,7 +146,10 @@ projected[i+2]=ortho?200-f:f>.025?1/f:Math.min(0,f)
 for(let k in parts){
 if(!visible(show,k)||k==='glass'||k==='panes'||k==='patterned')continue;
 glazing=k==="crystal";if(glazing)under=pixels.slice();let [start,end]=parts[k];
-for(let i=start;i<end;i+=4)triangle(faces[i],faces[i+1],faces[i+2],faces[i+3])
+for(let i=start;i<end;i+=4){
+// Without perspective, things behind the eye would be drawn in front.
+if(ortho&&Math.max(projected[faces[i]+2],projected[faces[i+1]+2],projected[faces[i+2]+2])>200)continue;
+triangle(faces[i],faces[i+1],faces[i+2],faces[i+3])}
 }
 glazing=false;daylight(R,U,F,eye,s,ortho,fast,night);ctx.putImageData(frame,0,0);
 }

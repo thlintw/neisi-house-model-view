@@ -265,7 +265,7 @@ diffuseColor.a=.76+.06*ripple;
     const { eye, U } = camera.basis();
     const view = camera.ortho ? orthographic : perspective;
     // Plans are lit by daylight alone, because the sun shines in from above.
-    indoor.setLamps(!camera.ortho);
+    indoor.setLamps(!camera.plan);
     for (const each of glazing) each.emissive.setScalar(camera.walking && !night ? 0.32 : 0);
     const ratio = innerWidth / innerHeight;
     const height = camera.size(ratio);

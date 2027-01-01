@@ -1,6 +1,6 @@
 import { add, clamp, cross, len, mul, sub, type Vec3 } from './math';
 import type { Parking } from './cars';
-import { eyeOf, VIEWS } from './views';
+import { eyeOf, VIEWS, type Projection } from './views';
 import type { Feet, WalkMap } from './walkMap';
 
 /** Eyes of the walking person above the floor. */
@@ -13,9 +13,15 @@ export function createCamera() {
   let yaw = 0;
   let pitch = 0;
   let span = view.span;
-  /** Where the person of a walking view stands, and how wide they look. */
+  /** Where the person of a walking view stands. */
   let feet: Feet = { x: 0, y: 0, z: 0 };
+  /** How wide that person looks, or how much an orthographic picture shows. */
   let lens = 1;
+  let ortho = false;
+  /** Used instead of the projection of the view. */
+  let wanted: Projection | undefined;
+
+  const applyProjection = () => void (ortho = wanted ? wanted === 'orthographic' : !!view.ortho);
 
   function setView(index: number, parking: Parking = 'garage') {
     const chosen = VIEWS[index];
@@ -28,12 +34,23 @@ export function createCamera() {
     span = view.span;
     feet = { x: view.eye[0], y: view.eye[1], z: view.eye[2] - EYES };
     lens = 1;
+    applyProjection();
+  }
+
+  /** Keeps what is at the target equally large. */
+  function setProjection(projection?: Projection) {
+    wanted = projection;
+    const before = ortho;
+    applyProjection();
+    if (before === ortho || view.walk || view.ortho) return;
+    if (!ortho) distance = clamp(distance * lens, 0.25, 85);
+    lens = 1;
   }
 
   function basis() {
     // Keep the eye above grade even after panning, dollying and refocusing.
-    if (!view.walk && !view.ortho) pitch = Math.max(pitch, Math.asin(clamp((0.22 - Math.max(0.22, target[2])) / distance, -1, 0)));
-    if (view.ortho) pitch = Math.max(0.02, pitch);
+    if (!view.walk && !ortho) pitch = Math.max(pitch, Math.asin(clamp((0.22 - Math.max(0.22, target[2])) / distance, -1, 0)));
+    if (ortho && !view.walk) pitch = Math.max(0.02, pitch);
     const R: Vec3 = [Math.cos(yaw), Math.sin(yaw), 0];
     const F: Vec3 = [-Math.sin(yaw) * Math.cos(pitch), Math.cos(yaw) * Math.cos(pitch), -Math.sin(pitch)];
     const U = cross(R, F);
@@ -47,14 +64,17 @@ export function createCamera() {
 
   /** Visible height in world units at the target, for a viewport of the given aspect. */
   function size(aspect: number) {
-    if (view.ortho) return Math.max(span / aspect, span);
+    if (view.ortho && ortho) return Math.max(span / aspect, span);
+    // In perspective, the tops of the walls come closer and need some more room.
+    if (view.ortho) return (Math.max(span / aspect, span) * 1.12 * distance) / len(sub(view.eye, view.target));
     const height = Math.max(distance * 0.92, (distance * view.span) / len(sub(view.eye, view.target)) / aspect);
-    return view.walk ? Math.min(height, distance * 2) * lens : height;
+    return view.walk ? Math.min(height, distance * 2) * lens : ortho ? height * lens : height;
   }
 
   function zoom(ratio: number) {
-    if (view.ortho) span = clamp(span * ratio, 1, 70);
+    if (view.ortho && ortho) span = clamp(span * ratio, 1, 70);
     else if (view.walk) lens = clamp(lens * ratio, 0.35, 1.3);
+    else if (ortho) lens = clamp(lens * ratio, 0.04, 5);
     else distance = clamp(distance * ratio, 0.25, 85);
   }
 
@@ -108,7 +128,12 @@ export function createCamera() {
     zoom,
     pan,
     orbit,
+    setProjection,
     get ortho() {
+      return ortho;
+    },
+    /** Whether this is a plan, seen from above without the roof. */
+    get plan() {
       return !!view.ortho;
     },
     get walking() {

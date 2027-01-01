@@ -3,6 +3,8 @@ import { ToolButton } from './ToolButton';
 interface Props {
   panning: boolean;
   layersOpen: boolean;
+  /** Name of the renderer in use, as a tooltip of the version. */
+  renderer: string;
   onZoom: (ratio: number) => void;
   onPan: () => void;
   onLayers: () => void;
@@ -19,6 +21,7 @@ export function Toolbar(props: Props) {
       <ToolButton class={BUTTON} pressed={props.panning} onClick={() => props.onPan()}>平移</ToolButton>
       <ToolButton class={BUTTON} expanded={props.layersOpen} onClick={() => props.onLayers()}>圖層</ToolButton>
       <ToolButton class={BUTTON} onClick={() => props.onReset()}>重設</ToolButton>
+      <span title={props.renderer} class="self-center pr-1.5 pl-0.5 text-[10px] text-muted">V52</span>
     </div>
   );
 }

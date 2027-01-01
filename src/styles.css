@@ -3,6 +3,8 @@
 @theme {
   --font-sans: system-ui, sans-serif;
   --breakpoint-wide: 801px;
+  /* Room for the menus beside the toolbar. */
+  --breakpoint-bar: 1040px;
   --color-ink: #213a37;
   --color-muted: #60736a;
   --color-accent: #205d52;

@@ -1,17 +1,13 @@
 import { createSignal, createStore, onSettled, Show } from 'solid-js';
-import { CarMenuButtons, CarMenuPanels, type CarMenu } from './components/CarMenus';
-import { Header } from './components/Header';
 import { Hint } from './components/Hint';
 import { LayerPanel } from './components/LayerPanel';
-import { NightToggle } from './components/NightToggle';
-import { RoomMenu } from './components/RoomMenu';
-import { ShutterToggle } from './components/ShutterToggle';
+import { MenuBar, type MenuName } from './components/MenuBar';
 import { Toolbar } from './components/Toolbar';
 import { ViewNav } from './components/ViewNav';
 import { WalkPad } from './components/WalkPad';
 import { FLEET, type Fleet } from './viewer/cars';
 import { createViewer, type Viewer } from './viewer/viewer';
-import { layersFor, VIEWS, type LayerKey } from './viewer/views';
+import { layersFor, projectionOf, VIEWS, type LayerKey, type Projection } from './viewer/views';
 
 export function App() {
   let canvas!: HTMLCanvasElement;
@@ -21,21 +17,23 @@ export function App() {
   const [active, setActive] = createSignal(0);
   const [panning, setPanning] = createSignal(false);
   const [panelOpen, setPanelOpen] = createSignal(false);
-  const [roomsOpen, setRoomsOpen] = createSignal(false);
+  const [menu, setMenu] = createSignal<MenuName>();
+  /** Chosen by hand; otherwise each view has its own. */
+  const [projection, setProjection] = createSignal<Projection>();
   const [night, setNight] = createSignal(false);
   const [shut, setShut] = createSignal(false);
-  const [carMenu, setCarMenu] = createSignal<CarMenu>();
   const [fleet, setFleet] = createSignal<Fleet>(FLEET);
   const walking = () => !!VIEWS[active()].walk;
   const [layers, setLayers] = createStore(layersFor(0));
 
   function closePanels() {
-    setCarMenu(undefined);
+    setMenu(undefined);
     setPanelOpen(false);
-    setRoomsOpen(false);
   }
   function selectView(index: number) {
-    setRoomsOpen(false);
+    setMenu(undefined);
+    // Rooms are entered in perspective.
+    if (VIEWS[index].walk && !walking()) changeProjection(undefined);
     setActive(index);
     setLayers(() => layersFor(index));
     viewer?.setView(index);
@@ -46,22 +44,23 @@ export function App() {
     });
     viewer?.setLayer(key, on);
   }
-  function toggleNight() {
-    const on = !night();
+  function changeProjection(next?: Projection) {
+    setProjection(next);
+    viewer?.setProjection(next);
+  }
+  function changeNight(on: boolean) {
     setNight(on);
     // The sky is the background of the page.
     document.documentElement.dataset.sky = on ? 'night' : 'day';
     viewer?.setNight(on);
   }
-  function toggleShutter() {
-    const closed = !shut();
+  function changeShutter(closed: boolean) {
     setShut(closed);
     viewer?.moveShutter(closed);
   }
-  function toggleCarMenu(menu: CarMenu) {
-    const next = carMenu() === menu ? undefined : menu;
-    closePanels();
-    setCarMenu(next);
+  function openMenu(next?: MenuName) {
+    setPanelOpen(false);
+    setMenu(next);
   }
   function changeFleet(change: Partial<Fleet>) {
     const before = fleet();
@@ -82,6 +81,7 @@ export function App() {
   }
   function reset() {
     setPanMode(false);
+    changeProjection(undefined);
     selectView(0);
   }
 
@@ -110,15 +110,14 @@ export function App() {
   return (
     <main>
       <canvas ref={(el) => (canvas = el)} aria-label="住宅 3D 模型" class="fixed inset-0 h-full w-full cursor-grab touch-none active:cursor-grabbing" />
-      <Header renderer={renderer()} />
       <Toolbar
         panning={panning()}
         layersOpen={panelOpen()}
+        renderer={renderer()}
         onZoom={(ratio) => viewer?.zoom(ratio)}
         onPan={() => setPanMode(!panning())}
         onLayers={() => {
-          setRoomsOpen(false);
-          setCarMenu(undefined);
+          setMenu(undefined);
           setPanelOpen((open) => !open);
         }}
         onReset={reset}
@@ -130,21 +129,20 @@ export function App() {
         <Hint walking={walking()} />
         <ViewNav active={active()} onSelect={selectView} />
       </div>
-      <RoomMenu
-        open={roomsOpen()}
+      <MenuBar
+        open={menu()}
+        onOpen={openMenu}
         active={active()}
-        onToggle={() => {
-          setPanelOpen(false);
-          setCarMenu(undefined);
-          setRoomsOpen((open) => !open);
-        }}
-        onSelect={selectView}
-        panels={<CarMenuPanels open={carMenu()} fleet={fleet()} onChange={changeFleet} />}
-      >
-        <NightToggle night={night()} onToggle={toggleNight} />
-        <ShutterToggle closed={shut()} onToggle={toggleShutter} />
-        <CarMenuButtons open={carMenu()} onToggle={toggleCarMenu} />
-      </RoomMenu>
+        onView={selectView}
+        projection={projection() ?? projectionOf(active())}
+        onProjection={changeProjection}
+        night={night()}
+        onNight={changeNight}
+        shut={shut()}
+        onShut={changeShutter}
+        fleet={fleet()}
+        onFleet={changeFleet}
+      />
       <LayerPanel open={panelOpen()} layers={layers} onToggle={toggleLayer} />
       <div role="status" class="panel fixed top-1/2 left-1/2 max-w-[90vw] -translate-x-1/2 -translate-y-1/2 p-4 empty:hidden">
         {status()}

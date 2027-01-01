@@ -22,6 +22,8 @@ export type LayerKey = keyof typeof LAYER_NAMES;
 export type Layers = Record<LayerKey, boolean>;
 export const LAYER_KEYS = Object.keys(LAYER_NAMES) as LayerKey[];
 
+export type Projection = 'perspective' | 'orthographic';
+
 export interface View {
   title: string;
   eye: Vec3;
@@ -29,6 +31,7 @@ export interface View {
   /** Model width, in metres, that should fit the viewport. */
   span: number;
   hidden: LayerKey[];
+  /** A plan, without perspective unless that is asked for. */
   ortho?: boolean;
   /** Seen by a person: dragging turns the head, the arrows walk, and the eyes stay 1.6 m above the floor. */
   walk?: boolean;
@@ -71,6 +74,8 @@ const ROOMS = ([
 ] as View[]).map((view): View => ({ ...view, eye: surveyed(view.eye), target: furnished(view.target) }));
 
 export const VIEWS = [...OVERALL, ...ROOMS];
+
+export const projectionOf = (index: number): Projection => (VIEWS[index].ortho ? 'orthographic' : 'perspective');
 
 export const eyeOf = ({ eye, instead }: View, parking: Parking) => instead?.[parking] ?? eye;
 
