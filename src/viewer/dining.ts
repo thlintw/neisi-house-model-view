@@ -1,4 +1,4 @@
-import { FLOOR, kit, random, standing } from './furnish.ts';
+import { FLOOR, kit, mover, random, standing } from './furnish.ts';
 import { add, type Vec3 } from './math.ts';
 import type { Patch } from './planting.ts';
 import { at, type Span } from './shapes.ts';
@@ -19,12 +19,18 @@ const p = (x: number, y: number, z: number): Vec3 => [x, y, FLOOR + z];
 
 /** Long table for six in the middle of the room, parallel to the island: 220 x 90 cm, 75 cm high. */
 const TABLE = { x: 2.85, y: 10.5, half: [1.1, 0.45], height: 0.75 };
-/** Appliance wall on the outer wall, up to the fridge at y = 12.09: a counter and a tall cupboard. */
-const SIDE = { wall: 5.28, depth: 0.45, counter: [9.3, 11.42] as Span, tall: [11.42, 12.06] as Span, top: 0.9 };
+/**
+ * Appliance wall on the outer wall: a tall cupboard in the front corner, the fridge of kitchen.ts, and a counter below the
+ * window up to the kitchen. The counter is drawn 1.33 m further to the front.
+ */
+const SIDE = { wall: 5.28, depth: 0.45, counter: [9.3, 11.42] as Span, tall: [9.21, 9.85] as Span, top: 0.9, shift: 1.33 };
+/** The window behind the counter, and the height of its sill. */
+const WINDOW = { at: [9.8, 10.97] as Span, sill: 1.05 };
 
 /** Dining room (x 0.415 to 5.28, y 8.62 to 12.4): the table, a wall of cupboards with appliances, and a sideboard. */
 export function dining(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
+  const settle = mover(patch);
   const { place, oval } = tools(patch, FLOOR);
   const { bar, rod, board, cushion, turned, leaf, face } = kit(patch);
 
@@ -104,13 +110,15 @@ export function dining(): Patch {
   bar(p(tx + 0.53, ty, height + 0.06), p(tx + 0.585, ty, height + 0.105), 0.016, CREAM);
 
   // ---- Appliance wall: drawers, a counter and a tall cupboard next to the fridge. ----
-  const { wall, depth, counter, tall, top } = SIDE;
+  const { wall, depth, counter, tall, top, shift } = SIDE;
   const front = wall - depth;
   const skirt = 0.08;
-  place([front + 0.05, wall], [counter[0] + 0.02, tall[1] - 0.02], [0, skirt], CHARCOAL);
+  place([front + 0.05, wall], [tall[0] + 0.02, tall[1] - 0.02], [0, skirt], CHARCOAL);
   place([front, wall], [tall[0], tall[1]], [skirt, 2.3], OAK);
   for (const [low, high] of [[skirt + 0.004, 0.98], [0.986, 2.296]]) place([front - 0.018, front], [tall[0] + 0.003, tall[1] - 0.003], [low, high], WHITE);
   for (const z of [0.7, 1.06]) place([front - 0.036, front - 0.018], [tall[0] + 0.04, tall[0] + 0.052], [z, z + 0.2], BRASS);
+  settle();
+  place([front + 0.05, wall], [counter[0] + 0.02, counter[1] - 0.02], [0, skirt], CHARCOAL);
   // Base units: drawers at both ends, and an open bay with pull-out shelves for what gives off steam.
   const bays: Span[] = [[counter[0], 10.0], [10.0, 10.72], [10.72, counter[1]]];
   place([wall - 0.015, wall], counter, [skirt, top], OAK_DARK);
@@ -125,11 +133,13 @@ export function dining(): Patch {
     }
   }
   place([front - 0.022, wall], [counter[0] - 0.01, counter[1]], [top - 0.03, top], STONE);
-  // Tiles behind the counter, staggered.
+  // Tiles behind the counter, staggered. Below the window they end at the sill.
   for (let row = 0; row < 7; row++)
     for (let y = counter[0] - (row % 2) * 0.075; y < counter[1]; y += 0.15) {
       const [a, b] = [Math.max(counter[0], y), Math.min(counter[1], y + 0.147)];
-      if (b > a) place([wall - 0.01, wall], [a, b], [top + 0.002 + row * 0.075, top + 0.074 + row * 0.075], [0xe3e6e0, 0xdbe0da, 0xe8eae5][Math.floor(random(row * 31 + y * 7) * 3)]);
+      const high = top + 0.074 + row * 0.075 > WINDOW.sill;
+      for (const [s, e] of high ? [[a, Math.min(b, WINDOW.at[0])], [Math.max(a, WINDOW.at[1]), b]] : [[a, b]])
+        if (e > s) place([wall - 0.01, wall], [s, e], [top + 0.002 + row * 0.075, top + 0.074 + row * 0.075], [0xe3e6e0, 0xdbe0da, 0xe8eae5][Math.floor(random(row * 31 + y * 7) * 3)]);
     }
   // Two shelves on runners: a rice cooker pulled out a little, and a steamer below.
   for (const [z, out] of [[0.48, 0.1], [0.12, 0]] as const) {
@@ -158,24 +168,24 @@ export function dining(): Patch {
   };
   steamer(front + 0.13, 10.53, 0.498);
   for (const [i, y] of [10.12, 10.34, 10.56].entries()) turned(front + 0.2, y, [[0.085, 0.138], [0.09, 0.15], [0.09, 0.26 + 0.03 * i], [0.08, 0.27 + 0.03 * i], [0, 0.275 + 0.03 * i]], [STEEL, CLAY, STEEL][i], 22);
-  // On the counter, from the window side of the wall to the fridge: coffee machine, kettle, microwave with toaster oven, toaster.
+  // On the counter, from the fridge: microwave with toaster oven, then low things below the window, and the coffee machine.
   const x0 = front + 0.05;
-  place([x0 + 0.02, x0 + 0.35], [9.4, 9.62], [top, top + 0.04], CHARCOAL);
-  place([x0 + 0.17, x0 + 0.35], [9.4, 9.62], [top + 0.04, top + 0.36], CHARCOAL);
-  place([x0 + 0.02, x0 + 0.35], [9.4, 9.62], [top + 0.27, top + 0.36], STEEL);
-  rod(p(x0 + 0.09, 9.51, top + 0.27), p(x0 + 0.09, 9.51, top + 0.225), 0.03, STEEL, 16);
-  bar(p(x0 + 0.09, 9.51, top + 0.24), p(x0 - 0.05, 9.51, top + 0.235), 0.02, CHARCOAL);
-  for (const y of [9.45, 9.51, 9.57]) rod(p(x0 + 0.02, y, top + 0.32), p(x0 + 0.012, y, top + 0.32), 0.012, y === 9.51 ? CLAY : WHITE, 12);
-  for (let i = 0; i < 9; i++) place([x0 + 0.03, x0 + 0.16], [9.41 + i * 0.023, 9.422 + i * 0.023], [top + 0.04, top + 0.044], STEEL);
-  turned(x0 + 0.09, 9.51, [[0.026, top + 0.044], [0.036, top + 0.09], [0.033, top + 0.09], [0, top + 0.06]], WHITE, 16);
+  place([x0 + 0.02, x0 + 0.35], [11.12, 11.34], [top, top + 0.04], CHARCOAL);
+  place([x0 + 0.17, x0 + 0.35], [11.12, 11.34], [top + 0.04, top + 0.36], CHARCOAL);
+  place([x0 + 0.02, x0 + 0.35], [11.12, 11.34], [top + 0.27, top + 0.36], STEEL);
+  rod(p(x0 + 0.09, 11.23, top + 0.27), p(x0 + 0.09, 11.23, top + 0.225), 0.03, STEEL, 16);
+  bar(p(x0 + 0.09, 11.23, top + 0.24), p(x0 - 0.05, 11.23, top + 0.235), 0.02, CHARCOAL);
+  for (const y of [11.17, 11.23, 11.29]) rod(p(x0 + 0.02, y, top + 0.32), p(x0 + 0.012, y, top + 0.32), 0.012, y === 11.23 ? CLAY : WHITE, 12);
+  for (let i = 0; i < 9; i++) place([x0 + 0.03, x0 + 0.16], [11.13 + i * 0.023, 11.142 + i * 0.023], [top + 0.04, top + 0.044], STEEL);
+  turned(x0 + 0.09, 11.23, [[0.026, top + 0.044], [0.036, top + 0.09], [0.033, top + 0.09], [0, top + 0.06]], WHITE, 16);
   // Kettle.
-  oval([x0 + 0.15, 9.8], [0.085, 0.085], [top, top + 0.022], CHARCOAL);
-  turned(x0 + 0.15, 9.8, [[0.078, top + 0.022], [0.075, top + 0.1], [0.055, top + 0.19], [0.05, top + 0.2], [0.012, top + 0.207], [0.012, top + 0.225], [0, top + 0.228]], CREAM, 24);
-  bar(p(x0 + 0.15, 9.74, top + 0.165), p(x0 + 0.15, 9.7, top + 0.195), 0.022, CREAM);
-  bar(p(x0 + 0.15, 9.86, top + 0.19), p(x0 + 0.15, 9.915, top + 0.18), 0.018, OAK_DARK);
-  bar(p(x0 + 0.15, 9.915, top + 0.18), p(x0 + 0.15, 9.9, top + 0.06), 0.018, OAK_DARK);
+  oval([x0 + 0.15, 10], [0.085, 0.085], [top, top + 0.022], CHARCOAL);
+  turned(x0 + 0.15, 10, [[0.078, top + 0.022], [0.075, top + 0.1], [0.055, top + 0.19], [0.05, top + 0.2], [0.012, top + 0.207], [0.012, top + 0.225], [0, top + 0.228]], CREAM, 24);
+  bar(p(x0 + 0.15, 9.94, top + 0.165), p(x0 + 0.15, 9.9, top + 0.195), 0.022, CREAM);
+  bar(p(x0 + 0.15, 10.06, top + 0.19), p(x0 + 0.15, 10.115, top + 0.18), 0.018, OAK_DARK);
+  bar(p(x0 + 0.15, 10.115, top + 0.18), p(x0 + 0.15, 10.1, top + 0.06), 0.018, OAK_DARK);
   // Microwave, with a small oven on top.
-  const [m, M] = [10.05, 10.55];
+  const [m, M] = [9.31, 9.79];
   place([x0, wall - 0.03], [m, M], [top + 0.012, top + 0.295], WHITE);
   place([x0 - 0.006, x0], [m + 0.012, M - 0.13], [top + 0.026, top + 0.282], 0x23282b);
   place([x0 - 0.008, x0 - 0.006], [m + 0.05, M - 0.17], [top + 0.065, top + 0.245], 0x3d474c);
@@ -190,18 +200,19 @@ export function dining(): Patch {
   bar(p(x0 + 0.005, m + 0.08, top + 0.468), p(x0 + 0.005, M - 0.165, top + 0.468), 0.012, STEEL);
   for (const z of [0.35, 0.4, 0.45]) rod(p(x0 + 0.03, M - 0.085, top + z), p(x0 + 0.014, M - 0.085, top + z), 0.014, CREAM, 14);
   // Toaster and an air fryer.
-  cushion(standing(x0 + 0.15, 10.75, Math.PI / 2), [-0.14, 0.14], [-0.085, 0.085], [top + 0.01, top + 0.2], 0.035, CLAY);
-  for (const u of [-0.03, 0.03]) place([x0 + 0.15 + u - 0.012, x0 + 0.15 + u + 0.012], [10.65, 10.85], [top + 0.2, top + 0.202], CHARCOAL);
-  for (const u of [-0.03, 0.03]) place([x0 + 0.15 + u - 0.007, x0 + 0.15 + u + 0.007], [10.68, 10.82], [top + 0.19, top + 0.245], 0xd9a96a);
-  cushion(standing(x0 + 0.17, 11.14, Math.PI / 2), [-0.14, 0.14], [-0.15, 0.15], [top, top + 0.32], 0.05, CHARCOAL);
-  place([x0 + 0.012, x0 + 0.03], [11.04, 11.24], [top + 0.04, top + 0.19], 0x3b3e41);
-  place([x0 - 0.05, x0 + 0.012], [11.125, 11.155], [top + 0.1, top + 0.13], 0x3b3e41);
-  oval([x0 + 0.17, 11.14], [0.05, 0.05], [top + 0.32, top + 0.323], 0x9cc4d8);
+  cushion(standing(x0 + 0.15, 10.31, Math.PI / 2), [-0.14, 0.14], [-0.085, 0.085], [top + 0.01, top + 0.2], 0.035, CLAY);
+  for (const u of [-0.03, 0.03]) place([x0 + 0.15 + u - 0.012, x0 + 0.15 + u + 0.012], [10.21, 10.41], [top + 0.2, top + 0.202], CHARCOAL);
+  for (const u of [-0.03, 0.03]) place([x0 + 0.15 + u - 0.007, x0 + 0.15 + u + 0.007], [10.24, 10.38], [top + 0.19, top + 0.245], 0xd9a96a);
+  cushion(standing(x0 + 0.17, 10.68, Math.PI / 2), [-0.14, 0.14], [-0.15, 0.15], [top, top + 0.32], 0.05, CHARCOAL);
+  place([x0 + 0.012, x0 + 0.03], [10.58, 10.78], [top + 0.04, top + 0.19], 0x3b3e41);
+  place([x0 - 0.05, x0 + 0.012], [10.665, 10.695], [top + 0.1, top + 0.13], 0x3b3e41);
+  oval([x0 + 0.17, 10.68], [0.05, 0.05], [top + 0.32, top + 0.323], 0x9cc4d8);
   // Sockets on the tiles.
-  for (const y of [9.7, 10.62, 10.93, 11.33]) {
+  for (const y of [11.03, 11.38]) {
     place([wall - 0.016, wall - 0.01], [y - 0.03, y + 0.03], [top + 0.26, top + 0.35], WHITE);
     for (const z of [0.285, 0.325]) for (const d of [-0.008, 0.008]) place([wall - 0.018, wall - 0.016], [y + d - 0.002, y + d + 0.002], [top + z - 0.006, top + z + 0.006], CHARCOAL);
   }
+  settle((x, y) => [x, y + shift]);
 
   // ---- Sideboard with glass doors on the wall to the bathroom, a round mirror above. ----
   const back = 8.62;
@@ -272,33 +283,11 @@ export function dining(): Patch {
   return patch;
 }
 
-/** What plan views of the dining room leave out: wall cupboards and the lamps over the table. */
+/** What plan views of the dining room leave out: the lamps over the table. */
 export function diningHung(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
   const { place, oval } = tools(patch, FLOOR);
-  const { rod, turned, books } = kit(patch);
-  const { wall, counter } = SIDE;
-  const face = wall - 0.33;
-  // Doors at both ends, open shelves in the middle, and a strip of light below.
-  const [low, high] = [1.5, 2.3];
-  place([wall - 0.015, wall], counter, [low, high], OAK_DARK);
-  for (const y of [counter[0], 9.991, 10.711, counter[1] - 0.018]) place([face, wall], [y, y + 0.018], [low, high], OAK);
-  for (const z of [low, high - 0.018]) place([face, wall], counter, [z, z + 0.018], OAK);
-  for (const z of [1.76, 2.03]) place([face + 0.02, wall], [10.0, 10.72], [z, z + 0.018], OAK);
-  for (const [a, b] of [[counter[0], 10.0], [10.72, counter[1]]]) {
-    const half = (a + b) / 2;
-    for (const [s, e] of [[a, half], [half, b]]) place([face - 0.018, face], [s + 0.002, e - 0.002], [low - 0.01, high], WHITE);
-    for (const y of [half - 0.035, half + 0.023]) place([face - 0.034, face - 0.018], [y, y + 0.012], [low + 0.04, low + 0.18], BRASS);
-  }
-  place([face + 0.03, face + 0.05], [counter[0] + 0.04, counter[1] - 0.04], [low - 0.008, low], GLOW);
-  for (const [i, colour] of [0xdcd3bf, 0xb98a5c, 0xe9dfc9, 0x8b5a3a, 0xcfd6c8].entries()) {
-    turned(wall - 0.16, 10.09 + i * 0.13, [[0.045, 1.518], [0.047, 1.65], [0.04, 1.655]], colour, 18);
-    oval([wall - 0.16, 10.09 + i * 0.13], [0.047, 0.047], [1.655, 1.675], OAK_DARK);
-  }
-  for (let i = 0; i < 6; i++) turned(wall - 0.12 - 0.1 * (i % 2), 10.08 + i * 0.075, [[0.025, 1.778], [0.037, 1.82], [0.039, 1.855], [0.034, 1.855], [0, 1.8]], [CLAY, WHITE, SAGE][i % 3], 16);
-  books(place, false, [10.56, 10.7], [wall - 0.26, wall - 0.05], 1.778, 0.22, 63);
-  books(place, false, [10.03, 10.34], [wall - 0.26, wall - 0.05], 2.048, 0.2, 77);
-  turned(wall - 0.16, 10.54, [[0.05, 2.048], [0.085, 2.08], [0.075, 2.15], [0.03, 2.2], [0.035, 2.215]], 0x6f8284, 20);
+  const { rod, turned } = kit(patch);
   // Three lamps of clay and brass over the table.
   const { x, y } = TABLE;
   const ceiling = 3.01;

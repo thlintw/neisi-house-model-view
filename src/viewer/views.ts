@@ -1,16 +1,17 @@
-import type { Vec3 } from './math';
+import type { Vec3 } from './math.ts';
+import { furnished, surveyed } from './survey.ts';
 
 export const LAYER_NAMES = {
   beam: '鐵捲門與橫梁',
-  roof: '屋頂與拱面',
+  roof: '屋頂、梯間與拱面',
   upper: '二樓與樓板',
   front: '白門與落地窗',
   canopy: '前庭遮陽板',
   cars: 'Tiguan 與 Swift',
   living: '家具與衛浴',
   kitchen: '右側廚房與中島',
-  plants: '庭院植栽與碎石',
-  hedge: '碎石地綠籬',
+  plants: '庭院植栽',
+  fence: '右側圍牆與花台',
   neighbors: '左右鄰屋',
   opposite: '對街建築',
   road: '巷道',
@@ -34,24 +35,24 @@ export interface View {
 
 /** Views of the whole house, by the first row of buttons. */
 const OVERALL: View[] = [
-  { title: '正面', eye: [0, -15, 4.1], target: [0, -1.2, 3.18], span: 16, hidden: ['opposite'] },
+  { title: '正面', eye: [0.3, -15, 4.1], target: [0.3, -1.2, 3.18], span: 16, hidden: ['opposite'] },
   { title: '巷道', eye: [4.8, -6.6, 1.69], target: [-3, -2.25, 2.35], span: 17, hidden: [] },
   { title: '庭院', eye: [-1.6, -3.7, 1.7], target: [3.7, -2.1, 1.15], span: 7, hidden: ['opposite'] },
-  { title: '一樓', eye: [0, 8.1, 24], target: [0, 8.11, 0], span: 21.5, hidden: ['roof', 'upper', 'canopy', 'neighbors', 'opposite', 'beam'], ortho: true },
-  { title: '二樓', eye: [0, 8.1, 24], target: [0, 8.11, 3.34], span: 21.5, hidden: ['roof', 'neighbors', 'opposite', 'canopy'], ortho: true },
-  { title: '鳥瞰', eye: [10, -17, 23], target: [0, 4.8, 1.7], span: 26, hidden: ['opposite'] },
+  { title: '一樓', eye: [0.3, 7.55, 24], target: [0.3, 7.56, 0], span: 21.5, hidden: ['roof', 'upper', 'canopy', 'neighbors', 'opposite', 'beam'], ortho: true },
+  { title: '二樓', eye: [0.3, 7.55, 24], target: [0.3, 7.56, 3.34], span: 21.5, hidden: ['roof', 'neighbors', 'opposite', 'canopy'], ortho: true },
+  { title: '鳥瞰', eye: [10, -17, 23], target: [0.3, 4.6, 1.7], span: 26, hidden: ['opposite'] },
 ];
 
 /** Views of one room, by the second row: from the eyes of a person who can walk on, 1.6 m above the floor. */
-const ROOMS: View[] = [
+const ROOMS = ([
   { title: '車庫', eye: [-2.7, -3.25, 1.72], target: [-2.66, 5, 1.21], span: 8, hidden: [], walk: true },
   { title: '車庫收納', eye: [-2.62, 6.75, 1.73], target: [-3.35, 8.4, 1.2], span: 4.6, hidden: [], walk: true },
   { title: '客廳', eye: [2.95, 1.35, 1.75], target: [2.75, 4.6, 0.95], span: 5.8, hidden: [], walk: true },
   { title: '廚房', eye: [0.85, 12.2, 1.75], target: [3.6, 15.2, 1.05], span: 6.2, hidden: [], walk: true },
   { title: '餐廳', eye: [0.8, 9.45, 1.75], target: [4.1, 10.95, 0.95], span: 6.6, hidden: [], walk: true },
-  { title: '孝親房', eye: [-2.1, 9.8, 1.75], target: [-4.6, 11.2, 0.85], span: 5, hidden: [], walk: true },
-  { title: '洗衣間', eye: [-0.95, 14.2, 1.75], target: [-1.15, 17.2, 0.95], span: 5, hidden: [], walk: true },
-  { title: '儲藏貨架', eye: [-1.3, 15.6, 1.75], target: [-1.45, 12.9, 1.05], span: 4.4, hidden: [], walk: true },
+  { title: '孝親房', eye: [-1.95, 9.95, 1.75], target: [-3.75, 11.9, 1], span: 5, hidden: [], walk: true },
+  { title: '洗衣間', eye: [-0.8, 14.15, 1.75], target: [-0.72, 17.2, 0.95], span: 5, hidden: [], walk: true },
+  { title: '儲藏貨架', eye: [-1, 14.95, 1.75], target: [-1.45, 12.9, 1.05], span: 4.4, hidden: [], walk: true },
   { title: '更衣間', eye: [-1.62, 9.9, 1.75], target: [0.2, 9.6, 1.15], span: 2.7, hidden: [], walk: true },
   { title: '浴廁', eye: [-0.78, 10.62, 1.75], target: [-0.76, 12.2, 1.25], span: 3.1, hidden: [], walk: true },
   { title: '拱門', eye: [2.35, 10.95, 4.96], target: [0.3, 9.55, 4.7], span: 4.6, hidden: [], walk: true },
@@ -62,7 +63,9 @@ const ROOMS: View[] = [
   { title: '左後房', eye: [-0.55, 13.15, 4.96], target: [-1.75, 16.2, 4.15], span: 5.6, hidden: [], walk: true },
   { title: '右後房', eye: [1.25, 13.4, 4.96], target: [3.7, 14.8, 4.2], span: 4.9, hidden: [], walk: true },
   { title: '主臥', eye: [0.73, 1.5, 4.96], target: [3.75, 2.9, 3.9], span: 5.8, hidden: [], walk: true },
-];
+  { title: '頂樓樓梯', eye: [0.95, 6.75, 4.96], target: [3.4, 6.85, 5.3], span: 5, hidden: [], walk: true },
+  { title: '頂樓', eye: [-0.6, 1.6, 8.44], target: [2.4, 7, 7.75], span: 7, hidden: [], walk: true },
+] as View[]).map((view): View => ({ ...view, eye: surveyed(view.eye), target: furnished(view.target) }));
 
 export const VIEWS = [...OVERALL, ...ROOMS];
 

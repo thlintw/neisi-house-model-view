@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { BACK, DAYLIGHT, KITCHEN_X } from './interior';
+import { CEILING, SHAFT } from './rooftop';
+import { surveyed } from './survey';
 import { lampLight } from './lamps';
 import type { Model } from './refine';
 import { OUTDOOR_LAMPS } from './outdoor';
@@ -11,10 +13,26 @@ vIndoor = (modelMatrix * vec4(transformed, 1.)).xyz;
 vGlow = glow;
 vStone = stone;`;
 
+// Outer limits of the rooms.
+const SIDES = [-5.28, 5.28].map((x) => surveyed([x, 8, 1])[0]);
+const recess = (x: number) => (surveyed([x, 1.03, 1])[1] - 1.03).toFixed(3);
+const [GARAGE_RECESS, LIVING_RECESS] = [recess(-3), recess(3)];
+const [x, kitchen] = surveyed([KITCHEN_X, BACK.kitchen, 1]);
+const BACKS = { x, kitchen, left: surveyed([-5, BACK.left, 1])[1], right: surveyed([3, BACK.right, 1])[1] };
+
 const HEADER = `varying vec3 vIndoor;
 varying float vGlow;
 uniform sampler2D uHeights, uPools;
 uniform float uLamps, uReady, uNight, uShut;
+
+// The stairwell, which goes on up through the roof.
+bool inShaft(vec3 p) {
+  return p.x > ${(SHAFT.x[0] - 0.01).toFixed(2)} && p.x < ${(SHAFT.x[1] + 0.01).toFixed(2)} && p.y > ${(SHAFT.y[0] - 0.01).toFixed(2)} && p.y < ${(SHAFT.y[1] + 0.01).toFixed(2)};
+}
+
+float shaftTop(float x) {
+  return ${CEILING.high.toFixed(3)} - ${CEILING.fall.toFixed(4)} * (x - ${CEILING.from.toFixed(3)});
+}
 
 // How much of the surroundings within 70 cm stands higher than a point, from a map of the furniture and walls.
 float indoorOcclusion(vec3 p, vec3 n, bool upstairs) {
@@ -33,7 +51,7 @@ float indoorOcclusion(vec3 p, vec3 n, bool upstairs) {
     // What reaches the top of the map goes on up to the ceiling.
     sum += max(smoothstep(.86, 1., h), clamp(rise / (r + .12), 0., 1.));
   }
-  float ceiling = upstairs ? 6.63 : 3.16;
+  float ceiling = upstairs ? inShaft(p) ? shaftTop(p.x) : 6.63 : 3.16;
   float upright = 1. - abs(n.z);
   float edges = upright * (.3 * exp(-max(0., p.z - base) * 4.) + .3 * exp(-max(0., ceiling - p.z) * 3.));
   return clamp(sum / 36. + edges, 0., 1.);
@@ -129,9 +147,11 @@ vec3 lamplight(vec3 p, vec3 n) {
 // The limits at the back lie behind the leaves of the yard doors, whose faces would flicker right on them.
 bool isIndoors(vec3 p) {
   // The closed shutter stands a little further out than the walls.
-  bool front = abs(p.x) < 5.3 && p.y > (uShut > .5 && p.x < -.6 && p.z < 2.75 ? 1.01 : uNight > .5 && p.z < 3.1 ? 1.045 : 1.08) && p.y < (p.x < .34 ? ${(BACK.left - 0.13).toFixed(2)} : ${(BACK.right - 0.1).toFixed(2)});
-  bool rear = p.x > ${(KITCHEN_X + 0.13).toFixed(2)} && p.x < .34 && p.y > 12. && p.y < ${(BACK.kitchen - 0.1).toFixed(2)};
-  return (front || rear) && p.z > .1 && p.z < 6.64;
+  // The garage starts further back than the rooms beside and above it.
+  float recess = p.x < .34 && p.z < 3.17 ? ${GARAGE_RECESS} : p.z < 3.17 ? ${LIVING_RECESS} : 0.;
+  bool front = p.x > ${(SIDES[0] - 0.02).toFixed(3)} && p.x < ${(SIDES[1] + 0.02).toFixed(3)} && p.y - recess > (uShut > .5 && p.x < -.6 && p.z < 2.75 ? 1.01 : uNight > .5 && p.z < 3.1 ? 1.045 : 1.08) && p.y < (p.x < .34 ? ${(BACKS.left - 0.13).toFixed(2)} : ${(BACKS.right - 0.1).toFixed(2)});
+  bool rear = p.x > ${(BACKS.x + 0.13).toFixed(2)} && p.x < .34 && p.y > 12. && p.y < ${(BACKS.kitchen - 0.1).toFixed(2)};
+  return (front || rear) && p.z > .1 && p.z < 6.64 || inShaft(p) && p.z > 6. && p.z < shaftTop(p.x);
 }
 `;
 

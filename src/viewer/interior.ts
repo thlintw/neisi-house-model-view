@@ -1,4 +1,5 @@
 import type { Patch } from './planting.ts';
+import { surveyed } from './survey.ts';
 
 /**
  * Back faces of the building, in metres. The side walls are measured from the outside of the 2F
@@ -20,6 +21,8 @@ const RISER = (SECOND.floor - FIRST.floor) / 18;
 /** Thickness of the stairs below each tread. */
 const TREAD_DEPTH = 0.2;
 
+/** Shades of the timber ceiling below the balcony in V16. */
+const SOFFIT = [0xb57549, 0xa97a4b, 0xbd8154, 0xa47048];
 const PAINT = 0xe2dfd8;
 const FACADE = 0xc6bfb2;
 const SLAB = 0xcdc9be;
@@ -110,6 +113,12 @@ function boards(patch: Patch, x: Span, y: Span, bottom: number, top: number) {
   }
 }
 
+/** A floor area where it really is. Its boards are laid there, because stretching them would bend them. */
+function measured([x, X]: Span, [y, Y]: Span, z: number): [Span, Span] {
+  const [u, v] = [(x + X) / 2, (y + Y) / 2];
+  return [[surveyed([x, v, z])[0], surveyed([X, v, z])[0]], [surveyed([u, y, z])[1], surveyed([u, Y, z])[1]]];
+}
+
 interface Opening {
   /** Position along the wall, and height. */
   at: Span;
@@ -127,16 +136,13 @@ const FRONT_WINDOWS: Opening[] = [
   { at: [4.21, 4.95], z: [5.01, 5.47], lights: 1, frame: 0.05 },
 ];
 
-/** Second floor back windows. The plan shows none; the two bedrooms there need daylight. */
-const REAR_WINDOW = { z: [4.3, 5.9] as Span, lights: 3, transom: 5.4, frame: 0.05 };
-const REAR_LEFT_WINDOW: Opening = { ...REAR_WINDOW, at: [-2.35, -0.55] };
-const REAR_RIGHT_WINDOW: Opening = { ...REAR_WINDOW, at: [1.95, 3.95] };
+/** Second floor back windows. The right one is known from a photo, the left one is a guess. */
+const REAR_WINDOW = { z: [4.3, 5.9] as Span, lights: 4, transom: 5.4, frame: 0.05 };
+const REAR_LEFT_WINDOW: Opening = { ...REAR_WINDOW, lights: 3, at: [-2.35, -0.55] };
+const REAR_RIGHT_WINDOW: Opening = { ...REAR_WINDOW, at: [1.95, 4.25] };
 
 /** Small high window in the outer wall of the reading room, among the books. Its place is a guess, as the plan does not show it. */
 export const READING_WINDOW: Opening = { at: [9.62, 10.94], z: [5.36, 5.93], lights: 2, frame: 0.045 };
-
-/** First floor back window of the parents' bedroom. The plan shows none here either. */
-const ELDERS_WINDOW: Opening = { at: [-4.95, -3.65], z: [1.05, 2.55], lights: 2, transom: 2.17, frame: 0.05 };
 
 /** Openings that let daylight in, for the renderer: rectangle, the way the light goes, and the room it reaches. */
 export interface Daylight {
@@ -160,21 +166,55 @@ const KITCHEN_BACK_WINDOWS: Opening[] = [
   { ...KITCHEN_WINDOW, at: [1.78, 2.98] },
   { ...KITCHEN_WINDOW, at: [2.98, 4.15] },
 ];
-const KITCHEN_RIGHT_WINDOWS: Opening[] = [{ ...KITCHEN_WINDOW, at: [13.41, 14.75] }];
+
+/**
+ * Windows in the side walls, in measured coordinates: `at` is the distance from the front. Estimated from photos of every
+ * room by comparing them with the lengths of the walls. Small panes close the openings of old air conditioners.
+ */
+const SIDE_WINDOW = { lights: 2, frame: 0.05 };
+const SIDE = {
+  /** First floor left: garage, then the parents' bedroom. */
+  left: [
+    { ...SIDE_WINDOW, at: [3.7, 4.9], z: [1.03, 2.53], transom: 2.11 },
+    { ...SIDE_WINDOW, at: [10, 10.6], z: [1.98, 2.6], lights: 1 },
+    { ...SIDE_WINDOW, at: [10.85, 12.05], z: [1, 2.6], transom: 2.15 },
+  ] as Opening[],
+  /** First floor right: living room, bathroom below the stairs, dining room with two, and kitchen. */
+  right: [
+    { ...SIDE_WINDOW, at: [3.7, 4.9], z: [1.03, 2.53], transom: 2.11 },
+    { ...SIDE_WINDOW, at: [8, 8.75], z: [1.68, 2.2] },
+    { ...SIDE_WINDOW, at: [10, 10.8], z: [1.98, 2.6], lights: 1 },
+    { ...SIDE_WINDOW, at: [11, 12.15], z: [1.2, 2.6], transom: 2.15 },
+    { ...KITCHEN_WINDOW, at: [13.27, 14.61] },
+  ] as Opening[],
+  /** Second floor right: main bedroom, landing of the stairs, family room with two, and rear bedroom. */
+  upperRight: [
+    { ...SIDE_WINDOW, at: [2.9, 4.1], z: REAR_WINDOW.z, transom: REAR_WINDOW.transom },
+    { ...SIDE_WINDOW, at: [7.25, 8.35], z: [3.85, 4.7] },
+    { ...SIDE_WINDOW, at: [9.45, 10.1], z: [5.28, 5.9], lights: 1 },
+    { ...SIDE_WINDOW, at: [10.4, 11.75], z: REAR_WINDOW.z, transom: REAR_WINDOW.transom },
+    { ...SIDE_WINDOW, at: [13.4, 14.75], z: REAR_WINDOW.z, transom: REAR_WINDOW.transom },
+  ] as Opening[],
+  /** Left rear rooms, in the piece of wall behind the shorter right house. */
+  step: [{ ...KITCHEN_WINDOW, at: [16.88, 17.34] }] as Opening[],
+  upperStep: [{ ...SIDE_WINDOW, at: [16.4, 17], z: REAR_WINDOW.z, transom: REAR_WINDOW.transom }] as Opening[],
+};
+/** Where the side walls are: inner and outer faces, and their ends. */
+const SIDES = { left: [-4.635, -4.785], right: [5.245, 5.395], garage: 2.53, living: 1.13, upper: 1.01, leftBack: 12.68, rightBack: 16.11, rightInner: 15.96, rearBack: 17.54 };
 
 /**
  * A wall with real openings, white frames and glass. `face` is the side the frames stand out from,
  * and `inwards` points from there into the wall.
  */
-function windowWall(wall: Patch, glass: Patch, alongX: boolean, along: Span, across: Span, height: Span, openings: Opening[], face: number, inwards: 1 | -1, stand: number, glassColour: number) {
+function windowWall(wall: Patch, glass: Patch, alongX: boolean, along: Span, across: Span, height: Span, openings: Opening[], face: number, inwards: 1 | -1, stand: number, glassColour: number, paint = FACADE) {
   const place = (patch: Patch, u: Span, v: Span, z: Span, colour: number) => box(patch, alongX ? u : v, alongX ? v : u, z, colour, false);
   /** Depth range measured from the face into the wall. */
   const depth = (from: number, to: number): Span => (inwards > 0 ? [face + from, face + to] : [face - to, face - from]);
   let from = along[0];
   for (const { at, z, lights, transom, frame } of openings) {
-    if (at[0] > from) place(wall, [from, at[0]], across, height, FACADE);
-    place(wall, at, across, [height[0], z[0]], FACADE);
-    place(wall, at, across, [z[1], height[1]], FACADE);
+    if (at[0] > from) place(wall, [from, at[0]], across, height, paint);
+    place(wall, at, across, [height[0], z[0]], paint);
+    place(wall, at, across, [z[1], height[1]], paint);
     from = at[1];
 
     const bar = (u: Span, w: Span, v = depth(-stand, 0.08)) => place(wall, u, v, w, FRAME);
@@ -193,7 +233,7 @@ function windowWall(wall: Patch, glass: Patch, alongX: boolean, along: Span, acr
     else bar([at[0] - 0.03, at[1] + 0.03], [z[0] - 0.025, z[0]], depth(-0.13, 0));
     place(glass, inner, depth(0.005, 0.011), clear, glassColour);
   }
-  if (along[1] > from) place(wall, [from, along[1]], across, height, FACADE);
+  if (along[1] > from) place(wall, [from, along[1]], across, height, paint);
 }
 
 /**
@@ -215,12 +255,13 @@ const ARCH = { at: [7.28, 11.68] as Span, spring: 1.65, crown: 2.75 };
 
 /** Opening of the door to the back yard, where the photo has the fridge. */
 export const YARD_DOOR: Span = [0.47, 1.4];
-/** The same door from the laundry room, on the other side of the wall between the houses. */
-export const LAUNDRY_DOOR: Span = [-0.72, 0.21];
+/** The same door from the laundry room, at the left end of its back wall, and the window between it and the other house. */
+const LAUNDRY_DOOR: Span = [-3.08, -2.15];
+const LAUNDRY_WINDOW: Opening = { ...KITCHEN_WINDOW, at: [-1.1, 0.1] };
 
 const RIGHT_ROOMS: Span = [PARTY_WALL[1], 5.28];
 const LEFT_ROOMS: Span = [-5.28, PARTY_WALL[0]];
-export const DAYLIGHT: Daylight[] = [
+const DRAWN_DAYLIGHT: Daylight[] = [
   // Garage, living room, and the two front rooms upstairs.
   { at: [-4.9, -0.6], z: [0.15, 2.67], wall: 0.95, inwards: [0, 1], room: { x: LEFT_ROOMS, y: [0.95, 8.5] }, lights: 1, sunny: false },
   { at: [1.9, 4.85], z: [0.25, 2.6], wall: 0.95, inwards: [0, 1], room: { x: RIGHT_ROOMS, y: [0.95, 5.96] }, lights: 3, sunny: true },
@@ -228,29 +269,59 @@ export const DAYLIGHT: Daylight[] = [
   { at: FRONT_WINDOWS[2].at, z: FRONT_WINDOWS[2].z, wall: 1.12, inwards: [0, 1], room: { x: RIGHT_ROOMS, y: [1.1, 4.39] }, lights: 4, sunny: true },
   // Kitchen and dining room.
   { at: [1.78, 4.15], z: KITCHEN_WINDOW.z, wall: BACK.right - 0.15, inwards: [0, -1], room: { x: RIGHT_ROOMS, y: [8.62, 16.1] }, lights: 4, sunny: false },
-  { at: KITCHEN_RIGHT_WINDOWS[0].at, z: KITCHEN_WINDOW.z, wall: 5.28, inwards: [-1, 0], room: { x: RIGHT_ROOMS, y: [8.62, 16.1] }, lights: 2, sunny: false },
-  // The parents' bedroom.
-  { at: ELDERS_WINDOW.at, z: ELDERS_WINDOW.z, wall: BACK.left - 0.15, inwards: [0, -1], room: { x: [-5.28, -1.72], y: [8.62, 12.61] }, lights: 2, sunny: false },
+  // Laundry room.
+  { at: LAUNDRY_WINDOW.at, z: KITCHEN_WINDOW.z, wall: BACK.kitchen - 0.15, inwards: [0, -1], room: { x: [-3.23, PARTY_WALL[0]], y: [12.75, 17.9] }, lights: 2, sunny: false },
   // Reading room.
   { at: READING_WINDOW.at, z: READING_WINDOW.z, wall: -5.28, inwards: [1, 0], room: { x: LEFT_ROOMS, y: [6.08, 12.63] }, lights: 2, sunny: false },
   // Back rooms upstairs.
   { at: REAR_LEFT_WINDOW.at, z: REAR_WINDOW.z, wall: BACK.kitchen - 0.15, inwards: [0, -1], room: { x: [-3.23, PARTY_WALL[0]], y: [12.75, 17.9] }, lights: 3, sunny: false },
   { at: REAR_RIGHT_WINDOW.at, z: REAR_WINDOW.z, wall: BACK.right - 0.15, inwards: [0, -1], room: { x: RIGHT_ROOMS, y: [12.81, 16.1] }, lights: 3, sunny: false },
 ];
+/** Light from the windows in the side walls, without the small panes of the old air conditioners. */
+const sideLight = ({ at, z, lights }: Opening, side: 'left' | 'right', x: Span, y: Span): Daylight => ({ at, z, lights, wall: SIDES[side][0], inwards: [side === 'left' ? 1 : -1, 0], room: { x, y }, sunny: false });
+const RIGHT_INNER: Span = [PARTY_WALL[1], SIDES.right[0]];
+/** The same where the walls really are. */
+export const DAYLIGHT = [...DRAWN_DAYLIGHT.map((light): Daylight => {
+  const { at, z, wall, inwards, room } = light;
+  const upright = inwards[0] !== 0;
+  const [from, to] = at.map((u) => surveyed(upright ? [wall, u, z[0]] : [u, wall, z[0]]));
+  const [low, high] = [0, 1].map((k) => surveyed([room.x[k], room.y[k], z[0]]));
+  return { ...light, at: upright ? [from[1], to[1]] : [from[0], to[0]], wall: from[upright ? 0 : 1], room: { x: [low[0], high[0]], y: [low[1], high[1]] } };
+}),
+  sideLight(SIDE.left[0], 'left', [SIDES.left[0], PARTY_WALL[0]], [2.4, 8.93]),
+  sideLight(SIDE.left[2], 'left', [SIDES.left[0], -1.6], [9.05, 12.54]),
+  sideLight(SIDE.right[0], 'right', RIGHT_INNER, [1.1, 6.69]),
+  sideLight(SIDE.right[1], 'right', [3.09, SIDES.right[0]], [7.88, 8.93]),
+  sideLight(SIDE.right[3], 'right', RIGHT_INNER, [9.05, 15.96]),
+  sideLight(SIDE.right[4], 'right', RIGHT_INNER, [9.05, 15.96]),
+  sideLight(SIDE.upperRight[0], 'right', RIGHT_INNER, [1.16, 5.07]),
+  sideLight(SIDE.upperRight[1], 'right', [1.5, SIDES.right[0]], [6.81, 8.93]),
+  sideLight(SIDE.upperRight[3], 'right', RIGHT_INNER, [9.05, 12.54]),
+  sideLight(SIDE.upperRight[4], 'right', RIGHT_INNER, [12.66, 15.96]),
+];
 
 /** Interior geometry, grouped by the model part (and so the layer) that shows it. */
-export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Patch; patterned: Patch } {
+export function interior(): { main: Patch; upper: Patch; floor: Patch; floorUpper: Patch; divider: Patch; dividerUpper: Patch; roof: Patch; panes: Patch; patterned: Patch; sides: Record<'main' | 'upper' | 'panes' | 'patterned', Patch> } {
   const main: Patch = { vertices: [], faces: [] };
   const upper: Patch = { vertices: [], faces: [] };
+  /** Wooden floors, already in measured coordinates. */
+  const floor: Patch = { vertices: [], faces: [] };
+  const floorUpper: Patch = { vertices: [], faces: [] };
+  /** The wall between the houses stands apart, because its doors serve rooms of different depths. */
+  const divider: Patch = { vertices: [], faces: [] };
+  const dividerUpper: Patch = { vertices: [], faces: [] };
   const roof: Patch = { vertices: [], faces: [] };
   const panes: Patch = { vertices: [], faces: [] };
   const patterned: Patch = { vertices: [], faces: [] };
+  /** Side walls with their windows, already in measured coordinates. */
+  const part = (): Patch => ({ vertices: [], faces: [] });
+  const sides = { main: part(), upper: part(), panes: part(), patterned: part() };
 
   /** Walls and door openings of one storey. Lintels go with the ceiling, so plan views show the openings. */
-  function storey(patch: Patch, above: Patch, { floor, ceiling }: Storey) {
+  function storey(patch: Patch, above: Patch, wooden: Patch, { floor, ceiling }: Storey) {
     const place = (target: Patch, alongX: boolean, along: Span, across: Span, height: Span, colour: number) =>
       box(target, alongX ? along : across, alongX ? across : along, height, colour);
-    const wood = (x: Span, y: Span) => boards(patch, x, y, floor, floor + 0.02);
+    const wood = (x: Span, y: Span) => boards(wooden, ...measured(x, y, floor), floor, floor + 0.02);
     const wall = (alongX: boolean) => (at: number, [from, to]: Span, door?: Span) => {
       const across: Span = [at, at + WALL];
       if (!door) return place(patch, alongX, [from, to], across, [floor, ceiling], PAINT);
@@ -280,7 +351,7 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
     outer([KITCHEN_X, KITCHEN_X + OUTER], [BACK.left - OUTER, BACK.kitchen]);
   }
 
-  /** Back wall with a white half-glazed door to the yard. `handle` is the side of the leaf away from the party wall. */
+  /** Back wall with a white half-glazed door to the yard. `handle` is the side of the leaf with the handle. */
   function yardDoor(along: Span, across: Span, [floor, ceiling]: Span, [from, to]: Span, handle: 'left' | 'right') {
     const sill = floor + 0.02;
     const head = sill + DOOR_HEIGHT;
@@ -293,7 +364,7 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
     const frame: Span = [across[0] - 0.015, across[1] + 0.015];
     for (const x of [from, to - jamb]) place([x, x + jamb], frame, [sill, head], FRAME);
     place([from + jamb, to - jamb], frame, [head - jamb, head], FRAME);
-    // The leaf, with its handle on the side away from the party wall.
+    // The leaf, with its handle on the given side.
     const leaf: Span = [from + jamb + 0.004, to - jamb - 0.004];
     const depth: Span = [across[0] + 0.05, across[0] + 0.09];
     const glass: Span = [sill + 1, head - jamb - 0.13];
@@ -313,15 +384,21 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
 
   // First floor.
   box(main, [KITCHEN_X, 0.34], [BACK.left, BACK.kitchen], [0, FIRST.floor], SLAB);
-  const one = storey(main, upper, FIRST);
+  const one = storey(main, upper, floor, FIRST);
   shell(one);
   const storeyHeight: Span = [FIRST.floor, FIRST.ceiling];
-  windowWall(main, patterned, true, [LEFT, KITCHEN_X], [BACK.left - OUTER, BACK.left], storeyHeight, [ELDERS_WINDOW], BACK.left - OUTER, 1, 0.015, PATTERNED_GLASS);
-  yardDoor([KITCHEN_X + OUTER, party], [BACK.kitchen - OUTER, BACK.kitchen], storeyHeight, LAUNDRY_DOOR, 'left');
+  windowWall(main, patterned, true, [LEFT, KITCHEN_X], [BACK.left - OUTER, BACK.left], storeyHeight, [], BACK.left - OUTER, 1, 0.015, PATTERNED_GLASS);
+  yardDoor([KITCHEN_X + OUTER, LAUNDRY_DOOR[1]], [BACK.kitchen - OUTER, BACK.kitchen], storeyHeight, LAUNDRY_DOOR, 'right');
+  windowWall(main, patterned, true, [LAUNDRY_DOOR[1], party], [BACK.kitchen - OUTER, BACK.kitchen], storeyHeight, [LAUNDRY_WINDOW], BACK.kitchen - OUTER, 1, 0.015, PATTERNED_GLASS);
+  // The rest of the same wall belongs to the laundry room, and gets the same face on this side.
+  box(sides.main, [-2.49, -1.6], [12.54, 12.57], storeyHeight, FACADE, false);
   const back = BACK.right - OUTER;
   yardDoor([PARTY, YARD_DOOR[1]], [back, BACK.right], storeyHeight, YARD_DOOR, 'right');
   windowWall(main, patterned, true, [YARD_DOOR[1], RIGHT], [back, BACK.right], storeyHeight, KITCHEN_BACK_WINDOWS, back, 1, 0.015, PATTERNED_GLASS);
-  windowWall(main, patterned, false, [1.01, BACK.right], [RIGHT, RIGHT + OUTER], storeyHeight, KITCHEN_RIGHT_WINDOWS, RIGHT, 1, 0.015, PATTERNED_GLASS);
+  const [west, east] = [[SIDES.left[1], SIDES.left[0]], SIDES.right] as unknown as Span[];
+  windowWall(sides.main, sides.patterned, false, [SIDES.garage, SIDES.leftBack], west, storeyHeight, SIDE.left, west[1], -1, 0.015, PATTERNED_GLASS);
+  windowWall(sides.main, sides.patterned, false, [SIDES.living, SIDES.rightBack], east, storeyHeight, SIDE.right, east[0], 1, 0.015, PATTERNED_GLASS);
+  windowWall(sides.main, sides.patterned, false, [SIDES.rightInner, SIDES.rearBack], PARTY_WALL, storeyHeight, SIDE.step, party, 1, 0.015, PATTERNED_GLASS, PAINT);
   // Left: garage, then the rear room, the bedroom behind it, and its walk-in closet and bathroom. The garage ends in line with the right bedroom.
   one.across(right.y[1], [LEFT, party]);
   one.along(-1.72, [8.62, 12.63], [9.5, 10.4]);
@@ -343,13 +420,18 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   // Wall between the houses, with a door from the garage to the living room, one from the parents' closet to the dining room, and an open doorway from the kitchen to the laundry room.
   let wallFrom = 1.01;
   for (const door of PARTY_DOORS) {
-    box(main, PARTY_WALL, [wallFrom, door[0]], storeyHeight, PAINT);
-    one.wood(PARTY_WALL, door);
-    box(upper, PARTY_WALL, door, [FIRST.floor + DOOR_HEIGHT, FIRST.ceiling], PAINT);
+    box(divider, PARTY_WALL, [wallFrom, door[0]], storeyHeight, PAINT);
+    boards(divider, PARTY_WALL, door, FIRST.floor, FIRST.floor + 0.02);
+    box(dividerUpper, PARTY_WALL, door, [FIRST.floor + DOOR_HEIGHT, FIRST.ceiling], PAINT);
     wallFrom = door[1];
   }
-  box(main, PARTY_WALL, [wallFrom, BACK.kitchen], storeyHeight, PAINT);
-  one.leaf([PARTY, PARTY + 0.9], [PARTY_DOORS[0][0], PARTY_DOORS[0][0] + 0.04]);
+  box(divider, PARTY_WALL, [wallFrom, 16.1], storeyHeight, PAINT);
+  box(divider, [PARTY, PARTY + 0.9], [PARTY_DOORS[0][0], PARTY_DOORS[0][0] + 0.04], [FIRST.floor + 0.02, FIRST.floor + DOOR_HEIGHT - 0.03], DOOR);
+  // The garage front stands further back, so this end of the wall is part of the facade.
+  box(divider, [PARTY_WALL[0] - 0.012, PARTY_WALL[0]], [1.01, 1.33], storeyHeight, FACADE, false);
+  box(divider, [PARTY_WALL[0] - 0.012, 0.38], [0.9, 1.01], storeyHeight, FACADE, false);
+  // Timber ceiling in front of the garage, which continues the one below the balcony.
+  for (let y = 1.14, i = 0; y < 2.5; y += 0.125, i++) box(floorUpper, [-4.77, PARTY_WALL[0] - 0.012], [y, Math.min(y + 0.12, 2.52)], [3.12, 3.145], SOFFIT[(i * 3) % SOFFIT.length]);
   // Right: living room, stairs, bathroom under the upper flight, then one open dining room and kitchen up to the back wall.
   one.across(5.96, [1.4, RIGHT]);
   // Storage room under the lower flight, with a low door from the corridor that follows the stairs.
@@ -385,20 +467,25 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
   slab([0.34, 5.445], [right.y[1], BACK.right]);
 
   // Second floor walls.
-  const two = storey(upper, roof, SECOND);
+  const two = storey(upper, roof, floorUpper, SECOND);
   shell(two);
   two.outer([LEFT, KITCHEN_X], [BACK.left - OUTER, BACK.left]);
   const upperHeight: Span = [SECOND.floor, SECOND.ceiling];
   windowWall(upper, panes, true, [KITCHEN_X + OUTER, party], [BACK.kitchen - OUTER, BACK.kitchen], upperHeight, [REAR_LEFT_WINDOW], BACK.kitchen - OUTER, 1, 0.015, GLASS);
   windowWall(upper, panes, true, [PARTY, RIGHT], [back, BACK.right], upperHeight, [REAR_RIGHT_WINDOW], back, 1, 0.015, GLASS);
   windowWall(upper, panes, true, [LEFT, RIGHT], [1.01, 1.16], [SECOND.floor, SECOND.ceiling], FRONT_WINDOWS, 1.01, 1, 0.06, GLASS);
-  // Replaces the left outer wall of V16.
-  windowWall(upper, panes, false, [1.01, BACK.left], [LEFT - OUTER, LEFT], [SECOND.floor, 6.67], [READING_WINDOW], LEFT, -1, 0.015, GLASS);
-  for (const y of [[1.16, ARCH.at[0]], [ARCH.at[1], BACK.kitchen]] as Span[]) box(upper, PARTY_WALL, y, [SECOND.floor, SECOND.ceiling], PAINT);
-  two.wood(PARTY_WALL, ARCH.at);
+  // These replace the outer walls of V16.
+  const fullHeight: Span = [SECOND.floor, 6.67];
+  const reading: Span = [surveyed([LEFT, READING_WINDOW.at[0], 5.5])[1], surveyed([LEFT, READING_WINDOW.at[1], 5.5])[1]];
+  windowWall(sides.upper, sides.panes, false, [SIDES.upper, SIDES.leftBack], west, fullHeight, [{ ...READING_WINDOW, at: reading }], west[1], -1, 0.015, GLASS);
+  windowWall(sides.upper, sides.panes, false, [SIDES.upper, SIDES.rightBack], east, fullHeight, SIDE.upperRight, east[0], 1, 0.015, GLASS);
+  windowWall(sides.upper, sides.panes, false, [SIDES.rightInner, SIDES.rearBack], PARTY_WALL, upperHeight, SIDE.upperStep, party, 1, 0.015, GLASS, PAINT);
+  // 16.336 is where the party wall reaches the inside of the right back wall.
+  for (const y of [[1.16, ARCH.at[0]], [ARCH.at[1], 16.336]] as Span[]) box(dividerUpper, PARTY_WALL, y, [SECOND.floor, SECOND.ceiling], PAINT);
+  boards(dividerUpper, PARTY_WALL, ARCH.at, SECOND.floor, SECOND.floor + 0.02);
   // Unlike the lintels this stays with the walls, so that the arch also shows with the roof hidden.
   const upstairs = SECOND.floor + 0.02;
-  archHead(upper, PARTY_WALL, ARCH.at, [upstairs + ARCH.spring, upstairs + ARCH.crown], SECOND.ceiling, PAINT, OAK);
+  archHead(dividerUpper, PARTY_WALL, ARCH.at, [upstairs + ARCH.spring, upstairs + ARCH.crown], SECOND.ceiling, PAINT, OAK);
   // Left: study, bathroom, music and reading room, rear bedroom.
   two.across(SUITE_WALL - WALL, [LEFT, party], [-0.75, 0.15]);
   two.along(-2.84, [SUITE_WALL, 5.96], [5.21, 5.93]);
@@ -468,8 +555,8 @@ export function interior(): { main: Patch; upper: Patch; roof: Patch; panes: Pat
       box(upper, alongX ? post : [x[0] + 0.01, x[1] - 0.01], alongX ? [y[0] + 0.01, y[1] - 0.01] : post, [SECOND.floor, SECOND.floor + 0.92], RAIL);
     }
   }
-  railing([right.x[0] - 0.04, right.x[0]], [right.y[0], right.split]);
+  // The stairs to the roof start beside it (see rooftop.ts).
   railing([right.x[0], right.arrival], [right.split, right.split + 0.04]);
 
-  return { main, upper, roof, panes, patterned };
+  return { main, upper, floor, floorUpper, divider, dividerUpper, roof, panes, patterned, sides };
 }

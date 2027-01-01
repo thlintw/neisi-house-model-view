@@ -1,5 +1,6 @@
 import type { Patch } from './planting.ts';
 import { tools } from './suite.ts';
+import { surveyed } from './survey.ts';
 
 /** Garage opening between the guide rails, and the depth of the curtain in them. */
 const X = [-4.9, -0.64] as const;
@@ -31,8 +32,10 @@ export function shutter(): Patch {
   return patch;
 }
 
+const [LEFT, RIGHT] = X.map((x) => surveyed([x, (Y[0] + Y[1]) / 2, GROUND]));
+
 /** Whether a step from depth `from` to depth `to` runs into the closed shutter. Steps away from it are always free. */
 export const blockedByShutter = (x: number, from: number, to: number, z: number) => {
-  const middle = (Y[0] + Y[1]) / 2;
-  return z < 1 && x > X[0] - 0.2 && x < X[1] + 0.2 && Math.abs(to - middle) < REACH && Math.abs(to - middle) < Math.abs(from - middle);
+  const middle = LEFT[1];
+  return z < 1 && x > LEFT[0] - 0.2 && x < RIGHT[0] + 0.2 && Math.abs(to - middle) < REACH && Math.abs(to - middle) < Math.abs(from - middle);
 };

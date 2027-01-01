@@ -3,6 +3,7 @@ import { carFaces, type CarMesh } from './cars.ts';
 import { dining, diningHung } from './dining.ts';
 import { elders, eldersCeiling } from './elders.ts';
 import { storage } from './furniture.ts';
+import { agaves, frontGarden } from './frontGarden.ts';
 import { garage, garageCeiling } from './garage.ts';
 import { BACK, interior, KITCHEN_X, PARTY_WALL } from './interior.ts';
 import { kitchen, type KitchenData } from './kitchen.ts';
@@ -19,10 +20,13 @@ import { wallArt } from './wallArt.ts';
 import { workshop } from './workshop.ts';
 import { CEILING_LAMPS, outdoorLamps } from './outdoor.ts';
 import { rightStudy } from './rightStudy.ts';
+import { aroundStairs, FINISH_SIDES, HOUSE_AREA, rooftop, STAIRWELL } from './rooftop.ts';
 import { shutter } from './shutter.ts';
+import { furnished, surveyed, surveyedParty } from './survey.ts';
 import { tatami } from './tatami.ts';
 import { paintFront } from './terrazzo.ts';
-import { hedge, treeLeaves, type Patch } from './planting.ts';
+import type { Vec3 } from './math.ts';
+import type { Patch } from './planting.ts';
 
 export interface Model {
   /** Vertex coordinates, three per vertex. */
@@ -44,6 +48,9 @@ const V16_PARTS: Record<string, [number, number]> = {
   neighbors: [517968, 609152], opposite: [609152, 670544], cars: [670544, 782960], glass: [782960, 783008],
   front: [783008, 787232], living: [787232, 808688],
 };
+
+/** First triangles of the boxes for the roof slab, where the roof part begins, for the parapets on three sides, which rooftop.ts replaces, and for the finish. */
+const [SLAB, PARAPETS, FINISH] = [43040, 43312, 43348];
 
 /** Applies the V18 building changes, the V19 planting, the V21 cars and the V22 interior, V23 windows and V25 kitchen to the V16 mesh. */
 export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[], kitchenData: KitchenData, kitchenBuffer: ArrayBuffer): Model {
@@ -72,25 +79,23 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
   move(8908, 43040, (i) => {
     if (points[i + 2] > 6.32) lift(i);
   });
-  move(43312, 43336, (i) => {
-    if (points[i + 1] < 1) points[i + 1] = -0.085;
-  });
   // Move the back of the building to the measured wall lengths.
   const extend = (a: number, back: number) =>
     move(a, a + 12, (i) => {
       if (points[i + 1] > 9) points[i + 1] = back;
     });
   extend(0, BACK.kitchen + 0.25);
-  for (const a of [8308, 8332, 42992, 43040, 43312]) extend(a, BACK.left);
-  for (const a of [8320, 43004, 43324]) extend(a, BACK.right);
+  for (const a of [8308, 8332, 42992, 43040]) extend(a, BACK.left);
+  for (const a of [8320, 43004]) extend(a, BACK.right);
   extend(43348, BACK.left - 0.35);
-  // Keep the garage pier below the second floor.
+  // The floor of the left house ends within the wall between the houses, so that its front stays in line with the garage.
+  move(8308, 8320, (i) => {
+    if (points[i] > 0) points[i] = 0.32;
+  });
+  // Keep the garage pier below the second floor, and end it at the inside of the garage front, so that it stays clear of the car.
   move(12, 24, (i) => {
     if (points[i + 2] > 3) points[i + 2] = 3.16;
-  });
-  move(43336, 43348, (i) => {
-    if (points[i] > 0) points[i] = KITCHEN_X;
-    points[i + 1] += BACK.left - 14.44;
+    if (points[i + 1] > 1.5) points[i + 1] = 1.03;
   });
   // The roofs of the stepped rear wings continue the deck.
   for (const a of [125076, 125100]) {
@@ -103,59 +108,77 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     });
   }
 
-  // Move the two front agave pots back to make room for the hedge.
-  move(114604, 117826, (i) => (points[i + 1] += 0.2));
-  move(117826, 121048, (i) => {
-    points[i] -= 0.28;
-    points[i + 1] += 0.5;
-  });
-
   // Paint the first floor front wall the same off-white as the balcony above it.
   for (let i = 195752; i < 195788; i++) faces[i * 4 + 3] = faces[9404 * 4 + 3];
 
-  // Parapet walls, joined to the roof part below.
   const vertices: number[] = [];
-  const indices: number[] = [];
-  function wall(x: number, y: number, X: number, Y: number) {
+  /** Later on, `place` moves the new corners to where they really are. */
+  const fitted: { from: number; to: number; place: (point: Vec3) => Vec3 }[] = [];
+  const append = (patch: Patch, place: (point: Vec3) => Vec3) => {
     const base = points.length + vertices.length;
-    for (const z of [6.78, 7.35]) for (const v of [y, Y]) for (const u of [x, X]) vertices.push(u, v, z);
-    const sides = [[0, 2, 3, 1, 0xffaeaeb0], [4, 5, 7, 6, 0xffeeeef1], [0, 1, 5, 4, 0xffd6dfe3], [2, 6, 7, 3, 0xffbec9cd], [0, 4, 6, 2, 0xffb8c2c6], [1, 3, 7, 5, 0xffc8d2d6]];
-    for (const [a, b, c, d, colour] of sides)
-      for (const triangle of [[a, b, c], [a, c, d]]) indices.push(...triangle.map((n) => base + 3 * n), colour);
-  }
-  const inner = PARTY_WALL[1] - 0.18;
-  wall(KITCHEN_X, BACK.left - 0.18, KITCHEN_X + 0.18, BACK.kitchen);
-  wall(KITCHEN_X + 0.18, BACK.kitchen - 0.18, PARTY_WALL[1], BACK.kitchen);
-  wall(inner, BACK.right - 0.18, PARTY_WALL[1], BACK.kitchen - 0.18);
-  wall(PARTY_WALL[1], BACK.right - 0.18, 5.25, BACK.right);
-  const append = (patch: Patch) => {
-    const base = points.length + vertices.length;
+    fitted.push({ from: base, to: base + patch.vertices.length, place });
     for (const value of patch.vertices) vertices.push(value);
     return patch.faces.map((value, i) => (i % 4 === 3 ? value : base + value));
   };
-  const leaves = append(treeLeaves(points, faces));
-  const shrubs = append(hedge(faces));
-  const vehicles = append(carFaces(cars));
+  fitted.push({ from: 0, to: points.length + vertices.length, place: surveyed });
+  const build = (patch: Patch) => append(patch, surveyed);
+  const furnish = (patch: Patch) => append(patch, furnished);
+  // The cars are parked by the measured garage, and the floor boards are laid in measured rooms.
+  const keep = (patch: Patch) => append(patch, (point) => point);
+  const vehicles = keep(carFaces(cars));
+  const yard = frontGarden();
   const rooms = interior();
+  const top = rooftop();
+  /** Copies of a V16 box with other limits, in measured coordinates. */
+  // They overlap by 2 mm, and `joined` leaves out the sides between them, so that no seams show.
+  const copies = (a: number, areas: [number, number, number, number][], joined = false) => {
+    const outer = [0, 1].map((k) => [Math.min(...areas.map((area) => area[2 * k])) - 0.001, Math.max(...areas.map((area) => area[2 * k + 1])) + 0.001]);
+    const patch: Patch = { vertices: [], faces: [] };
+    const corners = [...ids(a, a + 12)];
+    const middle = [0, 1].map((k) => corners.reduce((sum, i) => sum + points[i + k], 0) / corners.length);
+    for (const [x, X, y, Y] of areas)
+      for (let i = a * 4; i < (a + 12) * 4; i += 4) {
+        const base = patch.vertices.length;
+        for (let j = 0; j < 3; j++) {
+          const v = faces[i + j];
+          patch.vertices.push(points[v] < middle[0] ? x - 0.001 : X + 0.001, points[v + 1] < middle[1] ? y - 0.001 : Y + 0.001, points[v + 2]);
+        }
+        const between = [0, 1].some((k) => {
+          const [u, v, w] = [0, 3, 6].map((corner) => patch.vertices[base + corner + k]);
+          return u === v && v === w && !outer[k].includes(u);
+        });
+        if (!joined || !between) patch.faces.push(base, base + 3, base + 6, faces[i + 3]);
+      }
+    return keep(patch);
+  };
+  // The slab and the finish of the roof, open above the stairs. The two houses are not equally deep.
+  const limits = (x: number, X: number, y: number, Y: number) => {
+    const [[left, front], [right, back]] = [surveyed([x, y, 6.8]), surveyed([X, Y, 6.8])];
+    return [[left, right], [front, back]] as const;
+  };
+  const [half, quarter] = [PARTY_WALL[1] - 0.075, BACK.left - 0.35];
+  const [leftSlab, leftFinish] = [limits(-5.445, half - 0.02, -0.24, BACK.left), limits(-5.24, half - 0.02, 1.03, quarter)];
+  const slab = copies(SLAB, [[leftSlab[0][0], half, ...leftSlab[1]], ...aroundStairs([half, limits(half, 5.445, 0, 1)[0][1]], limits(half, 5.445, -0.24, BACK.left)[1], STAIRWELL)]);
+  const finish = copies(FINISH, [[FINISH_SIDES[0], half, ...leftFinish[1]], ...aroundStairs([half, FINISH_SIDES[1]], limits(half, 5.24, 1.03, quarter)[1], HOUSE_AREA).filter(([x, X]) => X > x)], true);
   const outside = outdoorLamps();
   const units = kitchen(kitchenData, kitchenBuffer);
   const additions: Record<string, number[]> = {
-    main: append(rooms.main),
-    upper: [...append(rooms.upper), ...append(livingCeiling()), ...append(diningHung()), ...append(eldersCeiling()), ...append(laundryCeiling()), ...append(garageCeiling())],
-    front: append(outside.yard),
-    shutter: append(shutter()),
-    roof: [...indices, ...append(rooms.roof), ...append(ceilingLights()), ...append(masterCeiling())],
-    panes: append(rooms.panes),
-    patterned: append(rooms.patterned),
-    kitchen: [...append(units.base), ...append(kitchenware())],
-    kitchenSteel: append(units.steel),
-    kitchenHung: [...append(units.hung), ...append(kitchenwareHung())],
-    living: [...append(dining()), ...append(suite()), ...append(elders()), ...append(laundry()), ...append(storeroom()), ...append(wallArt()), ...append(living()), ...append(storage()), ...append(garage())],
-    livingUpper: [...append(upperSuites()), ...append(tatami()), ...append(master()), ...append(upperRooms()), ...append(music()), ...append(lounge()), ...append(workshop()), ...append(rightStudy())],
-    canopy: append(canopy()),
-    plants: [...leaves, ...append(outside.garden)],
+    main: [...build(rooms.main), ...keep(rooms.sides.main), ...keep(rooms.floor), ...keep(yard.paving), ...append(rooms.divider, surveyedParty)],
+    upper: [...build(rooms.upper), ...keep(rooms.sides.upper), ...keep(rooms.floorUpper), ...keep(top.stairs), ...append(rooms.dividerUpper, surveyedParty), ...furnish(livingCeiling()), ...furnish(diningHung()), ...furnish(eldersCeiling()), ...furnish(laundryCeiling()), ...furnish(garageCeiling())],
+    front: build(outside.yard),
+    shutter: build(shutter()),
+    roof: [...slab, ...finish, ...keep(top.house), ...build(rooms.roof), ...furnish(ceilingLights()), ...furnish(masterCeiling())],
+    panes: [...build(rooms.panes), ...keep(rooms.sides.panes), ...keep(top.panes)],
+    patterned: [...build(rooms.patterned), ...keep(rooms.sides.patterned)],
+    kitchen: [...furnish(units.base), ...furnish(kitchenware())],
+    kitchenSteel: furnish(units.steel),
+    kitchenHung: [...furnish(units.hung), ...furnish(kitchenwareHung())],
+    living: [...furnish(dining()), ...furnish(suite()), ...furnish(elders()), ...furnish(laundry()), ...furnish(storeroom()), ...furnish(wallArt()), ...furnish(living()), ...furnish(storage()), ...furnish(garage())],
+    livingUpper: [...furnish(upperSuites()), ...furnish(tatami()), ...furnish(master()), ...furnish(upperRooms()), ...furnish(music()), ...furnish(lounge()), ...furnish(workshop()), ...furnish(rightStudy())],
+    canopy: build(canopy()),
+    plants: [...keep(agaves(points, faces)), ...build(outside.garden)],
     cars: vehicles,
-    hedge: shrubs,
+    fence: keep(yard.wall),
   };
   const extended = new Float32Array(points.length + vertices.length);
   extended.set(points);
@@ -174,20 +197,22 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
   for (const [name, [start, end]] of Object.entries(V16_PARTS)) {
     const a = start / 4;
     const b = end / 4;
-    // The left outer wall upstairs, the old staircase, the first floor wall between the houses, the wide floor boards, the painted-on windows, the empty second floor and the solid rear blocks give way to the interior.
-    if (name === 'main') segment(name, [a, 8344]);
-    else if (name === 'upper') segment(name, [a, 9440], [9656, 9776], [10280, 10292], [17492, 17864], [34664, 35372], [42572, 42944], [43004, 43016]);
+    // The outer side walls, the old staircase, the first floor wall between the houses, the wide floor boards, the painted-on windows, the empty second floor and the solid rear blocks give way to the interior.
+    if (name === 'main') segment(name, [a, 8332]);
+    else if (name === 'upper') segment(name, [a, 9440], [9656, 9776], [10280, 10292], [17492, 17864], [34664, 35372], [42572, 42944]);
     else if (name === 'rear') continue;
     // The V35 sunshade replaces the canopy over the garage entrance.
     else if (name === 'cars' || name === 'canopy') segment(name);
+    // The tree and the pots at the left. The gravel garden at the right made way for the wall and the bed.
+    else if (name === 'plants') segment(name, [55932, 71736], [80496, 82968]);
     // Only the curtains; the sofa, the table and the lamp are replaced.
     else if (name === 'living') segment(name, [200088, 201560], [202172, b]);
     // Plain wall without the V16 cladding boards.
     else if (name === 'front') segment(name, [a, 195788], [196196, 196256], [196448, b]);
-    else if (name === 'roof') segment(name, [a, b], [125076, 125088], [125100, 125112]);
+    else if (name === 'roof') segment(name, [SLAB + 12, PARAPETS], [FINISH + 12, b], [125076, 125088], [125100, 125112]);
     else segment(name, [a, b]);
   }
-  segment('hedge');
+  segment('fence');
   segment('shutter');
   segment('livingUpper');
   segment('kitchen');
@@ -222,5 +247,7 @@ export function refine(source: Float32Array, faces: Uint32Array, cars: CarMesh[]
     };
     result[i + 3] = extent(0) > 0.15 && extent(2) > 0.15 ? 0xffe8ede8 : 0xffb8bcb3;
   }
-  return { points, faces: result, parts, stone: paintFront(points, result, parts), cars };
+  const stone = paintFront(points, result, parts);
+  for (const { from, to, place } of fitted) for (let i = from; i < to; i += 3) points.set(place([points[i], points[i + 1], points[i + 2]]), i);
+  return { points, faces: result, parts, stone, cars };
 }

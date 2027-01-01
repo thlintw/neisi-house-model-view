@@ -251,27 +251,20 @@ export function living(): Patch {
   });
   settle((x, y) => [face0 + back - y, 3.75 + x - 2.9]);
 
-  // Three pictures above the sofa.
+  // Two pictures above the sofa, beside the window.
   const heights: Span = [1.42, 2.12];
-  picture([2.92, 3.44], heights, (spot) => {
+  picture([4.46, 4.98], heights, (spot) => {
     hill(spot, () => 1, 0, 0xefe3cf);
     disc(spot, 0.62, 0.74, 0.16, 0.66, 1, CLAY);
     hill(spot, (a) => 0.5 + 0.09 * Math.sin(a * 5 + 1), 2, 0xb8c2b4);
     hill(spot, (a) => 0.36 + 0.08 * Math.sin(a * 6 + 3), 3, SAGE);
     hill(spot, (a) => 0.18 + 0.06 * Math.sin(a * 4 + 5), 4, 0x55685a);
   });
-  picture([3.54, 4.06], heights, (spot) => {
+  picture([5.1, 5.62], heights, (spot) => {
     hill(spot, () => 1, 0, 0xf1eadd);
     disc(spot, 0.45, 0.62, 0.3, 0.66, 1, 0x7b8f8a);
     disc(spot, 0.62, 0.42, 0.26, 0.66, 2, 0xd8a77c);
     disc(spot, 0.36, 0.3, 0.16, 0.66, 3, 0x34424c);
-  });
-  picture([4.16, 4.68], heights, (spot) => {
-    hill(spot, () => 1, 0, 0xe7ebe8);
-    hill(spot, (a) => 0.56 + 0.02 * Math.sin(a * 9), 1, 0x8fa9b1);
-    hill(spot, (a) => 0.44 + 0.025 * Math.sin(a * 7 + 2), 2, 0x5d7f8b);
-    hill(spot, (a) => 0.24 + 0.06 * Math.sin(a * 3 + 0.6), 3, 0xe0cfab);
-    disc(spot, 0.3, 0.8, 0.09, 0.66, 1, 0xf6d9a4);
   });
 
   // ---- Side table with a lamp at the end of the sofa, and a fiddle-leaf fig at the window. ----

@@ -12,7 +12,7 @@ const TOP = 3.035;
 const FALL = 0.052;
 const PANELS = 13;
 /** Between the two houses; carries the middle support. */
-const MIDDLE = 0.34;
+const MIDDLE = 0;
 
 const PANEL = 0xf3f3f3;
 const FRAME = 0xf3efe2;

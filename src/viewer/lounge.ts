@@ -121,7 +121,7 @@ export function lounge(): Patch {
 
   settle();
 
-  // ---- Drawn against the back wall, then turned to the outer wall: desk for two, 200 x 65 cm. ----
+  // ---- Drawn against the back wall, then turned to the outer wall: desk for two below the window, 200 x 65 cm. ----
   const desk: Span = [1.75, 3.75];
   const front = rear - 0.65;
   place(desk, [front, rear], [0.71, 0.74], OAK);
@@ -159,21 +159,6 @@ export function lounge(): Patch {
   bar(p(2.75, rear - 0.15, 1.12), p(2.75, rear - 0.33, 1.19), 0.013, SAGE);
   turned(2.75, rear - 0.35, [[0.08, 1.1], [0.035, 1.19], [0, 1.2]], SAGE);
   oval([2.75, rear - 0.35], [0.05, 0.05], [1.102, 1.11], GLOW);
-
-  // Two boards above it, with books, a box and plants.
-  for (const z of [1.42, 1.8]) {
-    place(desk, [rear - 0.22, rear], [z, z + 0.025], OAK);
-    for (const x of [1.95, 2.74, 3.53]) place([x, x + 0.02], [rear - 0.19, rear], [z - 0.03, z], CHARCOAL);
-  }
-  books(place, true, [1.8, 2.35], [rear - 0.02, rear - 0.18], 1.445, 0.25, 71);
-  books(place, true, [2.95, 3.4], [rear - 0.02, rear - 0.18], 1.445, 0.25, 83);
-  books(place, true, [2.5, 3.05], [rear - 0.02, rear - 0.18], 1.825, 0.24, 97);
-  place([1.82, 2.12], [rear - 0.2, rear - 0.02], [1.825, 1.98], LINEN);
-  place([3.35, 3.65], [rear - 0.2, rear - 0.02], [1.825, 1.99], SAGE);
-  for (const [x, z] of [[2.62, 1.445], [2.3, 1.825], [3.56, 1.445]]) {
-    turned(x, rear - 0.11, [[0.045, z], [0.058, z + 0.09], [0.05, z + 0.09], [0.045, z + 0.075], [0, z + 0.075]], WHITE, 20);
-    for (let i = 0; i < 9; i++) leaf(p(x, rear - 0.11, z + 0.075), p(x + 0.11 * Math.cos(i * 0.7), rear - 0.11 + 0.08 * Math.sin(i * 0.7), z + 0.13 + 0.03 * (i % 3)), 0.02, i % 2 ? 0x6f8f60 : 0x537049);
-  }
 
   // Two chairs with a curved back, pushed half under the desk.
   for (const [x, colour] of [[one, TEAL], [two, CLAY]] as const) {

@@ -1,6 +1,7 @@
 import type { Vec3 } from './math.ts';
 import type { Patch } from './planting.ts';
 import { tools } from './suite.ts';
+import { surveyed } from './survey.ts';
 
 const CHARCOAL = 0x33373a;
 const GLOW = 0xfff3d2;
@@ -16,17 +17,14 @@ export const CEILING_LAMPS = { spots: [[-2.7, 0.34], [2.6, 0.34]] as [number, nu
 /** Wall lamps at x, on a wall whose face is at y. */
 const YARD_WALL: [number, number][] = [[-5.22, 0.81], [-0.07, 0.9], [5.19, 0.9]];
 const YARD_LEVEL = 2.05;
-/** Posts in the gravel, and spots that shine up into the plants. */
-const POSTS: [number, number][] = [[2.05, -0.95], [2.05, -2.95], [3.55, -2.95]];
-const SPOTS: [number, number][] = [[-4.25, -2], [3.95, -1.75]];
-const GROUND = 0.13;
+/** Spots at [x, y, height of the ground] that shine up into the plants: at the left tree, and in the bed at the right. */
+const SPOTS: [number, number, number][] = [[-4.25, -2, 0.13], [5.03, -2.19, 0.31]];
 
 export const OUTDOOR_LAMPS: OutdoorLamp[] = [
   ...YARD_WALL.map(([x, y]): OutdoorLamp => ({ at: [x, y - 0.2, YARD_LEVEL], strength: 1.5 })),
   ...CEILING_LAMPS.levels.flatMap((z) => CEILING_LAMPS.spots.map(([x, y]): OutdoorLamp => ({ at: [x, y, z - 0.04], strength: 6 }))),
-  ...POSTS.map(([x, y]): OutdoorLamp => ({ at: [x, y, GROUND + 0.55], strength: 0.9 })),
-  ...SPOTS.map(([x, y]): OutdoorLamp => ({ at: [x, y, GROUND + 0.12], strength: 2.2 })),
-];
+  ...SPOTS.map(([x, y, ground]): OutdoorLamp => ({ at: [x, y, ground + 0.12], strength: 2.2 })),
+].map(({ at, strength }) => ({ at: surveyed(at), strength }));
 
 /** Lamps in the front yard, by the part of the model they belong to. */
 export function outdoorLamps(): { yard: Patch; garden: Patch } {
@@ -41,15 +39,10 @@ export function outdoorLamps(): { yard: Patch; garden: Patch } {
     for (const z of [-0.128, 0.12]) wall.oval([x, y - 0.09], [0.038, 0.038], [z, z + 0.008], GLOW);
   }
 
-  const { oval } = tools(garden, GROUND);
-  for (const spot of POSTS) {
-    oval(spot, [0.045, 0.045], [0, 0.42], CHARCOAL);
-    oval(spot, [0.04, 0.04], [0.42, 0.5], GLOW);
-    oval(spot, [0.06, 0.06], [0.5, 0.525], CHARCOAL);
-  }
-  for (const spot of SPOTS) {
-    oval(spot, [0.07, 0.07], [0, 0.03], CHARCOAL);
-    oval(spot, [0.055, 0.055], [0.03, 0.034], GLOW);
+  for (const [x, y, ground] of SPOTS) {
+    const { oval } = tools(garden, ground);
+    oval([x, y], [0.07, 0.07], [0, 0.03], CHARCOAL);
+    oval([x, y], [0.055, 0.055], [0.03, 0.034], GLOW);
   }
   return { yard, garden };
 }

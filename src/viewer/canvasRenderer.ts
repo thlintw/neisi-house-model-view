@@ -42,7 +42,7 @@ if(A<-.00001||B<-.00001||A+B>1.00001)continue;
 let t=z+(w-z)*A+(q-z)*B;
 if(t>Z[l]){Z[l]=t;
 if(glazing){
-const bg=under[l]||0xfff3eee5,alpha=col===0xffe8ede8?.29:.79;
+const bg=under[l]||0xfff3eee5,alpha=col===0xffe8ede8?.78:.94;
 let out=0xff000000;
 for(let k=0;k<24;k+=8)out|=Math.round(((bg>>>k)&255)*(1-alpha)+((col>>>k)&255)*alpha)<<k;
 pixels[l]=out

@@ -1,4 +1,5 @@
 import type { Model } from './refine.ts';
+import { SHAFT } from './rooftop.ts';
 import { blockedByShutter } from './shutter.ts';
 
 /** Rectangle on the ground as [x, X, y, Y]. */
@@ -10,14 +11,14 @@ export interface Feet {
   z: number;
 }
 
-// Space covered by the map: the building with its front yard, up to head height on the second floor.
-const ORIGIN = [-5.5, -4.3, -0.1];
+// Space covered by the map: the building with its front yard, up to head height on the roof.
+const ORIGIN = [-5.5, -4.8, -0.1];
 const CELL = 0.05;
 const COLUMNS = 220;
 const ROWS = 450;
 /** Heights are kept as bits, one for every 2 cm. */
 const BIN = 0.02;
-const WORDS = 10;
+const WORDS = 14;
 const BINS = WORDS * 32;
 
 /** Map of how high things stand, up to `reach` above the floor of each storey. */
@@ -33,8 +34,8 @@ const CLEARANCE = 0.4;
 const CLIMB = 0.5;
 const CLIMB_CLEARANCE = 0.6;
 
-/** Parts people can bump into or stand on. Glass counts, roofs and the surroundings do not. */
-const PARTS = ['main', 'upper', 'plants', 'hedge', 'cars', 'front', 'oak', 'panes', 'patterned', 'living', 'livingUpper', 'kitchen', 'kitchenSteel', 'kitchenHung'];
+/** Parts people can bump into or stand on. Glass counts, the surroundings do not. */
+const PARTS = ['main', 'upper', 'roof', 'plants', 'fence', 'cars', 'front', 'oak', 'panes', 'patterned', 'living', 'livingUpper', 'kitchen', 'kitchenSteel', 'kitchenHung'];
 
 /** Finds where a person can walk, from the triangles of the model itself. `platforms` may be climbed onto. */
 export function createWalkMap({ points, faces, parts }: Model, platforms: readonly Area[]) {
@@ -175,6 +176,9 @@ export function createWalkMap({ points, faces, parts }: Model, platforms: readon
     for (let row = 0; row < ROWS; row++)
       for (let column = 0; column < COLUMNS; column++)
         for (const [k, level] of HEIGHTS.floors.entries()) {
+          // The stairs to the roof do not close off the light of the stairwell.
+          const [x, y] = [ORIGIN[0] + (column + 0.5) * CELL, ORIGIN[1] + (row + 0.5) * CELL];
+          if (k === 1 && x > 1.4 && x < SHAFT.x[1] && y > SHAFT.y[0] && y < SHAFT.y[1]) continue;
           const top = highest(solid, column, row, level + 0.03, level + HEIGHTS.reach);
           if (top !== undefined) result[(row * COLUMNS + column) * 2 + k] = Math.min(255, Math.round(((top + BIN - level) / HEIGHTS.reach) * 255));
         }

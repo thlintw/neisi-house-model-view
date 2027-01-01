@@ -25,12 +25,12 @@ export interface CarMesh {
 
 /**
  * Centre of each car on the garage floor. A car faces the alley unless it is reversed.
- * The passenger side mirror is 10 cm from the wall: left wall x = -5.28, right wall x = 0.265.
- * The Tiguan stands behind the thicker part of the left wall, which ends at y = 2.01.
+ * The passenger side mirror is 5 cm from the wall, so that both driver's doors open: left wall x = -4.635, right wall x = 0.265.
+ * The garage is measured from y = 2.53 to 8.93.
  */
 const PLACES: Record<string, { x: number; y: number; reversed: boolean }> = {
-  tiguan: { x: -4.144, y: 4.365, reversed: false },
-  swift: { x: -0.76, y: 5.335, reversed: true },
+  tiguan: { x: -3.549, y: 4.92, reversed: false },
+  swift: { x: -0.709, y: 5.9, reversed: true },
 };
 const FLOOR = 0.13;
 

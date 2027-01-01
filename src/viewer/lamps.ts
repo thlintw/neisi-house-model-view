@@ -29,8 +29,8 @@ function findLamps({ points, faces, parts }: Model) {
       const middle = (axis: number) => (points[faces[i] + axis] + points[faces[i + 1] + axis] + points[faces[i + 2] + axis]) / 3;
       const [x, y, z] = [middle(0), middle(1), middle(2)];
       // The lamps in the yard and on the balcony shine on their own, see `outdoor`.
-      if (y < 1.05) continue;
       const storey = z > 3.25 ? 1 : 0;
+      if (y < (storey === 0 && x < 0.33 ? 2.5 : 1.05)) continue;
       const height = z - HEIGHTS.floors[storey];
       if (!lamps.some((lamp) => lamp.storey === storey && Math.hypot(lamp.x - x, lamp.y - y, lamp.height - height) < 0.6)) lamps.push({ x, y, height, storey });
     }

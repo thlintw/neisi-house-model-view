@@ -183,8 +183,9 @@ export function rooms(): Patch {
   {
     const [left, right, front, back] = [0.415, 5.28, 12.81, 16.1];
     const POWDER = 0x8fb4d0;
-    place([right - 0.006, right], [front, back], [0.02, 1.25], 0xc3d8e6);
-    curtains([1.95, 3.95], back, 0xe0eaf1);
+    // The paint ends at the sill of the side window.
+    for (const [v, top] of [[[front, 13.545], 1.25], [[13.545, 14.895], 0.94], [[14.895, back], 1.25]] as [Span, number][]) place([right - 0.006, right], v, [0.02, top], 0xc3d8e6);
+    curtains([1.95, 4.25], back, 0xe0eaf1);
     place([3.24, 5.2], [front + 0.03, front + 1.28], [0, 0.32], OAK);
     place([5.2, 5.25], [front + 0.03, front + 1.28], [0, 0.95], OAK);
     place([3.26, 5.2], [front + 0.05, front + 1.26], [0.32, 0.5], LINEN);

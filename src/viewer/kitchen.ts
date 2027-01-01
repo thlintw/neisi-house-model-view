@@ -38,7 +38,7 @@ const WOOD = 0xcfae7e;
  */
 const ISLAND = { x: [1.615, 3.715] as Span, rear: 12.815, panel: 0.018, overhang: 0.0045 };
 const FRIDGE = 0xc9cdce;
-const FRIDGE_Y: Span = [12.09, 12.79];
+const FRIDGE_Y: Span = [9.87, 10.57];
 const SEAM = 0x5d4a33;
 
 /**
@@ -144,12 +144,12 @@ export function kitchen({ palette, units }: KitchenData, data: ArrayBuffer): { b
   // Island: one worktop over all units and the panel behind them.
   bar(steel, 'island', ISLAND.x, [-ISLAND.panel - ISLAND.overhang, DEPTH + WORKTOP.overhang], slab, STEEL);
   bar(base, 'island', ISLAND.x, [-ISLAND.panel, 0], [LEG, LEG + BODY], WOOD);
-  // Stand-in for the owner's fridge, 70 x 70 x 175 cm, next to the tall unit.
+  // Stand-in for the owner's fridge, 70 x 70 x 175 cm, between the cupboard and the counter of the dining room.
   bar(base, 'right', FRIDGE_Y, [0.03, 0.66], [0.02, 1.75], FRIDGE);
   bar(base, 'right', FRIDGE_Y, [0.665, 0.73], [0.05, 1.14], FRIDGE);
   bar(base, 'right', FRIDGE_Y, [0.665, 0.73], [1.15, 1.75], FRIDGE);
-  bar(steel, 'right', [12.72, 12.74], [0.73, 0.765], [0.7, 1.1], STEEL);
-  bar(steel, 'right', [12.72, 12.74], [0.73, 0.765], [1.19, 1.5], STEEL);
+  bar(steel, 'right', [FRIDGE_Y[1] - 0.07, FRIDGE_Y[1] - 0.05], [0.73, 0.765], [0.7, 1.1], STEEL);
+  bar(steel, 'right', [FRIDGE_Y[1] - 0.07, FRIDGE_Y[1] - 0.05], [0.73, 0.765], [1.19, 1.5], STEEL);
 
   place('wall-doors-600', 'back', 4.67, WALL_UNITS, 0, hung, hung);
   // Simple hood over the cooktop. The catalogue has none, so this one is only a stand-in.

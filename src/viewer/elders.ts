@@ -1,4 +1,4 @@
-import { FLOOR, kit, leaning, standing } from './furnish.ts';
+import { FLOOR, kit, leaning, mover, standing } from './furnish.ts';
 import type { Vec3 } from './math.ts';
 import type { Patch } from './planting.ts';
 import { at, type Span } from './shapes.ts';
@@ -20,12 +20,13 @@ const p = (x: number, y: number, z: number): Vec3 => [x, y, FLOOR + z];
 
 /**
  * Rooms for the parents on the first floor left, without stairs: a bedroom next to the walk-in closet and the
- * bathroom (x -5.28 to -1.72, y 8.62 to 12.63), and aids for the bathroom and for the way to the kitchen.
+ * bathroom (measured: x -4.635 to -1.6, y 9.05 to 12.54), and aids for the bathroom and for the way to the kitchen.
  */
 export function elders(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
   const { place, oval } = tools(patch, FLOOR);
   const { bar, rod, board, cushion, turned, leaf, face } = kit(patch);
+  const settle = mover(patch);
 
   /** Round handrail on brackets along a wall. `away` is the way from the wall into the room. */
   function handrail(from: Vec3, to: Vec3, away: Vec3, colour = OAK_DARK, radius = 0.018) {
@@ -39,14 +40,14 @@ export function elders(): Patch {
       rod(foot, foot.map((v, k) => v + away[k] * 0.008) as Vec3, 0.026, STEEL, 12);
     }
   }
-  /** Curtains on a rod at both sides of a window in a wall at the back. */
+  /** Short curtains on a rod at both sides of a window in a wall at the back. */
   function curtains([from, to]: Span, wall: number, colour: number) {
     rod(p(from - 0.33, wall - 0.09, 2.62), p(to + 0.33, wall - 0.09, 2.62), 0.013, BRASS, 12);
     for (const start of [from - 0.3, to + 0.02])
       for (let i = 0; i < 14; i++) {
         const wave = (n: number) => wall - 0.09 + 0.028 * Math.sin(n * 1.57);
         const [a, b] = [start + i * 0.02, start + (i + 1) * 0.02];
-        face([p(a, wave(i), 0.04), p(b, wave(i + 1), 0.04), p(b, wave(i + 1), 2.6), p(a, wave(i), 2.6)], colour, i % 2 ? 1 : 0.93);
+        face([p(a, wave(i), 0.74), p(b, wave(i + 1), 0.74), p(b, wave(i + 1), 2.6), p(a, wave(i), 2.6)], colour, i % 2 ? 1 : 0.93);
       }
   }
   /** Night light just above the floor on a wall across x. */
@@ -62,11 +63,13 @@ export function elders(): Patch {
   };
 
   // ================= Bedroom =================
+  // The bed is drawn against a left wall, and then turned to the back wall, with the window beside it.
+  const [west, garage, closet, back] = [-4.635, 9.05, -1.61, 12.54];
   const left = -5.28;
   // Wooden panelling behind the bed.
-  place([left, left + 0.015], [8.85, 12.35], [0, 1.2], 0xcdb596);
-  for (let y = 8.85; y < 12.35; y += 0.25) place([left + 0.015, left + 0.018], [y, y + 0.006], [0, 1.2], OAK_DARK);
-  place([left, left + 0.035], [8.85, 12.35], [1.2, 1.225], OAK);
+  place([left, left + 0.015], [9.17, 12.2], [0, 1.2], 0xcdb596);
+  for (let y = 9.17; y < 12.2; y += 0.25) place([left + 0.015, left + 0.018], [y, y + 0.006], [0, 1.2], OAK_DARK);
+  place([left, left + 0.035], [9.17, 12.2], [1.2, 1.225], OAK);
   // Bed for two, 180 x 200 cm with two separate mattresses. Its top at 50 cm is easy to rise from.
   const [side, far] = [9.7, 11.5];
   const foot = left + 2.12;
@@ -119,12 +122,16 @@ export function elders(): Patch {
         face([p(x, y - 0.16 + (i * 0.32) / 12, 1.6), p(x, y - 0.16 + ((i + 1) * 0.32) / 12, 1.6), p(x, y - 0.16 + ((i + 1) * 0.32) / 12, line(i + 1)), p(x, y - 0.16 + (i * 0.32) / 12, line(i))], colour);
       }
   }
-  curtains([-4.95, -3.65], 12.6, 0xd9cfbd);
-  // Bench below the window to put on shoes and clothes.
+  settle((x, y) => [-3.2 + y - 10.6, back + left - x]);
+  curtains([10.85, 12.05], 0, 0xd9cfbd);
+  settle((x, y) => [west - y, x]);
+  // Bench at the garage wall to put on shoes and clothes.
   place([-4.72, -3.88], [12.12, 12.48], [0.38, 0.42], OAK);
   cushion(standing(-4.3, 12.3), [-0.42, 0.42], [-0.18, 0.18], [0.42, 0.48], 0.025, TEAL);
   for (const x of [-4.68, -3.96]) for (const y of [12.15, 12.41]) place([x, x + 0.04], [y, y + 0.04], [0, 0.38], OAK_DARK);
   for (const x of [-4.55, -4.4]) cushion(standing(x, 12.2, 0.06), [-0.045, 0.045], [-0.13, 0.13], [0, 0.07], 0.03, 0x8a7762);
+
+  settle((x, y) => [-7.43 - x, garage + 12.5 - y]);
 
   /** High-backed armchair with firm arms to push up from, facing +v of its own axes. */
   function armchair(x: number, y: number, angle: number, colour: number) {
@@ -144,15 +151,16 @@ export function elders(): Patch {
     board(frame, u, () => v[0], () => v[1], d, OAK_DARK, 1);
   }
   // Reading chair with a lamp by the garage wall, and a stand with walking sticks.
-  armchair(-2.75, 9.06, 0, TEAL);
-  oval([-3.33, 8.98], [0.17, 0.17], [0.5, 0.52], OAK);
-  rod(p(-3.33, 8.98, 0), p(-3.33, 8.98, 0.5), 0.018, OAK_DARK, 12);
-  oval([-3.33, 8.98], [0.13, 0.13], [0, 0.018], OAK_DARK);
-  for (const [i, colour] of [0x34424c, 0xd9cdb8].entries()) place([-3.42 + i * 0.01, -3.27], [8.9, 9.0], [0.52 + i * 0.022, 0.541 + i * 0.022], colour);
-  oval([-3.6, 8.78], [0.13, 0.13], [0, 0.025], CHARCOAL);
-  rod(p(-3.6, 8.78, 0.02), p(-3.6, 8.78, 1.5), 0.011, BRASS, 12);
-  turned(-3.6, 8.78, [[0.15, 1.42], [0.1, 1.64], [0.095, 1.64], [0.145, 1.42]], GLOW, 26);
-  // Chest of drawers with family pictures next to the closet.
+  armchair(-3.94, 9.5, 0, TEAL);
+  oval([-4.42, 10.05], [0.17, 0.17], [0.5, 0.52], OAK);
+  rod(p(-4.42, 10.05, 0), p(-4.42, 10.05, 0.5), 0.018, OAK_DARK, 12);
+  oval([-4.42, 10.05], [0.13, 0.13], [0, 0.018], OAK_DARK);
+  for (const [i, colour] of [0x34424c, 0xd9cdb8].entries()) place([-4.51 + i * 0.01, -4.36], [9.97, 10.07], [0.52 + i * 0.022, 0.541 + i * 0.022], colour);
+  oval([-4.47, 9.22], [0.13, 0.13], [0, 0.025], CHARCOAL);
+  rod(p(-4.47, 9.22, 0.02), p(-4.47, 9.22, 1.5), 0.011, BRASS, 12);
+  turned(-4.47, 9.22, [[0.15, 1.42], [0.1, 1.64], [0.095, 1.64], [0.145, 1.42]], GLOW, 26);
+  settle();
+  // Chest of drawers with family pictures, drawn against the closet and then turned to the garage wall beside the door.
   const chest: Span = [11.46, 12.5];
   place([-2.06, -1.72], chest, [0.08, 0.84], OAK);
   place([-2.08, -1.72], [chest[0] - 0.01, chest[1] + 0.01], [0.84, 0.865], OAK_DARK);
@@ -182,10 +190,11 @@ export function elders(): Patch {
       }
     }
   }
+  settle((x, y) => [y - 14.13, garage - 1.72 - x]);
   // Rails on the way from the bed to the bathroom, and lights for the night.
-  handrail(p(-1.79, 8.7, 0.8), p(-1.79, 9.42, 0.8), [-1, 0, 0]);
-  nightLight(-1.72, -1, 9.2);
-  nightLight(left + 0.018, 1, 9.1);
+  handrail(p(closet - 0.06, 10.7, 0.8), p(closet - 0.06, 11.45, 0.8), [-1, 0, 0]);
+  nightLight(closet, -1, 10.9);
+  nightLight(west, 1, 10.35);
   nightLight(0.265, -1, 10.9);
 
   // Lever handles on both faces of the two doors in the closet, which stand open: to the dining room and to the bathroom.
@@ -223,8 +232,8 @@ export function elders(): Patch {
     face([p(a, wave(i), 0.06), p(b, wave(i + 1), 0.06), p(b, wave(i + 1), 2.03), p(a, wave(i), 2.03)], 0xdde6e4, i % 2 ? 1 : 0.92);
   }
 
-  // Walking frame next to the bench in the bedroom, clear of the door.
-  const walker = standing(-3.5, 12.28);
+  // Walking frame beside the bed, clear of the door.
+  const walker = standing(-1.91, 11.75);
   for (const u of [-0.24, 0.24]) {
     for (const v of [-0.2, 0.2]) {
       rod(at(walker, u, v, 0.03), at(walker, u * 0.96, v * 0.7, 0.82), 0.013, STEEL, 12);
@@ -244,12 +253,12 @@ export function eldersCeiling(): Patch {
   const { place, oval } = tools(patch, FLOOR);
   const { turned, cushion } = kit(patch);
   const ceiling = 3.01;
-  for (const [x, y, r] of [[-3.2, 10.7, 0.3], [-0.9, 9.9, 0.16], [-0.7, 11.2, 0.15]]) {
+  for (const [x, y, r] of [[-3.1, 10.8, 0.3], [-0.9, 9.9, 0.16], [-0.7, 11.2, 0.15]]) {
     turned(x, y, [[r, ceiling - 0.001], [r, ceiling - 0.05], [r - 0.02, ceiling - 0.055]], OAK, 36);
     oval([x, y], [r - 0.02, r - 0.02], [ceiling - 0.07, ceiling - 0.03], GLOW);
   }
   {
-    const [x, y] = [-3.6, 8.74];
+    const [x, y] = [-3.1, 9.17];
     cushion(standing(x, y), [-0.42, 0.42], [-0.11, 0.11], [2.5, 2.78], 0.03, WHITE);
     place([x - 0.38, x + 0.38], [y + 0.02, y + 0.1], [2.497, 2.502], 0x8f9496);
   }

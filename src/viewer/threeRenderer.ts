@@ -126,15 +126,15 @@ export function createThreeRenderer(model: Model, camera: Camera) {
       partMaterial = oak;
     }
     if (name === 'crystal') {
-      const glass = new T.MeshPhysicalMaterial({ transparent: true, opacity: 0.34, vertexColors: true, side: T.FrontSide, depthWrite: false, roughness: 0.18, clearcoat: 1, ior: 1.51 });
+      const glass = new T.MeshPhysicalMaterial({ transparent: true, opacity: 0.8, vertexColors: true, side: T.FrontSide, depthWrite: false, roughness: 0.3, clearcoat: 1, ior: 1.51 });
       glass.onBeforeCompile = (shader) => {
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <color_fragment>',
           `#include <color_fragment>
-if(diffuseColor.r<0.65)diffuseColor.a=.73;
+if(diffuseColor.r<0.65)diffuseColor.a=.94;
 else {
 float ripple=sin(vViewPosition.x*185.+sin(vViewPosition.y*65.));
-diffuseColor.a=.23+.07*ripple;
+diffuseColor.a=.76+.06*ripple;
 }`,
         );
       };

@@ -1,3 +1,4 @@
+import { furnished } from './survey.ts';
 import { kitAt } from './furnish.ts';
 import { box, PARTY_WALL, READING_WINDOW, SUITE_WALL } from './interior.ts';
 import type { Patch } from './planting.ts';
@@ -30,11 +31,14 @@ const FRONT_WALL = 6.08;
 /** Day bed: its foot, 2 m of mats from the outer wall, then inner edge and outer wall in x; front wall, inner edge and rear wall in y. */
 export const BED = { x: [5.28 - 2 - TRIM, 3.95, 5.28], y: [1.16, 1.16 + 0.675, SUITE_WALL - 0.12] };
 /** The platforms as [x, X, y, Y], for walking onto them. */
-export const PLATFORMS = [
+export const PLATFORMS = ([
   [...ROOM.x, ...ROOM.y],
   [BED.x[0], BED.x[2], BED.y[1], BED.y[2]],
   [BED.x[1], BED.x[2], BED.y[0], BED.y[1]],
-] as [number, number, number, number][];
+] as [number, number, number, number][]).map(([x, X, y, Y]): [number, number, number, number] => {
+  const [from, to] = [furnished([x, y, FLOOR]), furnished([X, Y, FLOOR])];
+  return [from[0], to[0], from[1], to[1]];
+});
 
 /** Raised tatami floors on the second floor: the reading room on the left, and an L-shaped day bed in the front right bedroom. */
 export function tatami(): Patch {
