@@ -12,7 +12,7 @@ import { layersFor, projectionOf, VIEWS, type LayerKey, type Projection } from '
 export function App() {
   let canvas!: HTMLCanvasElement;
   let viewer: Viewer | undefined;
-  const [status, setStatus] = createSignal('讀取模型資料…');
+  const [status, setStatus] = createSignal('下載模型…');
   const [renderer, setRenderer] = createSignal('');
   const [active, setActive] = createSignal(0);
   const [panning, setPanning] = createSignal(false);
@@ -96,6 +96,8 @@ export function App() {
     window.addEventListener('keydown', onKey);
     viewer = createViewer(canvas, {
       onReady: () => setStatus(''),
+      onProgress: (share) => setStatus(share < 1 ? `下載模型 ${Math.round(share * 100)}%` : '準備畫面…'),
+      onCarsFailed: () => setStatus('車輛下載失敗，可從「車種」選單再選一次。'),
       onError: fail,
       onRenderer: setRenderer,
       onPointerDown: closePanels,

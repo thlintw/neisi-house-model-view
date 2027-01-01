@@ -12,6 +12,9 @@ import { createWalkMap, type WalkMap } from './walkMap';
 
 interface Events {
   onReady: () => void;
+  /** Share of the house that is downloaded, from 0 to 1. */
+  onProgress: (share: number) => void;
+  onCarsFailed: () => void;
   onError: (message: string) => void;
   onRenderer: (name: string) => void;
   onPointerDown: () => void;
@@ -22,7 +25,9 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
   const camera = createCamera();
   camera.setView(0);
   let view = 0;
+  /** The cars that are shown, and those asked for last. */
   let fleet = FLEET;
+  let chosen = FLEET;
   /** Counts the requests for cars, so that only the last one counts. */
   let request = 0;
   let layers = layersFor(0);
@@ -118,18 +123,24 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
   async function start() {
     // Download the model and Three.js side by side.
     const threeModule = import('./threeRenderer').catch((error) => void console.warn(error));
-    const [empty, parked] = await Promise.all([loadModel(), loadCars(fleet)]);
-    house = empty;
-    model = withCars(house, parked.cars, parked.plates);
-    const module = await threeModule;
+    house = await loadModel(events.onProgress);
+    model = house;
+    // If Three.js got stuck on the way, the small software renderer takes over.
+    const module = await Promise.race([threeModule, new Promise<undefined>((resolve) => setTimeout(resolve, 20000))]);
     if (disposed) return;
-    mapTimer = window.setTimeout(ground, 300);
+    // The house is there first; the cars follow, and the map after them.
+    window.setTimeout(() => {
+      setFleet(chosen).catch((error) => {
+        console.warn(error);
+        ground();
+        events.onCarsFailed();
+      });
+    }, 100);
     try {
       if (!module) return void fallback();
       three = module.createThreeRenderer(model, camera);
       three.setNight(night);
       three.setShutter(shutter);
-      three.setCars(parked.cars, parked.plates);
       three.canvas.addEventListener('webglcontextlost', () => void fallback());
       canvas.before(three.canvas);
       events.onRenderer('Three.js');
@@ -161,7 +172,9 @@ export function createViewer(canvas: HTMLCanvasElement, events: Events) {
   /** Changes the cars or the way they are parked. Nobody is left standing inside one, and who has not walked yet goes to the better spot. */
   async function setFleet(next: Fleet) {
     const turn = ++request;
+    chosen = next;
     const { cars, plates } = await loadCars(next);
+    // Before the house is there, `start` asks again.
     if (turn !== request || disposed || !house) return;
     const start = eyeOf(VIEWS[view], fleet.parking);
     const waiting = eyeOf(VIEWS[view], next.parking) !== start && camera.feet.x === start[0] && camera.feet.y === start[1];

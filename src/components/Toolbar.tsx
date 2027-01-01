@@ -21,7 +21,7 @@ export function Toolbar(props: Props) {
       <ToolButton class={BUTTON} pressed={props.panning} onClick={() => props.onPan()}>平移</ToolButton>
       <ToolButton class={BUTTON} expanded={props.layersOpen} onClick={() => props.onLayers()}>圖層</ToolButton>
       <ToolButton class={BUTTON} onClick={() => props.onReset()}>重設</ToolButton>
-      <span title={props.renderer} class="self-center pr-1.5 pl-0.5 text-[10px] text-muted">V52</span>
+      <span title={props.renderer} class="self-center pr-1.5 pl-0.5 text-[10px] text-muted">V53</span>
     </div>
   );
 }
