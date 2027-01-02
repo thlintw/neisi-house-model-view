@@ -89,7 +89,7 @@ function wallDepth(x: number, y: number, z: number, storey: number): Scale {
   if (!storey && y < 1.04) {
     // Parts that reach across both fronts stay straight: the timber ceiling below the balcony follows the living room, the
     // pier beside the garage opening and the paving follow the garage.
-    if (z > 3.11 && z < 3.15 && Math.abs(x) > 5.4) return LIVING_FRONT;
+    if (z > 3.11 && z < 3.165 && Math.abs(x) > 5.4) return LIVING_FRONT;
     if (x >= MIDDLE && ((x > 0.375 && x < 0.385 && y > 0.89) || (x < 1.82 && z < 0.115 && y > 1))) return GARAGE_FRONT;
   }
   const left = x < MIDDLE ? !(z > 6.5 && x > 0.2 && y > 16 && y < 16.3) : x < 0.43 && y > 16.3;
@@ -143,7 +143,7 @@ const ROOMS: Area[][] = [
     // Living room, and the corridor beside the stairs.
     { at: [MIDDLE, ANY, -ANY, 5.97], x: RIGHT, y: TO_LIVING },
     { at: [MIDDLE, ANY, 5.97, 8.57], x: RIGHT, y: AFTER_STAIRS },
-    // Dining room and kitchen: along the wall between the houses, along the right wall, and the table and the island.
+    // Dining room and kitchen: along the wall between the houses, along the right wall, and the table and the oven.
     { at: [MIDDLE, 0.9, 8.57, ANY], x: 0, y: PARTY_DEPTH[0] },
     { at: [4.5, ANY, 8.57, ANY], x: RIGHT, y: -0.14 },
     { at: [0.9, 4.5, 8.57, ANY], x: RIGHT, y: [[9, 9.43], [9.55, 9.88], [11.45, 11.78], [12.75, 12.61]] },

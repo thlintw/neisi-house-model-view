@@ -26,12 +26,16 @@ const p = (x: number, y: number, z: number): Vec3 => [x, y, FLOOR + z];
 const ROOM = { west: -2.335, east: 0.265, north: 17.39 };
 const [WEST, EAST, NORTH] = [-3.23, 0.265, 17.9];
 const CEILING = 3.01;
-/** Clothes airer that is lowered from the ceiling: two rods that run front to back along the left wall. */
-const AIRER = { rods: [-2.07, -1.51], y: [14.85, 16.55] as Span, z: 1.98 };
+/**
+ * Clothes airer that is lowered from the ceiling: two rods that run left to right in front of the back window, from the wall to the
+ * kitchen up to the way to the yard door. Drawn front to back and then turned.
+ */
+const AIRER = { rods: [-2.04, -1.54], y: [14.85, 16.47] as Span, z: 2.3 };
+const across = (x: number, y: number): [number, number] => [0.2 - AIRER.y[1] + y, 17 + AIRER.rods[0] - x];
 
 /**
  * Laundry and drying room at the back of the first floor left. The dryer stands on the washing machine at the wall
- * to the kitchen, between a small sink and a tall cabinet. Clothes are folded at a table below the back window, beside the
+ * to the kitchen, beside a small sink. Clothes are folded at a table below the back window, beside the
  * door to the yard. The only loose thing on the floor is the stool at that table.
  */
 export function laundry(): Patch {
@@ -40,7 +44,7 @@ export function laundry(): Patch {
   const { bar, rod, board, cushion, turned } = kit(patch);
   const settle = mover(patch);
 
-  // ---- Wall to the kitchen, from the back: tall cabinet, dryer on washing machine, and sink. Drawn against a back wall. ----
+  // ---- Wall to the kitchen, from the back: dryer on washing machine, and sink. Drawn against a back wall. ----
   const face = NORTH - 0.6;
   const cabinet = ([x, X]: Span, [z, Z]: Span, doors: number, handle: number) => {
     place([x, X], [face + 0.02, NORTH], [z, Z], WHITE);
@@ -52,7 +56,6 @@ export function laundry(): Patch {
       place([u, u + 0.012], [face - 0.025, face], [handle, handle + 0.2], STEEL);
     }
   };
-  cabinet([WEST, -2.64], [0.08, 2.25], 2, 1);
 
   /** Front-loading machine, 60 x 60 x 85 cm. The dryer has a white door and a flap for its lint filter or water tank. */
   function machine(x: number, ground: number, dryer: boolean) {
@@ -213,9 +216,9 @@ export function laundry(): Patch {
   for (const [i, line] of wash.entries())
     for (const [k, [kind, colour]] of line.entries()) hang(AIRER.rods[i], AIRER.y[0] + 0.17 + (k * (AIRER.y[1] - AIRER.y[0] - 0.34)) / (line.length - 1), kind, colour);
 
-  settle();
+  settle(across);
 
-  // ---- Left wall: an ironing board on a hook. The floor below the airer stays empty. ----
+  // ---- Left wall: an ironing board on a hook. ----
   place([WEST + 0.02, WEST + 0.05], [14.2, 14.55], [0.25, 1.4], CLOTH[0]);
   place([WEST + 0.02, WEST + 0.05], [14.27, 14.48], [1.4, 1.56], CLOTH[0]);
   for (const y of [14.26, 14.47]) bar(p(WEST + 0.065, y, 0.12), p(WEST + 0.065, 14.735 - (y - 14), 1.2), 0.018, STEEL);
@@ -251,13 +254,15 @@ export function laundryCeiling(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
   const { place, oval } = tools(patch, FLOOR);
   const { turned, bar } = kit(patch);
-  for (const [x, y, r] of [[-1.0, 15.6, 0.3], [-1.3, 13.75, 0.15]]) {
-    turned(x, y, [[r, CEILING - 0.001], [r, CEILING - 0.05], [r - 0.02, CEILING - 0.055]], OAK, 36);
-    oval([x, y], [r - 0.02, r - 0.02], [CEILING - 0.07, CEILING - 0.03], GLOW);
-  }
+  const settle = mover(patch);
   const [a, b] = AIRER.rods;
   const middle = (a + b) / 2;
   place([middle - 0.11, middle + 0.11], [AIRER.y[0], AIRER.y[1]], [CEILING - 0.09, CEILING], WHITE);
   for (const y of [AIRER.y[0] + 0.06, AIRER.y[1] - 0.06]) for (const x of [a, b]) bar(p(x, y, AIRER.z + 0.02), p(middle + (x < middle ? -0.09 : 0.09), y, CEILING - 0.08), 0.006, STEEL);
+  settle(across);
+  for (const [x, y, r] of [[-1.0, 15.6, 0.3], [-1.3, 13.75, 0.15]]) {
+    turned(x, y, [[r, CEILING - 0.001], [r, CEILING - 0.05], [r - 0.02, CEILING - 0.055]], OAK, 36);
+    oval([x, y], [r - 0.02, r - 0.02], [CEILING - 0.07, CEILING - 0.03], GLOW);
+  }
   return patch;
 }

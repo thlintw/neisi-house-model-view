@@ -18,7 +18,7 @@ export interface KitchenData {
 }
 
 type Span = readonly [number, number];
-type Run = 'back' | 'right' | 'island';
+type Run = 'back' | 'right' | 'front';
 
 // Inner faces of the kitchen on the first floor right: back wall, right wall, finished floor.
 const ROOM = { back: BACK.right - 0.15, right: 5.28, floor: 0.15 };
@@ -31,20 +31,18 @@ const WORKTOP = { thickness: 0.01, overhang: 0.012 };
 const WALL_UNITS = 1.5;
 const STEEL = 0xb9bbbb;
 const WOOD = 0xcfae7e;
-/**
- * Finished-back island (美背中島) where the bedroom wall was: drawers towards the kitchen, and one
- * continuous 18 mm panel towards the dining room that the worktop covers. `rear` is the back of the carcasses,
- * level with the side of the tall oven unit, so that the island stands in line with it.
- */
-const ISLAND = { x: [1.615, 3.715] as Span, rear: 12.815, panel: 0.018, overhang: 0.0045 };
+/** Kitchen side of the wall to the dining room (see barWindow.ts). */
+const FRONT = 12.785;
 const FRIDGE = 0xc9cdce;
-const FRIDGE_Y: Span = [9.87, 10.57];
+/** In the front corner beside the right window. The worktop starts behind it. */
+const FRIDGE_Y: Span = [12.82, 13.52];
+const WORKTOP_FROM = 13.56;
 const SEAM = 0x5d4a33;
 
 /**
  * Units in order along each run, `at` being the left end as seen from the front: x on the back wall,
- * y on the right wall and x (counting down) on the island. The sink is below the back windows, the cooktop on the solid wall beside the
- * right window, and the tall unit on the solid wall in front of it. The corner unit stands 17 cm off
+ * y on the right wall and x (counting down) on the front wall. The sink is below the back windows, the cooktop on the solid wall beside the
+ * right window, and the tall unit on the front wall, at its end next to the corridor. The corner unit stands 17 cm off
  * the right wall, so that its door clears the drawers of the right run.
  */
 const BASE: { name: string; run: Run; at: number; width: number; worktop?: boolean }[] = [
@@ -54,15 +52,11 @@ const BASE: { name: string; run: Run; at: number; width: number; worktop?: boole
   { name: 'A3-1-600', run: 'back', at: 3.61, width: 0.6, worktop: true },
   { name: 'E1-900-L', run: 'back', at: 4.21, width: 0.9, worktop: true },
   { name: 'A4-900', run: 'right', at: 15.48, width: 0.9 },
-  { name: 'A1-250', run: 'right', at: 14.58, width: 0.25, worktop: true },
-  { name: 'A3-2-900', run: 'right', at: 14.33, width: 0.9, worktop: true },
-  { name: 'H1-600', run: 'right', at: 13.415, width: 0.6 },
-  { name: 'A2-1-600', run: 'island', at: 3.715, width: 0.6 },
-  { name: 'A3-2-900', run: 'island', at: 3.115, width: 0.9 },
-  { name: 'A3-1-600', run: 'island', at: 2.215, width: 0.6 },
+  { name: 'A3-2-900', run: 'right', at: 14.58, width: 0.9, worktop: true },
+  { name: 'H1-600', run: 'front', at: 2.11, width: 0.6 },
 ];
 
-/** L-shaped kitchen with an island. `hung` holds what plan views leave out: wall units and the hood. */
+/** L-shaped kitchen with a tall oven unit across from it. `hung` holds what plan views leave out: wall units and the hood. */
 export function kitchen({ palette, units }: KitchenData, data: ArrayBuffer): { base: Patch; steel: Patch; hung: Patch } {
   const base: Patch = { vertices: [], faces: [] };
   const steel: Patch = { vertices: [], faces: [] };
@@ -74,7 +68,7 @@ export function kitchen({ palette, units }: KitchenData, data: ArrayBuffer): { b
       ? [at + along, ROOM.back - out, ROOM.floor + up]
       : run === 'right'
         ? [ROOM.right - out, at - along, ROOM.floor + up]
-        : [at - along, ISLAND.rear + out, ROOM.floor + up];
+        : [at - along, FRONT + out, ROOM.floor + up];
 
   function place(name: string, run: Run, at: number, height: number, gap: number, wood: Patch, metal: Patch) {
     const unit = units.find((u) => u.name === name)!;
@@ -115,19 +109,18 @@ export function kitchen({ palette, units }: KitchenData, data: ArrayBuffer): { b
     const z: Span = [ROOM.floor + low, ROOM.floor + high];
     if (run === 'back') box(patch, [from, to], [ROOM.back - far, ROOM.back - near], z, colour);
     else if (run === 'right') box(patch, [ROOM.right - far, ROOM.right - near], [from, to], z, colour);
-    else box(patch, [from, to], [ISLAND.rear + near, ISLAND.rear + far], z, colour);
+    else box(patch, [from, to], [FRONT + near, FRONT + far], z, colour);
   }
 
   const top = LEG + BODY + WORKTOP.thickness;
   const front = GAP + DEPTH;
   const edge = front + WORKTOP.overhang;
   for (const { name, run, at, width, worktop } of BASE) {
-    const gap = run === 'island' ? 0 : GAP;
-    place(name, run, at, LEG, gap, base, steel);
+    place(name, run, at, LEG, GAP, base, steel);
     const span: Span = run === 'back' ? [at, at + width] : [at - width, at];
     if (worktop) bar(steel, run, span, [0, edge], [top - WORKTOP.thickness, top], STEEL);
     // 25 x 25 mm steel frame and legs under every unit.
-    for (const out of [0.03, gap + DEPTH - 0.052]) {
+    for (const out of [0.03, GAP + DEPTH - 0.052]) {
       bar(steel, run, span, [out, out + 0.025], [LEG - 0.025, LEG], STEEL);
       for (const end of [span[0] + 0.01, span[1] - 0.035]) bar(steel, run, [end, end + 0.025], [out, out + 0.025], [0, LEG - 0.025], STEEL);
     }
@@ -137,14 +130,12 @@ export function kitchen({ palette, units }: KitchenData, data: ArrayBuffer): { b
   bar(steel, 'back', [5.11, ROOM.right], [0, edge], slab, STEEL);
   bar(steel, 'back', [2.71, 3.61], [0, GAP], slab, STEEL);
   bar(steel, 'right', [15.48, ROOM.back - edge], [0, edge], slab, STEEL);
-  bar(steel, 'right', [13.415, 13.43], [0, edge], slab, STEEL);
-  // Filler panels where the two runs meet and beside the tall unit.
+  bar(steel, 'right', [WORKTOP_FROM, 13.68], [0, edge], slab, STEEL);
+  // Filler panels where the two runs meet and beside the fridge.
   bar(base, 'right', [15.48, ROOM.back - front], [front - 0.03, front - 0.012], [LEG, LEG + BODY], WOOD);
-  bar(base, 'right', [13.415, 13.43], [front - 0.018, front], [LEG, LEG + BODY], WOOD);
-  // Island: one worktop over all units and the panel behind them.
-  bar(steel, 'island', ISLAND.x, [-ISLAND.panel - ISLAND.overhang, DEPTH + WORKTOP.overhang], slab, STEEL);
-  bar(base, 'island', ISLAND.x, [-ISLAND.panel, 0], [LEG, LEG + BODY], WOOD);
-  // Stand-in for the owner's fridge, 70 x 70 x 175 cm, between the cupboard and the counter of the dining room.
+  bar(base, 'right', [WORKTOP_FROM, 13.68], [front - 0.018, front], [LEG, LEG + BODY], WOOD);
+  bar(base, 'right', [WORKTOP_FROM, WORKTOP_FROM + 0.018], [GAP, front - 0.018], [0, LEG + BODY], WOOD);
+  // Stand-in for the owner's fridge, 70 x 70 x 175 cm. It opens towards the worktop.
   bar(base, 'right', FRIDGE_Y, [0.03, 0.66], [0.02, 1.75], FRIDGE);
   bar(base, 'right', FRIDGE_Y, [0.665, 0.73], [0.05, 1.14], FRIDGE);
   bar(base, 'right', FRIDGE_Y, [0.665, 0.73], [1.15, 1.75], FRIDGE);

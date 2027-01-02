@@ -28,11 +28,11 @@ const TILES = [0xf3f1ea, 0xeceae1, 0xf7f5ef, 0xe6e6dd];
 const GREENS = [0x5f8a4c, 0x76a05c, 0x8bb06e];
 const p = (x: number, y: number, z: number): Vec3 => [x, y, FLOOR + z];
 
-/** What makes the kitchen on the right (y 12.4 to 16.1) look lived in: tiles, cookware, an open rack and a mat. */
+/** What makes the kitchen on the right (y 12.4 to 16.1) look lived in: tiles, cookware, aprons and a mat. */
 export function kitchenware(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
   const { place, oval } = tools(patch, FLOOR);
-  const { bar, rod, board, cushion, turned, leaf, face, books } = kit(patch);
+  const { bar, rod, board, cushion, turned, leaf, face } = kit(patch);
 
   // ---- Handmade tiles behind the worktops. ----
   /** Staggered tiles on the back wall (from, to along x) or the right wall (along y). */
@@ -50,7 +50,7 @@ export function kitchenware(): Patch {
   tiles(true, [1.51, 4.17], [TOP, 1.05]);
   tiles(true, [4.17, RIGHT], [TOP, 1.5]);
   tiles(false, [14.77, REAR - 0.011], [TOP, 1.6]);
-  tiles(false, [13.43, 14.77], [TOP, 1.05]);
+  tiles(false, [13.56, 14.77], [TOP, 1.05]);
 
   /** Bottle with a cap. */
   function bottle(x: number, y: number, z: number, radius: number, height: number, colour: number, cap = CHARCOAL) {
@@ -61,11 +61,6 @@ export function kitchenware(): Patch {
   function jar(x: number, y: number, z: number, radius: number, height: number, colour: number, lid = OAK_DARK) {
     turned(x, y, [[0, z], [radius, z], [radius * 1.02, z + height * 0.92], [radius * 0.92, z + height]], colour, 18);
     oval([x, y], [radius * 0.96, radius * 0.96], [z + height, z + height + 0.014], lid);
-  }
-  function mug(x: number, y: number, z: number, colour: number, angle = 0) {
-    turned(x, y, [[0, z], [0.034, z], [0.038, z + 0.085], [0.034, z + 0.085], [0.03, z + 0.02], [0, z + 0.02]], colour, 18);
-    const spot = (r: number, h: number) => p(x + r * Math.cos(angle), y + r * Math.sin(angle), z + h);
-    for (const [a, b] of [[spot(0.035, 0.07), spot(0.062, 0.062)], [spot(0.062, 0.062), spot(0.06, 0.03)], [spot(0.06, 0.03), spot(0.034, 0.02)]]) bar(a, b, 0.007, colour);
   }
   /** Bushy herb in a pot. */
   function herb(x: number, y: number, z: number, pot: number, seed: number, spread = 0.09, height = 0.16) {
@@ -155,81 +150,20 @@ export function kitchenware(): Patch {
   const [mx, my] = at(mixer, 0, 0.08, 0);
   turned(mx, my, [[0.05, TOP + 0.04], [0.055, TOP + 0.05], [0.095, TOP + 0.11], [0.105, TOP + 0.19], [0.1, TOP + 0.19], [0.05, TOP + 0.06], [0, TOP + 0.06]], 0xcfd2d2, 28);
   rod(p(mx, my, TOP + 0.14), p(mx, my, TOP + 0.25), 0.014, STEEL, 12);
-  jar(5.14, 13.62, TOP, 0.06, 0.2, 0xefe6d0);
-  jar(5.14, 13.76, TOP, 0.05, 0.14, 0xb98a5c);
+  jar(5.14, 13.66, TOP, 0.06, 0.2, 0xefe6d0);
+  jar(5.14, 13.8, TOP, 0.05, 0.14, 0xb98a5c);
   // Tea towel over the oven handle.
-  for (const [y, colour, low] of [[12.98, CREAM, 0.36], [13.17, SAGE, 0.42]] as const) {
-    place([4.612, 4.622], [y, y + 0.15], [low, 0.735], colour);
-    for (const z of [0.05, 0.08]) place([4.611, 4.612], [y, y + 0.15], [low + z, low + z + 0.012], colour === CREAM ? CLAY : CREAM);
+  for (const [x, colour, low] of [[1.66, CREAM, 0.36], [1.85, SAGE, 0.42]] as const) {
+    place([x, x + 0.15], [13.443, 13.453], [low, 0.735], colour);
+    for (const z of [0.05, 0.08]) place([x, x + 0.15], [13.453, 13.454], [low + z, low + z + 0.012], colour === CREAM ? CLAY : CREAM);
   }
 
-  // ---- On the island: a tray with a carafe, lemons, and an open cookbook. ----
-  place([3.32, 3.62], [13.015, 13.275], [TOP, TOP + 0.015], OAK_DARK);
-  turned(3.4, 13.155, [[0, TOP + 0.015], [0.05, TOP + 0.015], [0.055, TOP + 0.1], [0.028, TOP + 0.19], [0.036, TOP + 0.24], [0.03, TOP + 0.24]], 0xb9d0d2, 22);
-  for (const [x, y] of [[3.52, 13.085], [3.55, 13.195]]) turned(x, y, [[0, TOP + 0.015], [0.028, TOP + 0.015], [0.034, TOP + 0.11], [0.03, TOP + 0.11], [0, TOP + 0.03]], 0xcfdedd, 16);
-  const recipe = standing(2.75, 13.215, 0.12);
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 4; i++) {
-      const lift = (n: number) => TOP + 0.006 + 0.016 * Math.sin((n / 4) * Math.PI) ** 0.8 + 0.004;
-      const [u, w] = [i, i + 1].map((n) => side * 0.042 * n);
-      face([at(recipe, u, -0.11, lift(i)), at(recipe, w, -0.11, lift(i + 1)), at(recipe, w, 0.11, lift(i + 1)), at(recipe, u, 0.11, lift(i))], 0xfaf7ee);
-    }
-    for (let k = 0; k < 6; k++) if (side < 0 || k < 2) place([2.75 + side * 0.085 - 0.05, 2.75 + side * 0.085 + 0.05], [13.145 + k * 0.022, 13.148 + k * 0.022], [TOP + 0.026, TOP + 0.0275], 0x8d8a82);
-  }
-  place([2.8, 2.89], [13.215, 13.295], [TOP + 0.026, TOP + 0.0275], 0xd98a4a);
-  turned(1.88, 13.105, [[0.05, TOP], [0.055, TOP + 0.03], [0.13, TOP + 0.07], [0.125, TOP + 0.072], [0.05, TOP + 0.036], [0, TOP + 0.034]], CREAM, 28);
+  // A bowl of lemons, on the counter of the dining room.
+  turned(5.03, 10.22, [[0.05, TOP], [0.055, TOP + 0.03], [0.13, TOP + 0.07], [0.125, TOP + 0.072], [0.05, TOP + 0.036], [0, TOP + 0.034]], CREAM, 28);
   for (let i = 0; i < 6; i++) {
     const [a, r, z] = [i * 1.26, i < 5 ? 0.062 : 0, TOP + (i < 5 ? 0.085 : 0.12)];
-    cushion(standing(1.88 + r * Math.cos(a), 13.105 + r * Math.sin(a), a), [-0.038, 0.038], [-0.028, 0.028], [z - 0.028, z + 0.028], 0.026, i % 3 === 2 ? 0x9dba4c : 0xeccb45);
+    cushion(standing(5.03 + r * Math.cos(a), 10.22 + r * Math.sin(a), a), [-0.038, 0.038], [-0.028, 0.028], [z - 0.028, z + 0.028], 0.026, i % 3 === 2 ? 0x9dba4c : 0xeccb45);
   }
-
-  // ---- Open oak rack on the wall between the houses, with baskets, crockery and a microgreen tray. ----
-  const [r0, r1]: Span = [12.62, 13.82];
-  const deep = 0.27;
-  for (const y of [r0, r1 - 0.03]) for (const x of [PARTY + 0.005, PARTY + deep - 0.03]) place([x, x + 0.03], [y, y + 0.03], [0, 1.95], OAK_DARK);
-  const levels = [0.12, 0.55, 0.95, 1.32, 1.68];
-  for (const z of levels) place([PARTY + 0.005, PARTY + deep], [r0, r1], [z - 0.025, z], OAK);
-  for (const y of [r0, r1 - 0.03]) bar(p(PARTY + 0.02, y + 0.015, 0.14), p(PARTY + 0.02, y + 0.015, 1.9), 0.012, OAK_DARK);
-  const xm = PARTY + 0.14;
-  /** Woven basket. */
-  function basket(y: number, z: number, long: number, high: number, colour: number) {
-    const frame = standing(xm, y, Math.PI / 2);
-    for (let k = 0; k < 6; k++) cushion(frame, [-long / 2 + (k % 2) * 0.004, long / 2 - (k % 2) * 0.004], [-0.11, 0.11], [z + (high * k) / 6, z + (high * (k + 1)) / 6], (high / 6) * 0.45, colour);
-  }
-  basket(12.92, levels[0], 0.46, 0.24, 0xc4a06a);
-  basket(13.5, levels[0], 0.46, 0.24, 0xb58f5b);
-  for (let i = 0; i < 9; i++) {
-    const [y, x] = [12.76 + 0.04 * i, xm + 0.07 * (random(i) - 0.5)];
-    turned(x, y, [[0, 0.35], [0.03, 0.36], [0.036, 0.385], [0.02, 0.41], [0, 0.412]], [0xc79a5b, 0xb98a4a, 0xd7b070][i % 3], 12);
-  }
-  for (let i = 0; i < 4; i++) cushion(standing(xm, 13.36 + i * 0.09), [-0.09, 0.09], [-0.012, 0.012], [0.34, 0.46], 0.01, [CREAM, SAGE, CREAM, CLAY][i]);
-  // Pots with their lids.
-  for (const [y, r, h, colour] of [[12.82, 0.12, 0.16, 0xc3c6c6], [13.12, 0.1, 0.13, NAVY]] as const) {
-    const z = levels[1];
-    turned(xm, y, [[0, z], [r, z], [r, z + h], [r + 0.006, z + h + 0.004], [r * 0.5, z + h + 0.022], [0, z + h + 0.026]], colour, 28);
-    turned(xm, y, [[0.008, z + h + 0.024], [0.018, z + h + 0.045], [0, z + h + 0.05]], CHARCOAL, 12);
-  }
-  for (let i = 0; i < 4; i++) turned(xm, 13.5, [[0.07 + 0.012 * i, levels[1] + 0.035 * i], [0.115 + 0.006 * i, levels[1] + 0.035 * i + 0.055], [0.108 + 0.006 * i, levels[1] + 0.035 * i + 0.055]], [WHITE, CREAM, SAGE, CLAY][i], 26);
-  // Plates and bowls.
-  for (let i = 0; i < 8; i++) turned(xm, 12.8, [[0.06, levels[2] + i * 0.013], [0.115, levels[2] + i * 0.013 + 0.011], [0, levels[2] + i * 0.013 + 0.012]], i % 3 ? WHITE : 0xb9c8c6, 26);
-  for (let i = 0; i < 5; i++) turned(xm, 13.08, [[0.035, levels[2] + i * 0.027], [0.072, levels[2] + i * 0.027 + 0.05], [0.067, levels[2] + i * 0.027 + 0.05], [0, levels[2] + i * 0.027 + 0.015]], [SAGE, WHITE][i % 2], 22);
-  for (let i = 0; i < 4; i++) mug(xm + (i % 2 ? 0.04 : -0.045), 13.3 + i * 0.125, levels[2], [CLAY, WHITE, NAVY, CREAM][i], 0.6);
-  // Dry goods and spices.
-  for (const [i, colour] of [0xe9dfc9, 0x9b5b3a, 0xd8a760, 0x6e4a35, 0xcfd2b6, 0xe2c79a, 0xb4482f].entries()) jar(xm, 12.75 + i * 0.155, levels[3], 0.052, 0.13 + 0.05 * random(i + 3), colour);
-  books(place, false, [12.68, 13.12], [PARTY + 0.03, PARTY + 0.22], levels[4], 0.25, 44);
-  herb(xm, 13.32, levels[4], WHITE, 25, 0.1, 0.1);
-  for (let i = 0; i < 9; i++) {
-    // Trailing over the edge of the shelf.
-    const y = 13.26 + 0.016 * i;
-    let from = p(xm + 0.06, y, levels[4] + 0.1);
-    for (let k = 1; k < 7; k++) {
-      const to = p(xm + 0.06 + Math.min(0.1, 0.05 * k), y + 0.02 * Math.sin(k + i), levels[4] + 0.12 - 0.045 * k * (0.5 + 0.6 * random(i)));
-      rod(from, to, 0.002, GREENS[0], 5);
-      leaf(to, [to[0] + 0.02, to[1] + 0.03 * Math.cos(k * 3 + i), to[2] - 0.012], 0.013, GREENS[(k + i) % 3]);
-      from = to;
-    }
-  }
-  turned(xm, 13.62, [[0.05, levels[4]], [0.085, levels[4] + 0.06], [0.075, levels[4] + 0.13], [0.035, levels[4] + 0.17], [0.042, levels[4] + 0.19]], CLAY, 24);
 
   // ---- Between the two doors: a peg rail with aprons. ----
   place([PARTY, PARTY + 0.02], [15.02, 15.86], [1.6, 1.68], OAK_DARK);
@@ -262,15 +196,6 @@ export function kitchenwareHung(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
   const { place, oval } = tools(patch, FLOOR);
   const { rod, cushion, turned } = kit(patch);
-  // Two lamps over the island.
-  for (const x of [2.2, 3.13]) {
-    const [y, z] = [13.105, 1.95];
-    oval([x, y], [0.045, 0.045], [CEILING - 0.025, CEILING - 0.001], CHARCOAL);
-    rod(p(x, y, z + 0.2), p(x, y, CEILING - 0.02), 0.004, CHARCOAL, 8);
-    turned(x, y, [[0, z + 0.24], [0.022, z + 0.235], [0.026, z + 0.17]], BRASS, 16);
-    turned(x, y, [[0.026, z + 0.17], [0.12, z + 0.135], [0.17, z + 0.04], [0.172, z]], x < 2.5 ? CREAM : SAGE, 32);
-    turned(x, y, [[0, z + 0.11], [0.035, z + 0.09], [0.05, z + 0.05], [0.035, z + 0.012], [0, z]], GLOW, 18);
-  }
   // Linen blinds, drawn up.
   for (const [back, span] of [[true, [1.75, 2.965]], [true, [2.995, 4.18]], [false, [13.4, 14.62]]] as [boolean, Span][]) {
     const wall = back ? REAR : RIGHT;
@@ -289,8 +214,7 @@ export function kitchenwareHung(): Patch {
   }
   place([4.7, 5.24], [REAR - 0.3, REAR - 0.27], [1.488, 1.497], GLOW);
   // Downlights.
-  for (const x of [1.3, 3.1, 4.4]) for (const y of [13.9, 15.3]) {
-    if (x > 4 && y > 15) continue;
+  for (const [x, y] of [[1.3, 13.9], [3.1, 13.9], [4.4, 13.9], [1.3, 15.3], [3.1, 15.3], [2.2, 13.1], [3.5, 13.1]]) {
     oval([x, y], [0.055, 0.055], [CEILING - 0.008, CEILING - 0.001], WHITE);
     oval([x, y], [0.04, 0.04], [CEILING - 0.01, CEILING - 0.008], GLOW);
   }

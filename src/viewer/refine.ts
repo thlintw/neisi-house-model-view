@@ -1,5 +1,7 @@
+import { barWindow } from './barWindow.ts';
 import { canopy } from './canopy.ts';
 import { dining, diningHung } from './dining.ts';
+import { entry } from './entry.ts';
 import { elders, eldersCeiling } from './elders.ts';
 import { storage } from './furniture.ts';
 import { agaves, frontGarden } from './frontGarden.ts';
@@ -108,6 +110,9 @@ export function refine(source: Float32Array, faces: Uint32Array, kitchenData: Ki
   // Paint the first floor front wall the same off-white as the balcony above it.
   for (let i = 195752; i < 195788; i++) faces[i * 4 + 3] = faces[9404 * 4 + 3];
 
+  // Hang the curtains on both sides of the window of the living room.
+  move(200088, 201560, (i) => (points[i] -= points[i] < 3.3 ? 0.72 : 0.45));
+
   const vertices: number[] = [];
   /** Later on, `place` moves the new corners to where they really are. */
   const fitted: { from: number; to: number; place: (point: Vec3) => Vec3 }[] = [];
@@ -125,6 +130,8 @@ export function refine(source: Float32Array, faces: Uint32Array, kitchenData: Ki
   const yard = frontGarden();
   const rooms = interior();
   const top = rooftop();
+  const hatch = barWindow();
+  const entrance = entry();
   /** Copies of a V16 box with other limits, in measured coordinates. */
   // They overlap by 2 mm, and `joined` leaves out the sides between them, so that no seams show.
   const copies = (a: number, areas: [number, number, number, number][], joined = false) => {
@@ -159,17 +166,19 @@ export function refine(source: Float32Array, faces: Uint32Array, kitchenData: Ki
   const outside = outdoorLamps();
   const units = kitchen(kitchenData, kitchenBuffer);
   const additions: Record<string, number[]> = {
-    main: [...build(rooms.main), ...keep(rooms.sides.main), ...keep(rooms.floor), ...keep(yard.paving), ...append(rooms.divider, surveyedParty)],
-    upper: [...build(rooms.upper), ...keep(rooms.sides.upper), ...keep(rooms.floorUpper), ...keep(top.stairs), ...append(rooms.dividerUpper, surveyedParty), ...furnish(livingCeiling()), ...furnish(diningHung()), ...furnish(eldersCeiling()), ...furnish(laundryCeiling()), ...furnish(garageCeiling())],
-    front: build(outside.yard),
+    main: [...build(rooms.main), ...keep(rooms.sides.main), ...keep(hatch.wall), ...keep(rooms.floor), ...keep(yard.paving), ...append(rooms.divider, surveyedParty)],
+    upper: [...build(rooms.upper), ...keep(rooms.sides.upper), ...keep(hatch.lintel), ...keep(entrance.lintel), ...keep(rooms.floorUpper), ...keep(top.stairs), ...append(rooms.dividerUpper, surveyedParty), ...furnish(livingCeiling()), ...furnish(diningHung()), ...furnish(eldersCeiling()), ...furnish(laundryCeiling()), ...furnish(garageCeiling())],
+    front: [...build(outside.yard), ...keep(entrance.wall)],
+    oak: keep(entrance.door),
     shutter: build(shutter()),
     roof: [...slab, ...finish, ...keep(top.house), ...build(rooms.roof), ...furnish(ceilingLights()), ...furnish(masterCeiling())],
-    panes: [...build(rooms.panes), ...keep(rooms.sides.panes), ...keep(top.panes)],
+    panes: [...build(rooms.panes), ...keep(entrance.panes), ...keep(rooms.sides.panes)],
+    panesRoof: keep(top.panes),
     patterned: [...build(rooms.patterned), ...keep(rooms.sides.patterned)],
     kitchen: [...furnish(units.base), ...furnish(kitchenware())],
     kitchenSteel: furnish(units.steel),
     kitchenHung: [...furnish(units.hung), ...furnish(kitchenwareHung())],
-    living: [...furnish(dining()), ...furnish(suite()), ...furnish(elders()), ...furnish(laundry()), ...furnish(storeroom()), ...furnish(wallArt()), ...furnish(living()), ...furnish(storage()), ...furnish(garage())],
+    living: [...furnish(dining()), ...keep(hatch.furniture), ...furnish(suite()), ...furnish(elders()), ...furnish(laundry()), ...furnish(storeroom()), ...furnish(wallArt()), ...furnish(living()), ...furnish(storage()), ...furnish(garage())],
     livingUpper: [...furnish(upperSuites()), ...furnish(tatami()), ...furnish(master()), ...furnish(upperRooms()), ...furnish(music()), ...furnish(lounge()), ...furnish(workshop()), ...furnish(rightStudy())],
     canopy: build(canopy()),
     plants: [...keep(agaves(points, faces)), ...build(outside.garden)],
@@ -203,8 +212,8 @@ export function refine(source: Float32Array, faces: Uint32Array, kitchenData: Ki
     else if (name === 'plants') segment(name, [55932, 71736], [80496, 82968]);
     // Only the curtains; the sofa, the table and the lamp are replaced.
     else if (name === 'living') segment(name, [200088, 201560], [202172, b]);
-    // Plain wall without the V16 cladding boards.
-    else if (name === 'front') segment(name, [a, 195788], [196196, 196256], [196448, b]);
+    // Only the pier beside the garage. The front wall and the door of the right house are in entry.ts.
+    else if (name === 'front') segment(name, [a, 195764]);
     else if (name === 'roof') segment(name, [SLAB + 12, PARAPETS], [FINISH + 12, b], [125076, 125088], [125100, 125112]);
     else segment(name, [a, b]);
   }
@@ -214,8 +223,10 @@ export function refine(source: Float32Array, faces: Uint32Array, kitchenData: Ki
   segment('kitchen');
   segment('kitchenSteel');
   segment('kitchenHung');
-  segment('oak', [196256, 196400]);
+  segment('oak');
   segment('panes');
+  // Apart from the others, as it is hidden with the roof.
+  segment('panesRoof');
   segment('patterned');
   segment('crystal', [10292, 17492], [17864, 34664], [35372, 42572]);
   const result = new Uint32Array(all);
@@ -231,10 +242,6 @@ export function refine(source: Float32Array, faces: Uint32Array, kitchenData: Ki
   };
   for (const part of ['upper', 'roof'])
     for (let i = parts[part][0]; i < parts[part][1]; i += 4) if (inLamp(result[i]) && inLamp(result[i + 1]) && inLamp(result[i + 2])) result[i + 3] = opal;
-  for (let i = parts.oak[0]; i < parts.oak[1]; i += 4) {
-    const shade = (Math.floor((i - parts.oak[0]) / 48) * 7) % 13;
-    result[i + 3] = 0xff98c1df + shade * 65793;
-  }
   for (let i = parts.crystal[0]; i < parts.crystal[1]; i += 4) {
     const corners = [result[i], result[i + 1], result[i + 2]];
     const extent = (axis: number) => {

@@ -142,16 +142,16 @@ diffuseColor.a=.76+.06*ripple;
     }
     if (name === 'kitchenSteel')
       partMaterial = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.38, metalness: 0.45, envMap: reflections, envMapIntensity: 0.6 });
-    if (name === 'panes')
+    if (name === 'panes' || name === 'panesRoof')
       partMaterial = new T.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.36, depthWrite: false, roughness: 0.05, envMap: reflections, envMapIntensity: 0.8 });
     if (name === 'patterned')
       partMaterial = new T.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false, roughness: 0.35, envMap: reflections, envMapIntensity: 0.4 });
     // The raised part of the shutter is rolled up in its box.
     if (name === 'shutter') partMaterial = Object.assign(material.clone(), { clippingPlanes: [new T.Plane(new T.Vector3(0, 0, -1), SHUTTER_TOP)], clipShadows: true });
-    if (name === 'panes' || name === 'patterned') glazing.push(partMaterial as T.MeshStandardMaterial);
+    if (name === 'panes' || name === 'panesRoof' || name === 'patterned') glazing.push(partMaterial as T.MeshStandardMaterial);
     const mesh = new T.Mesh(geometry, partMaterial);
     meshes[name] = mesh;
-    mesh.castShadow = !['crystal', 'panes', 'patterned'].includes(name);
+    mesh.castShadow = !['crystal', 'panes', 'panesRoof', 'patterned'].includes(name);
     mesh.receiveShadow = true;
     scene.add(mesh);
   }

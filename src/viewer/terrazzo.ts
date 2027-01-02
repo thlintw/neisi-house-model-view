@@ -17,7 +17,9 @@ export function paintFront(points: Float32Array, faces: Uint32Array, parts: Reco
       if (!WALL.has((rgb[0] << 16) | (rgb[1] << 8) | rgb[2])) continue;
       // Only what starts at the outside: the room side of the ground floor wall lies at 1.03. The beam is the deepest part.
       const y = [0, 1, 2].map((k) => points[faces[i + k] + 1]);
-      if (Math.min(...y) > 1.02 || Math.min(...y) < -0.6 || Math.max(...y) > 2.05) continue;
+      // The side of the step with the front door faces the porch as well.
+      const porch = [0, 1, 2].every((k) => points[faces[i + k]] < 0.34 && points[faces[i + k]] > 0.25) && (name === 'front' || name === 'upper');
+      if ((Math.min(...y) > 1.02 && !porch) || Math.min(...y) < -0.6 || Math.max(...y) > 2.51) continue;
       const [r, g, b] = rgb.map((value, k) => Math.min(255, Math.round(value * PAINT[k])));
       faces[i + 3] = (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
       stone[i / 4] = 1;

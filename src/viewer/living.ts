@@ -26,11 +26,11 @@ export function living(): Patch {
 
   // Skirting boards.
   const skirt = 0.012;
-  for (const y of [[1.02, 1.36], [2.26, 8.49]] as Span[]) place([PARTY_WALL[1], PARTY_WALL[1] + skirt], y, [0, 0.1], WHITE);
+  for (const y of [[1.02, 1.11], [2.08, 2.365], [2.67, 8.49]] as Span[]) place([PARTY_WALL[1], PARTY_WALL[1] + skirt], y, [0, 0.1], WHITE);
   place([1.4, 5.28], [5.96 - skirt, 5.96], [0, 0.1], WHITE);
   place([5.28 - skirt, 5.28], [1.02, 5.96], [0, 0.1], WHITE);
   // Switches by the doors.
-  for (const y of [2.36, 2.45]) {
+  for (const y of [2.73, 2.82]) {
     place([PARTY_WALL[1], PARTY_WALL[1] + 0.008], [y, y + 0.075], [1.15, 1.27], WHITE);
     place([PARTY_WALL[1] + 0.008, PARTY_WALL[1] + 0.012], [y + 0.022, y + 0.053], [1.18, 1.24], 0xdcd9d2);
   }
@@ -251,16 +251,16 @@ export function living(): Patch {
   });
   settle((x, y) => [face0 + back - y, 3.75 + x - 2.9]);
 
-  // Two pictures above the sofa, beside the window.
+  // Two pictures above the sofa, up to the outer wall.
   const heights: Span = [1.42, 2.12];
-  picture([4.46, 4.98], heights, (spot) => {
+  picture([3.98, 4.5], heights, (spot) => {
     hill(spot, () => 1, 0, 0xefe3cf);
     disc(spot, 0.62, 0.74, 0.16, 0.66, 1, CLAY);
     hill(spot, (a) => 0.5 + 0.09 * Math.sin(a * 5 + 1), 2, 0xb8c2b4);
     hill(spot, (a) => 0.36 + 0.08 * Math.sin(a * 6 + 3), 3, SAGE);
     hill(spot, (a) => 0.18 + 0.06 * Math.sin(a * 4 + 5), 4, 0x55685a);
   });
-  picture([5.1, 5.62], heights, (spot) => {
+  picture([4.62, 5.14], heights, (spot) => {
     hill(spot, () => 1, 0, 0xf1eadd);
     disc(spot, 0.45, 0.62, 0.3, 0.66, 1, 0x7b8f8a);
     disc(spot, 0.62, 0.42, 0.26, 0.66, 2, 0xd8a77c);
@@ -293,11 +293,11 @@ export function living(): Patch {
   }
 
   // Curtain rod with rings over the two curtains at the window.
-  rod(p(1.8, 1.165, 2.6), p(4.9, 1.165, 2.6), 0.013, BRASS, 12);
-  for (const x of [1.8, 4.9]) rod(p(x - 0.02, 1.165, 2.6), p(x + 0.02, 1.165, 2.6), 0.024, BRASS, 12);
+  rod(p(1.08, 1.165, 2.6), p(4.46, 1.165, 2.6), 0.013, BRASS, 12);
+  for (const x of [1.08, 4.46]) rod(p(x - 0.02, 1.165, 2.6), p(x + 0.02, 1.165, 2.6), 0.024, BRASS, 12);
   // Doormat inside the front door.
-  place([0.72, 1.58], [1.45, 1.95], [0, 0.012], 0x7d6f5c);
-  place([0.76, 1.54], [1.49, 1.91], [0.012, 0.013], 0x9a8b74);
+  place([0.5, 1], [1.18, 2.02], [0, 0.012], 0x7d6f5c);
+  place([0.54, 0.96], [1.22, 1.98], [0.012, 0.013], 0x9a8b74);
   return patch;
 }
 

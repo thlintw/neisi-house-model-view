@@ -16,7 +16,8 @@ vStone = stone;`;
 // Outer limits of the rooms.
 const SIDES = [-5.28, 5.28].map((x) => surveyed([x, 8, 1])[0]);
 const recess = (x: number) => (surveyed([x, 1.03, 1])[1] - 1.03).toFixed(3);
-const [GARAGE_RECESS, LIVING_RECESS] = [recess(-3), recess(3)];
+// The wall of the living room is thinner than the one above it, so its inside starts a little earlier.
+const [GARAGE_RECESS, LIVING_RECESS] = [recess(-3), '0.060'];
 const [x, kitchen] = surveyed([KITCHEN_X, BACK.kitchen, 1]);
 const BACKS = { x, kitchen, left: surveyed([-5, BACK.left, 1])[1], right: surveyed([3, BACK.right, 1])[1] };
 

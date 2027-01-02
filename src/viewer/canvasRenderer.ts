@@ -66,7 +66,7 @@ for(let i=0;i<points.length;i+=3){
  projected[i+1]=540+48*(points[i+1]+.72*z);
  projected[i+2]=50+z;
 }
-for(let k in parts)if(visible(show,k)&&k!=='glass'&&k!=='panes'&&k!=='patterned'&&k!=='crystal'){
+for(let k in parts)if(visible(show,k)&&k!=='glass'&&k!=='panes'&&k!=='panesRoof'&&k!=='patterned'&&k!=='crystal'){
  let [a,b]=parts[k];for(let i=a;i<b;i+=4)triangle(faces[i],faces[i+1],faces[i+2],0)
 }
 sun=Z;signature=key;[W,H,Z,pixels]=save;
@@ -144,7 +144,7 @@ projected[i+1]=H*.5-(x*U[0]+y*U[1]+z*U[2])*r;
 projected[i+2]=ortho?200-f:f>.025?1/f:Math.min(0,f)
 }
 for(let k in parts){
-if(!visible(show,k)||k==='glass'||k==='panes'||k==='patterned')continue;
+if(!visible(show,k)||k==='glass'||k==='panes'||k==='panesRoof'||k==='patterned')continue;
 glazing=k==="crystal";if(glazing)under=pixels.slice();let [start,end]=parts[k];
 for(let i=start;i<end;i+=4){
 // Without perspective, things behind the eye would be drawn in front.

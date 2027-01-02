@@ -18,7 +18,7 @@ const WALL = PARTY_WALL[1];
 const p = (out: number, y: number, z: number): Vec3 => [WALL + out, y, FLOOR + z];
 
 /**
- * Decoration on the long wall between the houses, from the stairs to the kitchen rack, on both sides of the parents' door. People walk along it, so
+ * Decoration on the long wall between the houses, from the stairs to the kitchen, on both sides of the parents' door. People walk along it, so
  * nothing stands out more than 5 cm.
  */
 export function wallArt(): Patch {
@@ -33,7 +33,7 @@ export function wallArt(): Patch {
     for (const w of [[z, z + width], [Z - width, Z]] as Span[]) place([WALL, WALL + 0.034], [y + width, Y - width], w, OAK);
   }
 
-  // ---- One landscape of mountains and sea over three panels, between the parents' door and the rack. ----
+  // ---- One landscape of mountains and sea over three panels, between the parents' door and the kitchen. ----
   const [low, high] = [0.95, 2.05];
   const [wide, gap, middle] = [0.4, 0.045, 11.19];
   /** Outlines from the back to the front, over the distance from the middle. */
@@ -58,7 +58,7 @@ export function wallArt(): Patch {
     }
   }
 
-  // ---- Three woven trays between the landscape and the rack. ----
+  // ---- Three woven trays between the landscape and the kitchen. ----
   for (const [y, z, r, accent] of [[12.12, 1.74, 0.2, CLAY], [12.33, 1.37, 0.14, SAGE], [12.02, 1.22, 0.12, NAVY]] as const) {
     const rings = Math.round(r / 0.02);
     for (let i = 0; i < rings; i++) {

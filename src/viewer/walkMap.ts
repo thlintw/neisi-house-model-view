@@ -35,7 +35,7 @@ const CLIMB = 0.5;
 const CLIMB_CLEARANCE = 0.6;
 
 /** Parts people can bump into or stand on. Glass counts, the surroundings do not. */
-const PARTS = ['main', 'upper', 'roof', 'plants', 'fence', 'cars', 'front', 'oak', 'panes', 'patterned', 'living', 'livingUpper', 'kitchen', 'kitchenSteel', 'kitchenHung'];
+const PARTS = ['main', 'upper', 'roof', 'plants', 'fence', 'cars', 'front', 'oak', 'panes', 'panesRoof', 'patterned', 'living', 'livingUpper', 'kitchen', 'kitchenSteel', 'kitchenHung'];
 
 /** Finds where a person can walk, from the triangles of the model itself. `platforms` may be climbed onto. */
 export function createWalkMap({ points, faces, parts }: Model, platforms: readonly Area[]) {

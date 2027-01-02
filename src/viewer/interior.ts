@@ -23,8 +23,8 @@ const TREAD_DEPTH = 0.2;
 
 /** Shades of the timber ceiling below the balcony in V16. */
 const SOFFIT = [0xb57549, 0xa97a4b, 0xbd8154, 0xa47048];
-const PAINT = 0xe2dfd8;
-const FACADE = 0xc6bfb2;
+export const PAINT = 0xe2dfd8;
+export const FACADE = 0xc6bfb2;
 const SLAB = 0xcdc9be;
 const OAK = 0xe2c19a;
 const JOINT = 0xb08d66;
@@ -119,7 +119,7 @@ function measured([x, X]: Span, [y, Y]: Span, z: number): [Span, Span] {
   return [[surveyed([x, v, z])[0], surveyed([X, v, z])[0]], [surveyed([u, y, z])[1], surveyed([u, Y, z])[1]]];
 }
 
-interface Opening {
+export interface Opening {
   /** Position along the wall, and height. */
   at: Span;
   z: Span;
@@ -206,7 +206,7 @@ const SIDES = { left: [-4.635, -4.785], right: [5.245, 5.395], garage: 2.53, liv
  * A wall with real openings, white frames and glass. `face` is the side the frames stand out from,
  * and `inwards` points from there into the wall.
  */
-function windowWall(wall: Patch, glass: Patch, alongX: boolean, along: Span, across: Span, height: Span, openings: Opening[], face: number, inwards: 1 | -1, stand: number, glassColour: number, paint = FACADE) {
+export function windowWall(wall: Patch, glass: Patch, alongX: boolean, along: Span, across: Span, height: Span, openings: Opening[], face: number, inwards: 1 | -1, stand: number, glassColour: number, paint = FACADE) {
   const place = (patch: Patch, u: Span, v: Span, z: Span, colour: number) => box(patch, alongX ? u : v, alongX ? v : u, z, colour, false);
   /** Depth range measured from the face into the wall. */
   const depth = (from: number, to: number): Span => (inwards > 0 ? [face + from, face + to] : [face - to, face - from]);
@@ -264,7 +264,7 @@ const LEFT_ROOMS: Span = [-5.28, PARTY_WALL[0]];
 const DRAWN_DAYLIGHT: Daylight[] = [
   // Garage, living room, and the two front rooms upstairs.
   { at: [-4.9, -0.6], z: [0.15, 2.67], wall: 0.95, inwards: [0, 1], room: { x: LEFT_ROOMS, y: [0.95, 8.5] }, lights: 1, sunny: false },
-  { at: [1.9, 4.85], z: [0.25, 2.6], wall: 0.95, inwards: [0, 1], room: { x: RIGHT_ROOMS, y: [0.95, 5.96] }, lights: 3, sunny: true },
+  { at: [1.455, 4.085], z: [0.97, 2.53], wall: 0.95, inwards: [0, 1], room: { x: RIGHT_ROOMS, y: [0.95, 5.96] }, lights: 4, sunny: true },
   { at: FRONT_WINDOWS[1].at, z: FRONT_WINDOWS[1].z, wall: 1.12, inwards: [0, 1], room: { x: LEFT_ROOMS, y: [1.1, 4.39] }, lights: 4, sunny: true },
   { at: FRONT_WINDOWS[2].at, z: FRONT_WINDOWS[2].z, wall: 1.12, inwards: [0, 1], room: { x: RIGHT_ROOMS, y: [1.1, 4.39] }, lights: 4, sunny: true },
   // Kitchen and dining room.
@@ -417,19 +417,16 @@ export function interior(): { main: Patch; upper: Patch; floor: Patch; floorUppe
   for (const x of [-1.6, -1.145, -0.415, party - 0.03]) screen([x, x + 0.03], [0.024, 2.05]);
   for (const x of [[-1.57, -1.145], [-0.385, party - 0.03]] as Span[]) box(patterned, x, [11.711, 11.719], [FIRST.floor + 0.024, FIRST.floor + 2.05], PATTERNED_GLASS, false);
   one.wood([-3.23, party], [12.75, 17.9]);
-  // Wall between the houses, with a door from the garage to the living room, one from the parents' closet to the dining room, and an open doorway from the kitchen to the laundry room.
-  let wallFrom = 1.01;
+  // Wall between the houses, with a door from the garage to the living room behind the front door (see entry.ts), one from the parents' closet to the dining room, and an open doorway from the kitchen to the laundry room.
+  let wallFrom = PARTY_DOORS[0][0];
   for (const door of PARTY_DOORS) {
-    box(divider, PARTY_WALL, [wallFrom, door[0]], storeyHeight, PAINT);
+    if (door[0] > wallFrom) box(divider, PARTY_WALL, [wallFrom, door[0]], storeyHeight, PAINT);
     boards(divider, PARTY_WALL, door, FIRST.floor, FIRST.floor + 0.02);
     box(dividerUpper, PARTY_WALL, door, [FIRST.floor + DOOR_HEIGHT, FIRST.ceiling], PAINT);
     wallFrom = door[1];
   }
   box(divider, PARTY_WALL, [wallFrom, 16.1], storeyHeight, PAINT);
   box(divider, [PARTY, PARTY + 0.9], [PARTY_DOORS[0][0], PARTY_DOORS[0][0] + 0.04], [FIRST.floor + 0.02, FIRST.floor + DOOR_HEIGHT - 0.03], DOOR);
-  // The garage front stands further back, so this end of the wall is part of the facade.
-  box(divider, [PARTY_WALL[0] - 0.012, PARTY_WALL[0]], [1.01, 1.33], storeyHeight, FACADE, false);
-  box(divider, [PARTY_WALL[0] - 0.012, 0.38], [0.9, 1.01], storeyHeight, FACADE, false);
   // Timber ceiling in front of the garage, which continues the one below the balcony.
   for (let y = 1.14, i = 0; y < 2.5; y += 0.125, i++) box(floorUpper, [-4.77, PARTY_WALL[0] - 0.012], [y, Math.min(y + 0.12, 2.52)], [3.12, 3.145], SOFFIT[(i * 3) % SOFFIT.length]);
   // Right: living room, stairs, bathroom under the upper flight, then one open dining room and kitchen up to the back wall.

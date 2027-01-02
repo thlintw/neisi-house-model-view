@@ -6,11 +6,11 @@ export const LAYER_NAMES = {
   beam: '鐵捲門與橫梁',
   roof: '屋頂、梯間與拱面',
   upper: '二樓與樓板',
-  front: '白門與落地窗',
+  front: '正門與前窗',
   canopy: '前庭遮陽板',
   cars: '車輛',
   living: '家具與衛浴',
-  kitchen: '右側廚房與中島',
+  kitchen: '右側廚房',
   plants: '庭院植栽',
   fence: '右側圍牆與花台',
   neighbors: '左右鄰屋',
@@ -54,8 +54,9 @@ const ROOMS = ([
   { title: '車庫', eye: [-2.7, -3.25, 1.72], target: [-2.66, 5, 1.21], span: 8, hidden: [], walk: true, instead: { driveway: [-0.55, -3.4, 1.73], yard: [-0.55, -3.4, 1.73] } },
   { title: '車庫收納', eye: [-2.62, 6.75, 1.73], target: [-3.35, 8.4, 1.2], span: 4.6, hidden: [], walk: true, instead: { garage: [-2.2, 7.43, 1.73], driveway: [-0.75, 6.9, 1.73] } },
   { title: '客廳', eye: [2.95, 1.35, 1.75], target: [2.75, 4.6, 0.95], span: 5.8, hidden: [], walk: true },
-  { title: '廚房', eye: [0.85, 12.2, 1.75], target: [3.6, 15.2, 1.05], span: 6.2, hidden: [], walk: true },
+  { title: '廚房', eye: [0.95, 13.8, 1.75], target: [3.6, 15.2, 1.05], span: 6.2, hidden: [], walk: true },
   { title: '餐廳', eye: [0.8, 9.45, 1.75], target: [4.1, 10.95, 0.95], span: 6.6, hidden: [], walk: true },
+  { title: '吧台窗', eye: [1.5, 9.5, 1.75], target: [3.35, 12.7, 1.3], span: 5, hidden: [], walk: true },
   { title: '孝親房', eye: [-1.95, 9.95, 1.75], target: [-3.75, 11.9, 1], span: 5, hidden: [], walk: true },
   { title: '洗衣間', eye: [-0.8, 14.15, 1.75], target: [-0.72, 17.2, 0.95], span: 5, hidden: [], walk: true },
   { title: '儲藏貨架', eye: [-1, 14.95, 1.75], target: [-1.45, 12.9, 1.05], span: 4.4, hidden: [], walk: true },
@@ -97,6 +98,7 @@ export function isPartVisible(layers: Layers, part: string) {
   if (part === 'livingUpper') return layers.living && layers.upper;
   if (part === 'shutter') return layers.beam;
   if (part === 'kitchenSteel') return layers.kitchen;
+  if (part === 'panesRoof') return layers.roof;
   const key = part === 'crystal' || part === 'panes' ? 'upper' : part === 'oak' ? 'front' : part;
   return layers[key as LayerKey] !== false;
 }

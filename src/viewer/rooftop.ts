@@ -18,7 +18,6 @@ const FRAME = 0xe1e1e1;
 const GREEN = 0x3d5a4b;
 /** The waterproof coat of the roof, which turns up at the foot of the walls. */
 const COAT = 0x8fa091;
-const BAR = 0x4a4d4c;
 const GLASS = 0x5f757c;
 const GLOW = 0xfff1d2;
 
@@ -102,7 +101,7 @@ export function rooftop(): { stairs: Patch; house: Patch; panes: Patch } {
   box(house, left, [front, DOOR_AT[0]], height, WALL, false);
   box(house, left, [DOOR_AT[1], back], height, WALL, false);
   box(house, left, DOOR_AT, [DOOR_TOP, height[1]], WALL, false);
-  // Front wall with a barred window.
+  // Front wall with a window.
   const window = { at: [2.95, 3.9] as Span, z: [ROOF + 0.85, ROOF + 1.7] as Span };
   const wall: Span = [HOUSE.y[0], front];
   box(house, [HOUSE.x[0], window.at[0]], wall, height, WALL, false);
@@ -118,11 +117,6 @@ export function rooftop(): { stairs: Patch; house: Patch; panes: Patch } {
   for (const at of [[z, z + 0.045], [Z - 0.045, Z]] as Span[]) box(house, [u, U], frame, at, FRAME);
   box(panes, [u + 0.04, U - 0.04], [wall[0] + 0.055, wall[0] + 0.061], [z + 0.04, Z - 0.04], GLASS, false);
   box(house, [u - 0.05, U + 0.05], [wall[0] - 0.05, wall[0] + 0.03], [z - 0.05, z], CONCRETE);
-  for (let i = 0; i <= 8; i++) {
-    const x = u + 0.02 + ((U - u - 0.04) * i) / 8;
-    box(house, [x - 0.007, x + 0.007], [wall[0] - 0.022, wall[0] - 0.008], [z, Z], BAR);
-  }
-  for (const at of [z + 0.06, (z + Z) / 2, Z - 0.06]) box(house, [u, U], [wall[0] - 0.03, wall[0] - 0.008], [at - 0.01, at + 0.01], BAR);
 
   // Floor, and the coat of the roof at the foot of the walls.
   box(house, [inner, ARRIVAL], [front, back], [DECK[1], ROOF], TILE);

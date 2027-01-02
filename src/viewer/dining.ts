@@ -17,15 +17,15 @@ const CLAY = 0xbf7d5e;
 const GLOW = 0xfff4dc;
 const p = (x: number, y: number, z: number): Vec3 => [x, y, FLOOR + z];
 
-/** Long table for six in the middle of the room, parallel to the island: 220 x 90 cm, 75 cm high. */
+/** Long table for six in the middle of the room, parallel to the bar window: 220 x 90 cm, 75 cm high. */
 const TABLE = { x: 2.85, y: 10.5, half: [1.1, 0.45], height: 0.75 };
 /**
- * Appliance wall on the outer wall: a tall cupboard in the front corner, the fridge of kitchen.ts, and a counter below the
- * window up to the kitchen. The counter is drawn 1.33 m further to the front.
+ * Appliance wall on the outer wall: a tall cupboard in the front corner, and a counter below the
+ * window up to the kitchen wall. The counter is drawn 1.29 m further to the front.
  */
-const SIDE = { wall: 5.28, depth: 0.45, counter: [9.3, 11.42] as Span, tall: [9.21, 9.85] as Span, top: 0.9, shift: 1.33 };
+const SIDE = { wall: 5.28, depth: 0.45, counter: [8.57, 11.37] as Span, tall: [9.21, 9.85] as Span, top: 0.9, shift: 1.29 };
 /** The window behind the counter, and the height of its sill. */
-const WINDOW = { at: [9.8, 10.97] as Span, sill: 1.05 };
+const WINDOW = { at: [9.84, 11.01] as Span, sill: 1.05 };
 
 /** Dining room (x 0.415 to 5.28, y 8.62 to 12.4): the table, a wall of cupboards with appliances, and a sideboard. */
 export function dining(): Patch {
@@ -109,7 +109,7 @@ export function dining(): Patch {
   turned(tx + 0.46, ty, [[0.045, height + 0.015], [0.075, height + 0.045], [0.075, height + 0.08], [0.045, height + 0.115], [0.012, height + 0.122], [0.012, height + 0.138], [0, height + 0.14]], CREAM);
   bar(p(tx + 0.53, ty, height + 0.06), p(tx + 0.585, ty, height + 0.105), 0.016, CREAM);
 
-  // ---- Appliance wall: drawers, a counter and a tall cupboard next to the fridge. ----
+  // ---- Appliance wall: drawers, a counter and a tall cupboard. ----
   const { wall, depth, counter, tall, top, shift } = SIDE;
   const front = wall - depth;
   const skirt = 0.08;
@@ -119,13 +119,13 @@ export function dining(): Patch {
   for (const z of [0.7, 1.06]) place([front - 0.036, front - 0.018], [tall[0] + 0.04, tall[0] + 0.052], [z, z + 0.2], BRASS);
   settle();
   place([front + 0.05, wall], [counter[0] + 0.02, counter[1] - 0.02], [0, skirt], CHARCOAL);
-  // Base units: drawers at both ends, and an open bay with pull-out shelves for what gives off steam.
-  const bays: Span[] = [[counter[0], 10.0], [10.0, 10.72], [10.72, counter[1]]];
+  // Base units: drawers, and an open bay with pull-out shelves for what gives off steam.
+  const bays: Span[] = [[counter[0], 9.3], [9.3, 10.0], [10.0, 10.72], [10.72, counter[1]]];
   place([wall - 0.015, wall], counter, [skirt, top], OAK_DARK);
-  for (const y of [counter[0], 9.991, 10.711, counter[1] - 0.018]) place([front, wall], [y, y + 0.018], [skirt, top - 0.03], OAK);
+  for (const y of [counter[0], 9.291, 9.991, 10.711, counter[1] - 0.018]) place([front, wall], [y, y + 0.018], [skirt, top - 0.03], OAK);
   for (const z of [skirt, top - 0.048]) place([front, wall], counter, [z, z + 0.018], OAK);
   for (const [i, [a, b]] of bays.entries()) {
-    if (i === 1) continue;
+    if (i === 2) continue;
     for (let k = 0; k < 3; k++) {
       const [z, Z] = [skirt + 0.004 + k * 0.264, skirt + 0.26 + k * 0.264];
       place([front - 0.018, front], [a + 0.003, b - 0.003], [z, Z], WHITE);
@@ -168,7 +168,7 @@ export function dining(): Patch {
   };
   steamer(front + 0.13, 10.53, 0.498);
   for (const [i, y] of [10.12, 10.34, 10.56].entries()) turned(front + 0.2, y, [[0.085, 0.138], [0.09, 0.15], [0.09, 0.26 + 0.03 * i], [0.08, 0.27 + 0.03 * i], [0, 0.275 + 0.03 * i]], [STEEL, CLAY, STEEL][i], 22);
-  // On the counter, from the fridge: microwave with toaster oven, then low things below the window, and the coffee machine.
+  // On the counter, from the cupboard: free space for a fruit bowl (see kitchenware.ts), microwave with toaster oven, then low things below the window, and the coffee machine.
   const x0 = front + 0.05;
   place([x0 + 0.02, x0 + 0.35], [11.12, 11.34], [top, top + 0.04], CHARCOAL);
   place([x0 + 0.17, x0 + 0.35], [11.12, 11.34], [top + 0.04, top + 0.36], CHARCOAL);
@@ -208,7 +208,7 @@ export function dining(): Patch {
   place([x0 - 0.05, x0 + 0.012], [10.665, 10.695], [top + 0.1, top + 0.13], 0x3b3e41);
   oval([x0 + 0.17, 10.68], [0.05, 0.05], [top + 0.32, top + 0.323], 0x9cc4d8);
   // Sockets on the tiles.
-  for (const y of [11.03, 11.38]) {
+  for (const y of [11.06, 11.33]) {
     place([wall - 0.016, wall - 0.01], [y - 0.03, y + 0.03], [top + 0.26, top + 0.35], WHITE);
     for (const z of [0.285, 0.325]) for (const d of [-0.008, 0.008]) place([wall - 0.018, wall - 0.016], [y + d - 0.002, y + d + 0.002], [top + z - 0.006, top + z + 0.006], CHARCOAL);
   }
@@ -269,17 +269,6 @@ export function dining(): Patch {
   }
   bar(p(2.35, back + 0.035, 1.86), p(2.41, back + 0.035, 1.895), 0.008, CHARCOAL);
   bar(p(2.35, back + 0.035, 1.86), p(2.32, back + 0.035, 1.96), 0.006, CHARCOAL);
-  // On the island: a chopping board with bread, and a pot of herbs.
-  const slab = 0.9;
-  const cutting = standing(2.35, 13.075, 0.25);
-  board(cutting, [-0.19, 0.19], () => -0.12, () => 0.12, [slab, slab + 0.02], OAK_DARK, 1);
-  cushion(cutting, [-0.13, 0.1], [-0.05, 0.05], [slab + 0.02, slab + 0.1], 0.035, 0xc58d4f);
-  for (let i = 0; i < 4; i++) bar(at(cutting, -0.09 + i * 0.05, -0.035, slab + 0.101), at(cutting, -0.07 + i * 0.05, 0.035, slab + 0.101), 0.006, 0xe6c492);
-  turned(3.1, 13.055, [[0.05, slab], [0.065, slab + 0.1], [0.06, slab + 0.1], [0, slab + 0.085]], WHITE, 20);
-  for (let i = 0; i < 26; i++) {
-    const [a, r] = [i * 2.4, 0.03 + 0.07 * random(i + 90)];
-    leaf(p(3.1, 13.055, slab + 0.09), p(3.1 + r * Math.cos(a), 13.055 + r * Math.sin(a), slab + 0.14 + 0.12 * random(i + 12)), 0.02, [0x6f9a5c, 0x86ad70][i % 2]);
-  }
   return patch;
 }
 
