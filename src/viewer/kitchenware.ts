@@ -22,6 +22,7 @@ const BRASS = 0xb8935a;
 const SAGE = 0x8a9d84;
 const CLAY = 0xbf7d5e;
 const NAVY = 0x3f5a6b;
+const OVEN = 0x3a3d3f;
 const GLOW = 0xfff4dc;
 const GROUT = 0xd9d6cd;
 const TILES = [0xf3f1ea, 0xeceae1, 0xf7f5ef, 0xe6e6dd];
@@ -75,25 +76,45 @@ export function kitchenware(): Patch {
   }
 
   // ---- Back run, from the yard door to the corner. ----
+  // Countertop steam oven by the yard door, 50 x 45 x 42 cm: a drop-down door with a wide window, and a touch strip below it.
+  {
+    const [x, X] = [1.56, 2.06];
+    const [face, rear] = [REAR - 0.53, REAR - 0.08];
+    const [low, high] = [TOP + 0.015, TOP + 0.42];
+    for (const u of [x + 0.04, X - 0.08]) for (const v of [face + 0.05, rear - 0.09]) place([u, u + 0.04], [v, v + 0.04], [TOP, low], CHARCOAL);
+    place([x, X], [face, rear], [low, high], OVEN);
+    place([x + 0.006, X - 0.006], [face - 0.022, face], [low + 0.075, high - 0.006], OVEN);
+    place([x + 0.045, X - 0.045], [face - 0.025, face - 0.022], [low + 0.11, high - 0.075], 0x17191a);
+    place([x + 0.075, X - 0.075], [face - 0.027, face - 0.025], [low + 0.135, high - 0.1], 0x4a3a2c);
+    // Racks that show through the window.
+    for (const z of [0.18, 0.235]) place([x + 0.085, X - 0.085], [face - 0.028, face - 0.027], [low + z, low + z + 0.004], STEEL);
+    rod(p(x + 0.05, face - 0.055, high - 0.04), p(X - 0.05, face - 0.055, high - 0.04), 0.01, STEEL, 14);
+    for (const u of [x + 0.07, X - 0.07]) rod(p(u, face - 0.022, high - 0.04), p(u, face - 0.055, high - 0.04), 0.007, STEEL, 10);
+    place([x + 0.006, X - 0.006], [face - 0.012, face], [low + 0.005, low + 0.069], 0x17191a);
+    place([(x + X) / 2 - 0.055, (x + X) / 2 + 0.055], [face - 0.014, face - 0.012], [low + 0.018, low + 0.056], 0x1d3a4a);
+    for (let i = 0; i < 4; i++) place([(x + X) / 2 - 0.036 + i * 0.02, (x + X) / 2 - 0.024 + i * 0.02], [face - 0.015, face - 0.014], [low + 0.027, low + 0.047], 0xbfe3ee);
+    for (const u of [-0.19, -0.15, -0.11, 0.1, 0.14, 0.18]) place([(x + X) / 2 + u, (x + X) / 2 + u + 0.016], [face - 0.014, face - 0.012], [low + 0.033, low + 0.041], 0xa9adae);
+    // Steam leaves at the back, and the water tank is pulled out at the bottom.
+    for (let i = 0; i < 8; i++) place([x + 0.09 + i * 0.042, x + 0.115 + i * 0.042], [rear - 0.05, rear - 0.02], [high, high + 0.001], 0x17191a);
+  }
   // Preparation: boards against the wall, a knife block, a scale with a bowl of tomatoes.
   const lean = (x: number, out: number): Frame => ({ origin: p(x, REAR - out, TOP), along: [1, 0, 0], across: [0, 0.97, -0.24], out: [0, 0.24, 0.97] });
   const rounded = (half: number, high: number, r: number) => (u: number) => high - r * (1 - Math.sqrt(Math.max(0, 1 - Math.max(0, (Math.abs(u) - half + r) / r) ** 2)));
-  for (const [x, out, half, high, colour] of [[1.72, 0.09, 0.15, 0.4, OAK_DARK], [1.86, 0.125, 0.12, 0.3, OAK]] as const) {
+  for (const [x, out, half, high, colour] of [[2.3, 0.09, 0.15, 0.4, OAK_DARK], [2.42, 0.125, 0.12, 0.3, OAK]] as const) {
     const top = rounded(half, high, 0.05);
     const frame = lean(x, out);
     // Upright board: its thickness runs along `across`.
     board({ origin: frame.origin, along: frame.along, across: frame.out, out: frame.across }, [-half, half], () => 0, top, [0, 0.02], colour, 24);
   }
-  const block = standing(2.12, REAR - 0.17, 0.15);
+  const block = standing(2.18, REAR - 0.3, 0.15);
   cushion(block, [-0.05, 0.05], [-0.08, 0.08], [TOP, TOP + 0.2], 0.01, OAK_DARK);
   for (let i = 0; i < 5; i++) bar(at(block, -0.03 + 0.03 * (i % 3), -0.045 + 0.06 * Math.floor(i / 3), TOP + 0.2), at(block, -0.03 + 0.03 * (i % 3), -0.055 + 0.06 * Math.floor(i / 3), TOP + 0.3), 0.016, CHARCOAL);
-  turned(1.78, REAR - 0.4, [[0.05, TOP], [0.06, TOP + 0.01], [0.12, TOP + 0.075], [0.115, TOP + 0.075], [0.05, TOP + 0.02], [0, TOP + 0.02]], NAVY, 28);
+  turned(2.44, REAR - 0.42, [[0.05, TOP], [0.06, TOP + 0.01], [0.12, TOP + 0.075], [0.115, TOP + 0.075], [0.05, TOP + 0.02], [0, TOP + 0.02]], NAVY, 28);
   for (const [i, colour] of [0xc8402f, 0xd2512f, 0xc8402f, 0xdb7a2e, 0xb93a2c].entries()) {
     const [a, r] = [i * 1.5, i ? 0.05 : 0];
     const z = TOP + (i ? 0.075 : 0.1);
-    turned(1.78 + r * Math.cos(a), REAR - 0.4 + r * Math.sin(a), [[0, z - 0.03], [0.026, z - 0.02], [0.034, z], [0.025, z + 0.022], [0, z + 0.026]], colour, 14);
+    turned(2.44 + r * Math.cos(a), REAR - 0.42 + r * Math.sin(a), [[0, z - 0.03], [0.026, z - 0.02], [0.034, z], [0.025, z + 0.022], [0, z + 0.026]], colour, 14);
   }
-  herb(2.42, REAR - 0.1, TOP, CLAY, 3);
   herb(2.62, REAR - 0.1, TOP, WHITE, 14, 0.075, 0.2);
   // By the sink (x 2.81 to 3.51): soap, a brush, and a rack with drying plates.
   bottle(2.74, REAR - 0.32, TOP, 0.032, 0.16, SAGE, WHITE);
@@ -125,7 +146,7 @@ export function kitchenware(): Patch {
   }
   turned(4.78, REAR - 0.12, [[0.027, TOP], [0.03, TOP + 0.02], [0.018, TOP + 0.08], [0.027, TOP + 0.15], [0.012, TOP + 0.17], [0.018, TOP + 0.19], [0, TOP + 0.205]], OAK_DARK, 18);
 
-  // ---- Right run: the cooktop (y 14.66 to 15.39), oils beside it, a mixer towards the oven. ----
+  // ---- Right run: the cooktop (y 14.66 to 15.39), oils beside it, a mixer towards the fridge. ----
   const hob = TOP + 0.066;
   // Enamel casserole with a lid.
   turned(4.98, 15.2, [[0, hob], [0.105, hob], [0.118, hob + 0.02], [0.118, hob + 0.11], [0.124, hob + 0.115]], CLAY, 32);
@@ -152,10 +173,54 @@ export function kitchenware(): Patch {
   rod(p(mx, my, TOP + 0.14), p(mx, my, TOP + 0.25), 0.014, STEEL, 12);
   jar(5.14, 13.66, TOP, 0.06, 0.2, 0xefe6d0);
   jar(5.14, 13.8, TOP, 0.05, 0.14, 0xb98a5c);
-  // Tea towel over the oven handle.
-  for (const [x, colour, low] of [[1.66, CREAM, 0.36], [1.85, SAGE, 0.42]] as const) {
-    place([x, x + 0.15], [13.443, 13.453], [low, 0.735], colour);
-    for (const z of [0.05, 0.08]) place([x, x + 0.15], [13.453, 13.454], [low + z, low + z + 0.012], colour === CREAM ? CLAY : CREAM);
+  // ---- Cupboard for the crockery on the wall to the dining room, 100 x 42 cm and 135 cm high, 25 cm clear of the corridor. ----
+  {
+    const [x, X] = [1.735, 2.735];
+    const [back, front] = [12.79, 13.19];
+    const [foot, middle, high] = [0.12, 0.6, 1.35];
+    const centre = (x + X) / 2;
+    for (const u of [x + 0.06, X - 0.06]) for (const v of [back + 0.05, front - 0.05]) rod(p(u, v, 0), p(u, v, foot), 0.018, OAK_DARK, 12);
+    place([x, X], [back, back + 0.012], [foot, high - 0.025], CREAM);
+    for (const u of [x, X - 0.02]) place([u, u + 0.02], [back, front], [foot, high - 0.025], OAK);
+    for (const z of [foot, middle]) place([x, X], [back, front], [z, z + 0.02], OAK);
+    place([x + 0.02, X - 0.02], [back + 0.012, front - 0.03], [0.965, 0.98], OAK);
+    place([x - 0.012, X + 0.012], [back, front + 0.03], [high - 0.025, high], OAK);
+    // Two rows of drawers below, glazed doors above.
+    for (const [u, U] of [[x + 0.003, centre - 0.0015], [centre + 0.0015, X - 0.003]]) {
+      for (const [z, Z] of [[foot + 0.003, 0.358], [0.361, middle + 0.017]]) {
+        place([u, U], [front, front + 0.018], [z, Z], SAGE);
+        rod(p((u + U) / 2, front + 0.018, (z + Z) / 2), p((u + U) / 2, front + 0.038, (z + Z) / 2), 0.012, BRASS, 14);
+      }
+      const [low, top] = [middle + 0.023, high - 0.028];
+      const sides: [Span, Span][] = [[[u, u + 0.04], [low, top]], [[U - 0.04, U], [low, top]], [[u, U], [low, low + 0.04]], [[u, U], [top - 0.04, top]], [[(u + U) / 2 - 0.008, (u + U) / 2 + 0.008], [low + 0.04, top - 0.04]]];
+      for (const [w, z] of sides) place(w, [front, front + 0.018], z, SAGE);
+      const knob = u < centre - 0.1 ? U - 0.02 : u + 0.02;
+      rod(p(knob, front + 0.018, 0.95), p(knob, front + 0.036, 0.95), 0.01, BRASS, 14);
+    }
+    // Plates and bowls on the lower shelf, small plates, cups and glasses on the upper one.
+    const [one, two] = [middle + 0.021, 0.981];
+    const plates = (u: number, v: number, z: number, r: number, count: number, colours: number[]) => {
+      for (let k = 0; k < count; k++) turned(u, v, [[r * 0.55, z + k * 0.011], [r, z + 0.014 + k * 0.011], [r, z + 0.018 + k * 0.011], [0, z + 0.008 + k * 0.011]], colours[k % colours.length], 26);
+    };
+    const bowls = (u: number, v: number, z: number, r: number, count: number, colour: number) => {
+      for (let k = 0; k < count; k++) turned(u, v, [[r * 0.45, z + k * 0.024], [r * 0.9, z + 0.035 + k * 0.024], [r, z + 0.062 + k * 0.024], [r * 0.93, z + 0.062 + k * 0.024], [0, z + 0.02 + k * 0.024]], colour, 24);
+    };
+    const row = back + 0.2;
+    plates(x + 0.16, row, one, 0.125, 9, [WHITE, WHITE, CREAM]);
+    plates(x + 0.4, row, one, 0.1, 8, [0xdfe5df, WHITE]);
+    bowls(centre + 0.11, row - 0.07, one, 0.075, 5, WHITE);
+    bowls(centre + 0.11, row + 0.09, one, 0.07, 4, SAGE);
+    bowls(centre + 0.27, row, one, 0.085, 4, NAVY);
+    turned(X - 0.1, row, [[0.05, one], [0.06, one + 0.02], [0.062, one + 0.13], [0.056, one + 0.13], [0, one + 0.02]], CLAY, 22);
+    plates(x + 0.13, row, two, 0.085, 6, [CREAM, WHITE]);
+    for (let i = 0; i < 6; i++) turned(x + 0.27 + (i % 3) * 0.085, row - 0.06 + Math.floor(i / 3) * 0.12, [[0.028, two], [0.036, two + 0.03], [0.038, two + 0.08], [0.034, two + 0.08], [0, two + 0.015]], [CLAY, WHITE, SAGE, CREAM, NAVY, WHITE][i], 18);
+    for (let i = 0; i < 10; i++) turned(centre + 0.08 + (i % 5) * 0.085, row - 0.06 + Math.floor(i / 5) * 0.12, [[0.027, two], [0.032, two + 0.11], [0.029, two + 0.11], [0, two + 0.012]], 0xcfdcdc, 16);
+    // On top: a tray with a teapot, and a plant.
+    place([x + 0.12, x + 0.5], [back + 0.08, back + 0.34], [high, high + 0.014], OAK_DARK);
+    turned(x + 0.25, row, [[0.05, high + 0.014], [0.078, high + 0.045], [0.078, high + 0.08], [0.045, high + 0.115], [0.012, high + 0.122], [0.012, high + 0.138], [0, high + 0.14]], SAGE, 24);
+    bar(p(x + 0.32, row, high + 0.06), p(x + 0.375, row, high + 0.105), 0.016, SAGE);
+    for (const v of [-0.06, 0.06]) turned(x + 0.43, row + v, [[0.022, high + 0.014], [0.034, high + 0.065], [0.03, high + 0.065], [0, high + 0.025]], WHITE, 16);
+    herb(X - 0.16, row, high, CLAY, 3, 0.11, 0.2);
   }
 
   // A bowl of lemons, on the counter of the dining room.

@@ -18,7 +18,7 @@ export interface KitchenData {
 }
 
 type Span = readonly [number, number];
-type Run = 'back' | 'right' | 'front';
+type Run = 'back' | 'right';
 
 // Inner faces of the kitchen on the first floor right: back wall, right wall, finished floor.
 const ROOM = { back: BACK.right - 0.15, right: 5.28, floor: 0.15 };
@@ -31,8 +31,6 @@ const WORKTOP = { thickness: 0.01, overhang: 0.012 };
 const WALL_UNITS = 1.5;
 const STEEL = 0xb9bbbb;
 const WOOD = 0xcfae7e;
-/** Kitchen side of the wall to the dining room (see barWindow.ts). */
-const FRONT = 12.785;
 const FRIDGE = 0xc9cdce;
 /** In the front corner beside the right window. The worktop starts behind it. */
 const FRIDGE_Y: Span = [12.82, 13.52];
@@ -40,10 +38,9 @@ const WORKTOP_FROM = 13.56;
 const SEAM = 0x5d4a33;
 
 /**
- * Units in order along each run, `at` being the left end as seen from the front: x on the back wall,
- * y on the right wall and x (counting down) on the front wall. The sink is below the back windows, the cooktop on the solid wall beside the
- * right window, and the tall unit on the front wall, at its end next to the corridor. The corner unit stands 17 cm off
- * the right wall, so that its door clears the drawers of the right run.
+ * Units in order along each run, `at` being the left end as seen from the front: x on the back wall and y on the
+ * right wall. The sink is below the back windows and the cooktop on the solid wall beside the right window. The corner
+ * unit stands 17 cm off the right wall, so that its door clears the drawers of the right run.
  */
 const BASE: { name: string; run: Run; at: number; width: number; worktop?: boolean }[] = [
   { name: 'A2-1-600', run: 'back', at: 1.51, width: 0.6, worktop: true },
@@ -53,10 +50,9 @@ const BASE: { name: string; run: Run; at: number; width: number; worktop?: boole
   { name: 'E1-900-L', run: 'back', at: 4.21, width: 0.9, worktop: true },
   { name: 'A4-900', run: 'right', at: 15.48, width: 0.9 },
   { name: 'A3-2-900', run: 'right', at: 14.58, width: 0.9, worktop: true },
-  { name: 'H1-600', run: 'front', at: 2.11, width: 0.6 },
 ];
 
-/** L-shaped kitchen with a tall oven unit across from it. `hung` holds what plan views leave out: wall units and the hood. */
+/** L-shaped kitchen. The oven and the cupboard for the crockery are in kitchenware.ts. `hung` holds what plan views leave out: wall units and the hood. */
 export function kitchen({ palette, units }: KitchenData, data: ArrayBuffer): { base: Patch; steel: Patch; hung: Patch } {
   const base: Patch = { vertices: [], faces: [] };
   const steel: Patch = { vertices: [], faces: [] };
@@ -66,9 +62,7 @@ export function kitchen({ palette, units }: KitchenData, data: ArrayBuffer): { b
   const point = (run: Run, at: number, along: number, out: number, up: number) =>
     run === 'back'
       ? [at + along, ROOM.back - out, ROOM.floor + up]
-      : run === 'right'
-        ? [ROOM.right - out, at - along, ROOM.floor + up]
-        : [at - along, FRONT + out, ROOM.floor + up];
+      : [ROOM.right - out, at - along, ROOM.floor + up];
 
   function place(name: string, run: Run, at: number, height: number, gap: number, wood: Patch, metal: Patch) {
     const unit = units.find((u) => u.name === name)!;
@@ -108,8 +102,7 @@ export function kitchen({ palette, units }: KitchenData, data: ArrayBuffer): { b
   function bar(patch: Patch, run: Run, [from, to]: Span, [near, far]: Span, [low, high]: Span, colour: number) {
     const z: Span = [ROOM.floor + low, ROOM.floor + high];
     if (run === 'back') box(patch, [from, to], [ROOM.back - far, ROOM.back - near], z, colour);
-    else if (run === 'right') box(patch, [ROOM.right - far, ROOM.right - near], [from, to], z, colour);
-    else box(patch, [from, to], [FRONT + near, FRONT + far], z, colour);
+    else box(patch, [ROOM.right - far, ROOM.right - near], [from, to], z, colour);
   }
 
   const top = LEG + BODY + WORKTOP.thickness;

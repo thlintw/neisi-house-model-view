@@ -143,10 +143,10 @@ const ROOMS: Area[][] = [
     // Living room, and the corridor beside the stairs.
     { at: [MIDDLE, ANY, -ANY, 5.97], x: RIGHT, y: TO_LIVING },
     { at: [MIDDLE, ANY, 5.97, 8.57], x: RIGHT, y: AFTER_STAIRS },
-    // Dining room and kitchen: along the wall between the houses, along the right wall, and the table and the oven.
+    // Dining room and kitchen: along the wall between the houses, along the right wall, and the table, the clock and the cupboard for the crockery.
     { at: [MIDDLE, 0.9, 8.57, ANY], x: 0, y: PARTY_DEPTH[0] },
     { at: [4.5, ANY, 8.57, ANY], x: RIGHT, y: -0.14 },
-    { at: [0.9, 4.5, 8.57, ANY], x: RIGHT, y: [[9, 9.43], [9.55, 9.88], [11.45, 11.78], [12.75, 12.61]] },
+    { at: [0.9, 4.5, 8.57, ANY], x: RIGHT, y: [[8.7, 9.13], [8.95, 9.28], [11.45, 11.78], [12.75, 12.61]] },
   ],
   [
     // Left half of the study: shelves and bench along the outer wall, the computer desk, and the long shelves between the halves.

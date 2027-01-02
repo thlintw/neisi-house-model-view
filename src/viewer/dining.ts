@@ -17,8 +17,8 @@ const CLAY = 0xbf7d5e;
 const GLOW = 0xfff4dc;
 const p = (x: number, y: number, z: number): Vec3 => [x, y, FLOOR + z];
 
-/** Long table for six in the middle of the room, parallel to the bar window: 220 x 90 cm, 75 cm high. */
-const TABLE = { x: 2.85, y: 10.5, half: [1.1, 0.45], height: 0.75 };
+/** Long table for six nearer to the bathroom than to the bar stools, parallel to the bar window: 220 x 90 cm, 75 cm high. */
+const TABLE = { x: 2.85, y: 10.1, half: [1.1, 0.45], height: 0.75 };
 /**
  * Appliance wall on the outer wall: a tall cupboard in the front corner, and a counter below the
  * window up to the kitchen wall. The counter is drawn 1.29 m further to the front.
@@ -27,7 +27,7 @@ const SIDE = { wall: 5.28, depth: 0.45, counter: [8.57, 11.37] as Span, tall: [9
 /** The window behind the counter, and the height of its sill. */
 const WINDOW = { at: [9.84, 11.01] as Span, sill: 1.05 };
 
-/** Dining room (x 0.415 to 5.28, y 8.62 to 12.4): the table, a wall of cupboards with appliances, and a sideboard. */
+/** Dining room (x 0.415 to 5.28, y 8.62 to 12.4): the table, a wall of cupboards with appliances, and a large clock. */
 export function dining(): Patch {
   const patch: Patch = { vertices: [], faces: [] };
   const settle = mover(patch);
@@ -214,61 +214,21 @@ export function dining(): Patch {
   }
   settle((x, y) => [x, y + shift]);
 
-  // ---- Sideboard with glass doors on the wall to the bathroom, a round mirror above. ----
-  const back = 8.62;
-  const [s, e] = [2.25, 3.95];
-  const lid = 0.88;
-  place([s, e], [back, back + 0.02], [0.14, lid - 0.025], OAK_DARK);
-  for (const x of [s, 2.81, 3.373, e - 0.018]) place([x, x + 0.018], [back, back + 0.36], [0.14, lid - 0.025], OAK);
-  for (const z of [0.14, 0.49]) place([s, e], [back, back + 0.35], [z, z + 0.018], OAK);
-  place([s - 0.01, e + 0.01], [back, back + 0.38], [lid - 0.025, lid], OAK);
-  for (const x of [s + 0.06, e - 0.06]) for (const y of [back + 0.05, back + 0.31]) rod(p(x, y, 0), p(x, y, 0.14), 0.017, OAK_DARK, 12);
-  for (const [i, x] of [s, 2.81, 3.373].entries()) {
-    const [a, b] = [x + 0.012, x + 0.57];
-    if (i === 1) {
-      // Drawers between the two glazed parts.
-      for (let k = 0; k < 4; k++) {
-        const z = 0.16 + k * 0.174;
-        place([a, b], [back + 0.35, back + 0.366], [z, z + 0.169], SAGE);
-        rod(p((a + b) / 2, back + 0.366, z + 0.085), p((a + b) / 2, back + 0.385, z + 0.085), 0.012, BRASS, 12);
-      }
-      continue;
-    }
-    for (const [u, w] of [[[a, a + 0.035], [0.16, lid - 0.03]], [[b - 0.035, b], [0.16, lid - 0.03]], [[a, b], [0.16, 0.195]], [[a, b], [lid - 0.065, lid - 0.03]], [[(a + b) / 2 - 0.01, (a + b) / 2 + 0.01], [0.195, lid - 0.065]]] as [Span, Span][]) place(u, [back + 0.35, back + 0.366], w, SAGE);
-    // Crockery behind the open bars of the doors.
-    for (let k = 0; k < 7; k++) for (const u of [a + 0.14, b - 0.14]) oval([u, back + 0.19], [0.1, 0.1], [0.158 + k * 0.011, 0.166 + k * 0.011], k % 2 ? WHITE : 0xdde3de);
-    for (let k = 0; k < 4; k++) turned(a + 0.13 + k * 0.1, back + 0.2, [[0.025, 0.508], [0.04, 0.55], [0.043, 0.58], [0.036, 0.58], [0, 0.53]], [CLAY, 0xdfe5df, SAGE, WHITE][k], 16);
-    for (let k = 0; k < 4; k++) turned(a + 0.13 + k * 0.1, back + 0.09, [[0.03, 0.508], [0.034, 0.62], [0.031, 0.62], [0, 0.52]], 0xcfdcdc, 14);
+  // ---- Large wall clock, 72 cm wide, on the wall to the bathroom. ----
+  const [cx, back, cz] = [3.1, 8.62, 1.72];
+  rod(p(cx, back, cz), p(cx, back + 0.03, cz), 0.36, OAK_DARK, 56);
+  rod(p(cx, back + 0.03, cz), p(cx, back + 0.033, cz), 0.335, WHITE, 56);
+  for (let i = 0; i < 60; i++) {
+    const [u, w] = [Math.cos((i / 30) * Math.PI), Math.sin((i / 30) * Math.PI)];
+    const [from, thick] = i % 15 === 0 ? [0.255, 0.014] : i % 5 === 0 ? [0.275, 0.009] : [0.303, 0.0035];
+    bar(p(cx + from * u, back + 0.034, cz + from * w), p(cx + 0.315 * u, back + 0.034, cz + 0.315 * w), thick, CHARCOAL);
   }
-  // On the sideboard: a water dispenser, jars, a lamp and a plant.
-  place([2.33, 2.58], [back + 0.06, back + 0.34], [lid, lid + 0.38], WHITE);
-  place([2.35, 2.56], [back + 0.34, back + 0.344], [lid + 0.2, lid + 0.36], CHARCOAL);
-  place([2.42, 2.49], [back + 0.344, back + 0.346], [lid + 0.3, lid + 0.335], 0x7fc3d8);
-  place([2.43, 2.48], [back + 0.34, back + 0.375], [lid + 0.165, lid + 0.195], STEEL);
-  place([2.37, 2.54], [back + 0.34, back + 0.37], [lid, lid + 0.018], CHARCOAL);
-  for (const [i, x] of [2.72, 2.84, 2.95].entries()) {
-    turned(x, back + 0.17, [[0.045, lid], [0.048, lid + 0.02], [0.048, lid + 0.11 + 0.03 * i], [0.044, lid + 0.115 + 0.03 * i]], [0xdcd3bf, 0xb98a5c, 0xe9dfc9][i], 20);
-    oval([x, back + 0.17], [0.05, 0.05], [lid + 0.115 + 0.03 * i, lid + 0.135 + 0.03 * i], OAK_DARK);
+  // Ten past ten: seen from the room, x runs to the left.
+  for (const [hours, long, thick, out] of [[10 + 1 / 6, 0.18, 0.018, 0.038], [2, 0.265, 0.012, 0.046]]) {
+    const a = (hours / 6) * Math.PI;
+    bar(p(cx + 0.045 * Math.sin(a), back + out, cz - 0.045 * Math.cos(a)), p(cx - long * Math.sin(a), back + out, cz + long * Math.cos(a)), thick, CHARCOAL);
   }
-  turned(3.72, back + 0.19, [[0.055, lid], [0.08, lid + 0.04], [0.085, lid + 0.13], [0.077, lid + 0.13], [0, lid + 0.11]], CLAY, 22);
-  for (let i = 0; i < 34; i++) {
-    const [a, r] = [i * 2.4, 0.07 + 0.13 * random(i + 5)];
-    leaf(p(3.72, back + 0.19, lid + 0.11), p(3.72 + r * Math.cos(a), Math.max(back + 0.02, back + 0.19 + r * Math.sin(a)), lid + 0.16 + 0.22 * random(i + 51)), 0.028, [0x5f8058, 0x7a9a6b, 0x4f7050][i % 3]);
-  }
-  turned(3.32, back + 0.18, [[0.06, lid], [0.06, lid + 0.012], [0.011, lid + 0.025], [0.011, lid + 0.26]], BRASS, 18);
-  turned(3.32, back + 0.18, [[0.12, lid + 0.22], [0.075, lid + 0.38], [0.07, lid + 0.38], [0.115, lid + 0.22]], GLOW, 24);
-  // Round mirror with a thin frame.
-  rod(p(3.1, back, 1.72), p(3.1, back + 0.025, 1.72), 0.36, OAK_DARK, 48);
-  rod(p(3.1, back + 0.025, 1.72), p(3.1, back + 0.028, 1.72), 0.338, 0xb9cacf, 48);
-  // Wall clock towards the corridor.
-  rod(p(2.35, back, 1.86), p(2.35, back + 0.03, 1.86), 0.15, CHARCOAL, 36);
-  rod(p(2.35, back + 0.03, 1.86), p(2.35, back + 0.032, 1.86), 0.138, WHITE, 36);
-  for (let i = 0; i < 12; i++) {
-    const [c, d] = [Math.cos((i / 6) * Math.PI), Math.sin((i / 6) * Math.PI)];
-    bar(p(2.35 + 0.112 * c, back + 0.033, 1.86 + 0.112 * d), p(2.35 + 0.128 * c, back + 0.033, 1.86 + 0.128 * d), 0.005, CHARCOAL);
-  }
-  bar(p(2.35, back + 0.035, 1.86), p(2.41, back + 0.035, 1.895), 0.008, CHARCOAL);
-  bar(p(2.35, back + 0.035, 1.86), p(2.32, back + 0.035, 1.96), 0.006, CHARCOAL);
+  rod(p(cx, back + 0.03, cz), p(cx, back + 0.055, cz), 0.016, BRASS, 20);
   return patch;
 }
 
